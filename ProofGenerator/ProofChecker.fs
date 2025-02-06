@@ -121,7 +121,7 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
         let active_assumptions2 = Set.add f2 active_assumptions
         let f_p1 = checkProof active_assumptions1 proof1
         let f_p2 = checkProof active_assumptions2 proof2
-        if f_p1 <> f_p2 then raise (CheckingError (sprintf "The two proofs in DisE did not prove the same formula: %A != %A" f_p1 f_p2, active_assumptions, proof, f_p1))
+        if f_p1 <> f_p2 then raise (CheckingError (sprintf "The two proofs in DisE did not prove the same formula: %s VS. %s" (ppFormula f_p1) (ppFormula f_p2), active_assumptions, proof, f_p1))
         else f_p1
       | f -> raise (CheckingError ("Antecedent to DisE was not a disjuction", active_assumptions, dis_proof, f))    
     | DisI1 (proof, f2) -> Dis (cp proof, f2)
