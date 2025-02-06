@@ -58,10 +58,10 @@ type Proof =
   | NegI  of Assumption * Proof
   | BotE  of Proof * Formula
   // Classic Propositional Rules
-  // | LEM of Formula
-  // | PBC of Assumption * Proof
-  // | MT of Proof * Proof
-  // | DblNegI of Proof
+  | LEM of Formula
+  | PBC of Assumption * Proof
+  | MT of Proof * Proof
+  | DblNegI of Proof
   | DblNegE of Proof
   // Intuitionistic First-Order Rules
   | ExiE  of Proof * (VarName * Proof)      // Gamma |- Exi x. P ; (x' ; Gamma,P[x'/x] |- Q)  ==>  Q

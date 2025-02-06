@@ -152,9 +152,31 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
       match cp bot_proof with
       | Bot -> f
       | not_bot_f -> raise (CheckingError ("Antecedent to BotE was not bottom", active_assumptions, bot_proof, not_bot_f))
+    
+    // Classic Propositional Rules
+    | LEM f -> Dis (f, Neg f)
+    | PBC (assump, proof) ->
+      match assump with
+      | Neg (res_f) ->
+        let active_assumptions' = Set.add assump active_assumptions
+        match checkProof active_assumptions' proof with
+        | Bot -> res_f
+        | not_bot_f -> raise (CheckingError ("Antecedent to PBC was not bottom", active_assumptions, proof, not_bot_f))
+      | not_neg_assump -> raise (CheckingError ("Assumption for PBC was not a negation of some formula", active_assumptions, proof, not_neg_assump))
+    | MT (proof1, proof2) -> 
+      let f1 = cp proof1
+      match f1 with
+      | Imp (f1L, f1R) -> 
+        let f2 = cp proof2
+        if Neg f1R <> f2 then raise (CheckingError ("Antecedent to MT was not the negation of the LHS of the implication", active_assumptions, proof2, f2))
+        else Neg f1L
+      | not_imp_f -> raise (CheckingError ("Antecedent to MT was not an implication", active_assumptions, proof1, not_imp_f))
+    | DblNegI proof -> 
+      let f = cp proof
+      Neg (Neg f)
     | DblNegE proof ->
       match cp proof with
-      | Neg (Neg (f)) -> f
+      | Neg (Neg f) -> f
       | not_dbl_neg_f -> raise (CheckingError ("Antecedent to DblNegE was not a double negated formula", active_assumptions, proof, not_dbl_neg_f))
 
     // Intuitionistic First-Order Rules
