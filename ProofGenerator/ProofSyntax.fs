@@ -2,13 +2,12 @@ module ProofSyntax
 
 type VarName = string
 type FunName = string
-type ConstName = string
 type PredName = string
+type AssumpIndex = int
 
 type Term =
   | Var of VarName
   | Fun of FunName * (Term list)
-  | Const of ConstName
 
 type Formula =
   | Top | Bot
@@ -20,11 +19,11 @@ type Formula =
   | All of VarName * Formula
   | Exi of VarName * Formula
   | Eq  of Term * Term
+  | Placeholder
 
 let rec ppTerm = function
   | Var vn -> vn
   | Fun (fn, terms) -> sprintf "%s(%s)" fn (String.concat "," (List.map ppTerm terms))
-  | Const cn -> cn
 
 and ppFormula = function
   | Top -> "┬"
@@ -40,29 +39,23 @@ and ppFormula = function
   | Exi (x, f) -> sprintf "∃%s.%s" x (ppFormula f)
   | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
 
-type Assumption = Formula
-
 // Some proof tree
 type Proof =
   // Intuitionistic Propositional Rules
-  | Assumption of Assumption
+  | Assumption of AssumpIndex
   | ConE1 of Proof
   | ConE2 of Proof
   | ConI  of Proof * Proof
   | DisE  of Proof * Proof * Proof
-  | DisI1 of Proof * Formula
-  | DisI2 of Formula * Proof 
+  | DisI1 of Proof
+  | DisI2 of Proof 
   | ImpE  of Proof * Proof
-  | ImpI  of Assumption * Proof
+  | ImpI  of Formula * Proof
   | NegE  of Proof * Proof
-  | NegI  of Assumption * Proof
+  | NegI  of Formula * Proof
   | BotE  of Proof * Formula
   // Classic Propositional Rules
-  | LEM of Formula
-  | PBC of Assumption * Proof
-  | MT of Proof * Proof
-  | DblNegI of Proof
-  | DblNegE of Proof
+  | PBC of Formula * Proof
   // Intuitionistic First-Order Rules
   | ExiE  of Proof * (VarName * Proof)      // Gamma |- Exi x. P ; (x' ; Gamma,P[x'/x] |- Q)  ==>  Q
   | ExiI  of Proof * Term * VarName         // Gamma |- P[x'/x] ; x' ; x                      ==>  Exi x.P
@@ -72,5 +65,5 @@ type Proof =
   | EqE   of Proof * Proof * Formula        // Gamma |- t1 = t2 ; Gamma |- P[t1/x] ; P[t2/x]  ==>  P[t2/x]
 
 //                  antecedents |- succedent by proof
-type ProofSchema = Set<Formula> * Formula * Proof
+type ProofSchema =  Set<Formula> * Formula * Proof
   // Sequent, natural deduction proof (some tree structure of proof rules, with top level giving antecedent)

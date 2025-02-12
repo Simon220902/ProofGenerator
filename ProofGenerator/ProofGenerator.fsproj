@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <Compile Include="ProofSyntax.fs" />
-    <Compile Include="ProofChecker.fs" />
+    <Compile Include="FreeAndSubstitute.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
