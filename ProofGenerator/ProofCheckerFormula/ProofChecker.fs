@@ -1,0 +1,153 @@
+module ProofChecker
+open ProofSyntax
+open FreeAndSubstitute
+
+exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
+
+let rec extractVariables (formula : Formula) : Set<VarName> =
+  let rec extractVariablesTerm (term : Term) = 
+    match term with
+    | Var x -> Set.singleton x
+    | Fun (fn, terms) -> List.map extractVariablesTerm terms |> Set.unionMany
+  
+  match formula with
+  | Top | Bot -> Set.empty
+  | Neg f' -> extractVariables f'
+  | Con (f1, f2)
+  | Dis (f1, f2)
+  | Imp (f1, f2) -> Set.union (extractVariables f1) (extractVariables f2)
+  | Pred (_, terms)-> List.map extractVariablesTerm terms |> Set.unionMany
+  | All (var_name, f')
+  | Exi (var_name, f') -> Set.add var_name (extractVariables f')
+  | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
+
+/// Checks the correctness of a ProofSchema.
+///
+/// ## Parameters
+/// - `antecedents`: The proofs antecedents.
+/// - `succedent`: The proofs succedent.
+/// - `proof`: The proof.
+///
+/// ## Returns
+/// Returns () if the proof is correct else raises an error.
+let check ((antecedents, succedent, proof) : ProofSchema) : unit =
+  let initially_active_variables = Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
+  let rec checkProof active_variables active_assumptions proof : Formula =
+    let cp = checkProof active_variables active_assumptions
+    match proof with
+    | Assumption assump_name ->
+      match Map.tryFind assump_name active_assumptions with
+      | Some assump -> assump
+      | None -> raise (CheckingError (sprintf "Assumption %s not active" assump_name, active_assumptions, proof, None))
+    
+    | ConE1 proof ->
+      match cp proof with
+      | Con (f1, _) -> f1
+      | f -> raise (CheckingError ("Antecedent to ConE1 was not a conjuction", active_assumptions, proof, Some f))
+    
+    | ConE2 proof ->
+      match cp proof with
+      | Con (_, f2) -> f2
+      | f -> raise (CheckingError ("Antecedent to ConE2 was not a conjuction", active_assumptions, proof, Some f))
+    
+    | ConI (proof1, proof2) -> Con (cp proof1, cp proof2)
+    
+    | DisE (dis_proof, (assump_name1, proof1), (assump_name2, proof2)) ->
+      match cp dis_proof with
+      | Dis (f1, f2) ->
+        let active_assumptions1 = Map.add assump_name1 f1 active_assumptions //active_assumptions @ [f1]
+        let active_assumptions2 = Map.add assump_name2 f2 active_assumptions //@ [f2]
+        let f_p1 = checkProof active_variables active_assumptions1 proof1
+        let f_p2 = checkProof active_variables active_assumptions2 proof2
+        if f_p1 <> f_p2 then raise (CheckingError (sprintf "The two proofs in DisE did not prove the same formula: %s VS. %s" (ppFormula f_p1) (ppFormula f_p2), active_assumptions, proof, Some f_p1))
+        else f_p1
+      | f -> raise (CheckingError ("Antecedent to DisE was not a disjuction", active_assumptions, dis_proof, Some f))    
+    
+    | DisI1 (proof, f2) -> Dis (cp proof, f2)
+    
+    | DisI2 (f1, proof) -> Dis (f1, cp proof)
+    
+    | ImpE (proof1, proof2) ->
+      match (cp proof1, cp proof2) with
+      | (Imp (f1, f2), f3) -> 
+        if f1 <> f3 then raise (CheckingError (sprintf "Antecedent to ImpE did not match LHS of implication %s, %s" (ppFormula f1) (ppFormula f3), active_assumptions, proof, Some f3))
+        else f2
+      | (f, _) -> raise (CheckingError ("Antecedent to ImpE was not an implication", active_assumptions, proof1, Some f))
+    
+    | ImpI ((assump_name, assump_f), proof) ->
+      let active_assumptions' = Map.add assump_name assump_f active_assumptions
+      let rhs = checkProof active_variables active_assumptions' proof
+      Imp (assump_f, rhs)
+    
+    | NegE (proof1, proof2) ->
+      match (cp proof1, cp proof2) with
+      | (f1, Neg f2) -> 
+        if f1 <> f2 then raise (CheckingError (sprintf "Antecedents to NegE was not a negation of one another (%s, %s)" (ppFormula f1) (ppFormula (Neg f2)), active_assumptions, proof, Some f1))
+        else Bot
+      | (f, _) -> raise (CheckingError ("Antecedent to NegE was not a negation", active_assumptions, proof2, Some f))
+    
+    | NegI ((assump_name, assump_f), proof) ->
+      let active_assumptions' = Map.add assump_name assump_f active_assumptions
+      match (assump_f, checkProof active_variables active_assumptions' proof) with
+      | (f1, Bot) -> Neg f1
+      | (_, not_bot_f) -> raise (CheckingError ("The proof in NegI did not prove Bot", active_assumptions', proof, Some not_bot_f))
+    
+    | BotE  (bot_proof, f) ->
+      match cp bot_proof with
+      | Bot -> f
+      | not_bot_f -> raise (CheckingError ("Antecedent to BotE was not bottom", active_assumptions, bot_proof, Some not_bot_f))
+    
+    // Classic Propositional Rules
+    | PBC ((assump_name, assump_f), proof) ->
+      match assump_f with
+      | Neg (res_f) ->
+        let active_assumptions' = Map.add assump_name assump_f active_assumptions
+        match checkProof active_variables active_assumptions' proof with
+        | Bot -> res_f
+        | not_bot_f -> raise (CheckingError ("Antecedent to PBC was not bottom", active_assumptions, proof, Some not_bot_f))
+      | not_neg_assump -> raise (CheckingError ("Assumption for PBC was not a negation of some formula", active_assumptions, proof, Some not_neg_assump))
+
+    // Intuitionistic First-Order Rules
+    | ExiE (assump_name, proof1, (x', proof2)) ->
+      let f1 = cp proof1
+      match f1 with
+      | Exi (x, f) ->
+        // x' does not occur in Gamma, f.
+        if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
+        // Gamma, P[x'/x]
+        let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
+        let f2 = checkProof active_variables active_assumptions' proof2
+        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
+        else f2
+      | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
+    
+    | ExiI (f', proof, term, x') -> 
+      let f = cp proof
+      if (substitute term x' f') =  f then Exi (x', f')
+      else raise (CheckingError (sprintf "Proof of %A, did not match (%A)[%A/%s]" f f' term x', active_assumptions, proof, Some f))
+
+    | AllE  (proof, term) ->
+      match cp proof with
+      | All (x, f) -> substitute term x f
+      | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
+    
+    | AllI ((x', proof), x) ->
+      let f = cp proof
+      if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, Some f))
+      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
+      All (x, substitute (Var x) x' f)
+
+    | EqI t -> Eq (t, t)
+
+    | EqE ((f', x), proof1, proof2) ->
+      let f1 = cp proof1
+      match f1 with
+      | Eq (t1, t2) ->
+        let f2 = cp proof2
+        if f2 <> substitute t1 x f' then raise (CheckingError ("Antecedent contained non valid replacements of the variable x in EqE", active_assumptions, proof, Some f1))
+        else substitute t2 x f'
+      | not_eq_f -> raise (CheckingError ("Antecedent to EqE was not an equal formula", active_assumptions, proof, Some not_eq_f))
+  
+  let final_formula = checkProof initially_active_variables antecedents proof
+  if final_formula = succedent then ()
+  else failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula

@@ -1,5 +1,8 @@
 *.dll
 *.json
 *.pbd
-*/obj/
+
+*/obj/*
+*/*/obj/*
 */bin/*
+*/*/bin/*
