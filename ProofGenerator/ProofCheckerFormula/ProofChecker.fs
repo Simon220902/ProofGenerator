@@ -116,7 +116,8 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
         if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
         // Gamma, P[x'/x]
         let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-        let f2 = checkProof active_variables active_assumptions' proof2
+        let active_variables' = Set.add x' active_variables
+        let f2 = checkProof active_variables' active_assumptions' proof2
         if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
         else f2
       | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
@@ -132,8 +133,9 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
       | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
     
     | AllI ((x', proof), x) ->
-      let f = cp proof
-      if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, Some f))
+      if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
+      let active_variables' = Set.add x' active_variables
+      let f = checkProof active_variables' active_assumptions proof
       if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
       All (x, substitute (Var x) x' f)
 
