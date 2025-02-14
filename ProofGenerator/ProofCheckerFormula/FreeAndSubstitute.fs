@@ -2,12 +2,16 @@ module FreeAndSubstitute
 
 open ProofSyntax
 
-let rec occursFreeIn var formula =
-  let rec ftv term =
-    match term with
-    | Var var' -> var' = var
-    | Fun (_, terms) -> List.fold (fun b t -> b || (ftv t)) false terms
+let rec occursFreeInTerm var term = 
+  match term with
+  | Var var' -> var' = var
+  | Fun (_, terms) -> List.fold (fun b t -> b || (occursFreeInTerm var t)) false terms
+
+and occursFreeIn var formula =
+  let ftv = occursFreeInTerm var
+  
   let fv = occursFreeIn var
+  
   match formula with
   | Top | Bot -> false
   | Neg formula' -> fv formula'
@@ -20,6 +24,10 @@ let rec occursFreeIn var formula =
   | Eq  (term1, term2) -> (ftv term1) || (ftv term2)
 
 let rec substitute (term : Term) (var : VarName) (f : Formula) : Formula =
+  let rec pickFreeName (v : VarName) (term : Term) (formula : Formula) : VarName =
+    if occursFreeInTerm v term || occursFreeIn v formula then pickFreeName (v+"'") term formula
+    else v
+
   let rec termSub term' =
     match term' with
     | Var var_name when var_name = var -> term
@@ -34,8 +42,16 @@ let rec substitute (term : Term) (var : VarName) (f : Formula) : Formula =
   | Dis (f1, f2) -> Dis (sub f1, sub f2)
   | Imp (f1, f2) -> Imp (sub f1, sub f2)
   | Pred (pred_name, terms) -> Pred (pred_name, List.map termSub terms)
-  | All (var_name, f') when var_name = var -> f
-  | Exi (var_name, f')  when var_name = var -> f
-  | All (var_name, f') -> All (var_name, sub f') 
+  | All (var_name, f') when var_name = var -> f    
+  | Exi (var_name, f') when var_name = var -> f
+  | All (var_name, f') when occursFreeInTerm var_name term ->
+    let var_name' = pickFreeName var_name term f'
+    let f'' = substitute (Var var_name') var_name f' // f'' = f'[var_name' / var_name]
+    All (var_name', substitute term var f'') // All var_name'. (f''[term / var_name])
+  | Exi (var_name, f') when occursFreeInTerm var_name term ->
+    let var_name' = pickFreeName var_name term f'
+    let f'' = substitute (Var var_name') var_name f'
+    Exi (var_name', substitute term var f'')
+  | All (var_name, f') -> All (var_name, sub f')
   | Exi (var_name, f') -> Exi (var_name, sub f') 
   | Eq  (t1, t2) -> Eq (termSub t1, termSub t2)

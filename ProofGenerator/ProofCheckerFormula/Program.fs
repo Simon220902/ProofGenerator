@@ -245,6 +245,31 @@ let testSubstitute () =
         let v    = "y"
         let result = substitute term v formula
         printTest "Test15" expected result term v formula
+
+    let test16 =
+        let formula = All ("x", Pred ("P", [Var "y"; Var "x"]))
+        let expected = All ("x'", Pred ("P", [Var "x"; Var "x'"]))
+        let term = Var "x"
+        let v    = "y"
+        let result = substitute term v formula
+        printTest "Test16" expected result term v formula
+
+    let test17 =
+        let formula = Exi ("x", Exi ("x'", Pred ("P", [Var "y"; Var "x"; Var "x'"])))
+        let expected = Exi ("x''", Exi("x'''", Pred ("P", [Fun ("f", [Var "x" ; Var "x'"]); Var "x''"; Var "x'''"])))
+        let term = Fun ("f", [Var "x" ; Var "x'"])
+        let v    = "y"
+        let result = substitute term v formula
+        printTest "Test17" expected result term v formula
+    
+    let test18 =
+        let formula = All ("x", All("x'", Pred ("P", [Var "y";Var "x";Var "x'"])))
+        let expected = All ("x'", All("x''", Pred ("P", [Fun ("f", [Var "x"]); Var "x'"; Var "x''"])))
+        let term = Fun ("f", [Var "x"])
+        let v    = "y"
+        let result = substitute term v formula
+        printTest "Test18" expected result term v formula
+
     ()
 
 let testProofChecker () = 
