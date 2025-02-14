@@ -113,17 +113,50 @@ let ppSequent (antecedents : Map<AssumpName, Formula>) (succedent : Formula) =
     if antecedents_formulas.Length > 0 then sprintf "%s " (String.concat "," antecedents_formulas)
     else ""
   sprintf "%s⊢ %s" antecedents_str (ppFormula succedent)
-  
 
+let rec getAssumptions proof =
+  match proof with
+  | Assumption assump ->
+    Set.singleton assump
+  | DisE (p1, (assump1, p2), (assump2, p3)) ->
+    Set.unionMany ((Set.ofList [assump1 ; assump2])::(List.map getAssumptions [p1 ; p2 ; p3]))
+  | ExiE (assump, p1, (_, p2)) ->
+    Set.add assump (Set.union (getAssumptions p1) (getAssumptions p2))
+  | ImpI ((assump, _), p)
+  | NegI ((assump, _), p)
+  | PBC ((assump, _), p) -> Set.add assump (getAssumptions p)
+  | ConE1 p
+  | ConE2 p
+  | DisI1 (p, _)
+  | DisI2 (_, p) 
+  | BotE  (p, _)
+  | ExiI (_, p, _, _)
+  | AllE  (p, _)
+  | AllI ((_, p), _) -> getAssumptions p
+  | ConI (p1, p2)
+  | ImpE (p1, p2)
+  | NegE (p1, p2) 
+  | EqE (_, p1, p2) -> Set.union (getAssumptions p1) (getAssumptions p2)
+  | EqI _ -> Set.empty
+
+let pickFreeAssumptionName (antecedents : Proof list) name =
+  let names = List.map getAssumptions antecedents |> Set.unionMany
+  let rec primeUntilFree name =
+    if Set.contains name names then
+      primeUntilFree (name+"'")
+    else name
+  primeUntilFree name
 
 
 // Macros for other rules:
 
 let MT (imp_LHS : Formula) (imp_proof : Proof) (neg_RHS_proof : Proof) : Proof =
-   NegI (("MT_imp_LHS", imp_LHS), NegE (ImpE (imp_proof, Assumption "MT_imp_LHS"), neg_RHS_proof))
+  let MT_imp_LHS = pickFreeAssumptionName [imp_proof ; neg_RHS_proof] "MT_imp_LHS"
+  NegI ((MT_imp_LHS, imp_LHS), NegE (ImpE (imp_proof, Assumption MT_imp_LHS), neg_RHS_proof))
    
 let DblNegE (phi : Formula) (neg_neg_proof : Proof) =
-  PBC (("DblNegE_assump", Neg (phi)), NegE (Assumption "DblNegE_assump", neg_neg_proof))
+  let DblNegE_assump = pickFreeAssumptionName [neg_neg_proof] "DblNegE_assump"
+  PBC ((DblNegE_assump, Neg (phi)), NegE (Assumption DblNegE_assump, neg_neg_proof))
 
 let LEM (phi : Formula) =
   let l3 = DisI1 (Assumption "LEM_phi_assump", Neg phi)
@@ -136,4 +169,5 @@ let LEM (phi : Formula) =
 
 
 let DblNegI (phi : Formula) (proof : Proof) =
-  NegI (("DblNegI_assump", Neg (phi)), NegE (proof, Assumption "DblNegI_assump"))
+  let DblNegI_assump = pickFreeAssumptionName [proof] "DblNegI_assump"
+  NegI ((DblNegI_assump, Neg (phi)), NegE (proof, Assumption DblNegI_assump))

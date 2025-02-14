@@ -467,6 +467,7 @@ let testProofChecker () =
             let l7 = MT (Neg T) l5 l6
             let l8 = DblNegE T l7
             ImpI (("Assump_S", S), l8)
+        
         checkProof "LICS Exam Question 1.1(a)" (pred_fun_arities, antecedents, succedent, proof) true
     ()
 
