@@ -2,12 +2,12 @@ module FreeAndSubstitute
 
 open ProofSyntax
 
-let rec occursFreeInTerm var term = 
+let rec occursFreeInTerm var (term : Term) : bool = 
   match term with
   | Var var' -> var' = var
   | Fun (_, terms) -> List.fold (fun b t -> b || (occursFreeInTerm var t)) false terms
 
-and occursFreeIn var formula =
+and occursFreeIn var formula : bool =
   let ftv = occursFreeInTerm var
   
   let fv = occursFreeIn var

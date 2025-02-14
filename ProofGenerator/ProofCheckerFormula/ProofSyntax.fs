@@ -1,9 +1,11 @@
 module ProofSyntax
 
+type Name = string
 type VarName = string
 type FunName = string
 type PredName = string
 type AssumpName = string
+type arity = int
 
 type Term =
   | Var of VarName
@@ -100,8 +102,9 @@ type Proof =
   | EqI   of Term                                     // t                                              ==>  t = t
   | EqE   of (Formula * VarName) * Proof * Proof      // (P ; x) ; Gamma |- t1 = t2 ; Gamma |- P[t1/x]  ==>  P[t2/x]
 
+type PredOrFun = PredType | FunType
 //                  antecedents |- succedent by proof
-type ProofSchema =  Map<AssumpName, Formula> * Formula * Proof
+type ProofSchema = Map<Name, PredOrFun * arity> * Map<AssumpName, Formula> * Formula * Proof
 // Sequent, natural deduction proof (some tree structure of proof rules, with top level giving antecedent)
 
 let ppSequent (antecedents : Map<AssumpName, Formula>) (succedent : Formula) =

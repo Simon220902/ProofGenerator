@@ -18,7 +18,7 @@ let rec extractVariables (formula : Formula) : Set<VarName> =
   | Imp (f1, f2) -> Set.union (extractVariables f1) (extractVariables f2)
   | Pred (_, terms)-> List.map extractVariablesTerm terms |> Set.unionMany
   | All (var_name, f')
-  | Exi (var_name, f') -> Set.add var_name (extractVariables f')
+  | Exi (var_name, f') -> Set.remove var_name (extractVariables f')
   | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
 
 /// Checks the correctness of a ProofSchema.
@@ -30,10 +30,45 @@ let rec extractVariables (formula : Formula) : Set<VarName> =
 ///
 /// ## Returns
 /// Returns () if the proof is correct else raises an error.
-let check ((antecedents, succedent, proof) : ProofSchema) : unit =
+let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : unit =
   let initially_active_variables = Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
-  let rec checkProof active_variables active_assumptions proof : Formula =
-    let cp = checkProof active_variables active_assumptions
+  let rec consistentPredFunUse formula =
+    let consistentFunUse term =
+      match term with
+      | Var _ -> true
+      | Fun (fn, terms) ->
+        match Map.tryFind fn pred_fun_arities with
+        | Some (FunType, n) when n = terms.Length -> true
+        | Some (FunType, n) -> failwithf "Function symbol %s has arity %i but is given %i terms: %s " fn n terms.Length (ppTerm term)
+        | Some (PredType, _) -> failwithf "The predicate symbol %s was used as a function symbol: %s" fn (ppTerm term)
+        | None -> failwithf "Function symbol %s was not defined." fn
+
+    match formula with
+    | Top | Bot -> true
+    | Neg f
+    | All (_, f)
+    | Exi (_, f) -> consistentPredFunUse f
+    | Con (f1, f2)
+    | Dis (f1, f2)
+    | Imp (f1, f2) -> (consistentPredFunUse f1) && (consistentPredFunUse f2)
+    | Pred (pn, terms) ->
+      match Map.tryFind pn pred_fun_arities with
+      | Some (PredType, n) when n = terms.Length -> true
+      | Some (PredType, n) -> failwithf "Predicate symbol %s has arity %i but is given %i terms: %s " pn n terms.Length (ppFormula formula)
+      | Some (FunType, _) -> failwithf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)
+      | None -> failwithf "Predicate symbol %s was not defined." pn
+    | Eq (t1, t2) -> (consistentFunUse t1) && (consistentFunUse t2)
+  
+  let rec cp_consistency active_variables active_assumptions proof = 
+    let f = checkProof active_variables active_assumptions proof
+    consistentPredFunUse f |> ignore
+    f
+
+  and checkProof active_variables active_assumptions proof : Formula =
+    
+      
+    let cp proof = cp_consistency active_variables active_assumptions proof
+    
     match proof with
     | Assumption assump_name ->
       match Map.tryFind assump_name active_assumptions with
@@ -57,8 +92,8 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
       | Dis (f1, f2) ->
         let active_assumptions1 = Map.add assump_name1 f1 active_assumptions //active_assumptions @ [f1]
         let active_assumptions2 = Map.add assump_name2 f2 active_assumptions //@ [f2]
-        let f_p1 = checkProof active_variables active_assumptions1 proof1
-        let f_p2 = checkProof active_variables active_assumptions2 proof2
+        let f_p1 = cp_consistency active_variables active_assumptions1 proof1
+        let f_p2 = cp_consistency active_variables active_assumptions2 proof2
         if f_p1 <> f_p2 then raise (CheckingError (sprintf "The two proofs in DisE did not prove the same formula: %s VS. %s" (ppFormula f_p1) (ppFormula f_p2), active_assumptions, proof, Some f_p1))
         else f_p1
       | f -> raise (CheckingError ("Antecedent to DisE was not a disjuction", active_assumptions, dis_proof, Some f))    
@@ -76,7 +111,7 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
     
     | ImpI ((assump_name, assump_f), proof) ->
       let active_assumptions' = Map.add assump_name assump_f active_assumptions
-      let rhs = checkProof active_variables active_assumptions' proof
+      let rhs = cp_consistency active_variables active_assumptions' proof
       Imp (assump_f, rhs)
     
     | NegE (proof1, proof2) ->
@@ -88,7 +123,7 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
     
     | NegI ((assump_name, assump_f), proof) ->
       let active_assumptions' = Map.add assump_name assump_f active_assumptions
-      match (assump_f, checkProof active_variables active_assumptions' proof) with
+      match (assump_f, cp_consistency active_variables active_assumptions' proof) with
       | (f1, Bot) -> Neg f1
       | (_, not_bot_f) -> raise (CheckingError ("The proof in NegI did not prove Bot", active_assumptions', proof, Some not_bot_f))
     
@@ -98,14 +133,16 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
       | not_bot_f -> raise (CheckingError ("Antecedent to BotE was not bottom", active_assumptions, bot_proof, Some not_bot_f))
     
     // Classic Propositional Rules
-    | PBC ((assump_name, assump_f), proof) ->
+    | PBC ((assump_name, assump_f), proof) when classical ->
       match assump_f with
       | Neg (res_f) ->
         let active_assumptions' = Map.add assump_name assump_f active_assumptions
-        match checkProof active_variables active_assumptions' proof with
+        match cp_consistency active_variables active_assumptions' proof with
         | Bot -> res_f
         | not_bot_f -> raise (CheckingError ("Antecedent to PBC was not bottom", active_assumptions, proof, Some not_bot_f))
       | not_neg_assump -> raise (CheckingError ("Assumption for PBC was not a negation of some formula", active_assumptions, proof, Some not_neg_assump))
+    
+    | PBC _ -> failwith "Tried using a Classical Logic rule when only allowing Intuitionistic Logic rules."
 
     // Intuitionistic First-Order Rules
     | ExiE (assump_name, proof1, (x', proof2)) ->
@@ -117,7 +154,7 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
         // Gamma, P[x'/x]
         let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
         let active_variables' = Set.add x' active_variables
-        let f2 = checkProof active_variables' active_assumptions' proof2
+        let f2 = cp_consistency active_variables' active_assumptions' proof2
         if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
         else f2
       | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
@@ -131,11 +168,11 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
       match cp proof with
       | All (x, f) -> substitute term x f
       | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
-    
+
     | AllI ((x', proof), x) ->
       if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
       let active_variables' = Set.add x' active_variables
-      let f = checkProof active_variables' active_assumptions proof
+      let f = cp_consistency active_variables' active_assumptions proof
       if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
       All (x, substitute (Var x) x' f)
 
@@ -150,6 +187,6 @@ let check ((antecedents, succedent, proof) : ProofSchema) : unit =
         else substitute t2 x f'
       | not_eq_f -> raise (CheckingError ("Antecedent to EqE was not an equal formula", active_assumptions, proof, Some not_eq_f))
   
-  let final_formula = checkProof initially_active_variables antecedents proof
+  let final_formula = cp_consistency initially_active_variables antecedents proof
   if final_formula = succedent then ()
   else failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula

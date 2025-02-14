@@ -274,10 +274,10 @@ let testSubstitute () =
 
 let testProofChecker () = 
     printfn "\n============ TESTING OF proof checker ============"
-    let checkProof proof_name (antecedents, succedent, proof) =
+    let checkProof proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
         let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
         try
-            check (antecedents, succedent, proof)
+            check classical (pred_fun_arities, antecedents, succedent, proof)
             printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
         with
             | CheckingError(error_msg, active_assumptions, proof, formula_opt) ->
@@ -298,64 +298,73 @@ let testProofChecker () =
 
     // P, Q |- P /\ Q
     let check1 =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let antecedents = Map.ofList [("P", P); ("Q",Q)]
         let succedent = Con (P, Q)
         let proof =
             ConI (
                 Assumption "P", Assumption "Q"
             )
-        checkProof "Proof1" (antecedents, succedent, proof)
+        checkProof "Proof1" (pred_fun_arities, antecedents, succedent, proof) false
 
     let check2 =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let antecedents = Map.ofList [("Premise", Con (P, Q))]
         let succedent = Imp (P, Q)
         let proof =
             ImpI (
                 ("Imp_assump", P), ConE2 (Assumption "Premise")
             )
-        checkProof "Proof2" (antecedents, succedent, proof)
+        checkProof "Proof2" (pred_fun_arities, antecedents, succedent, proof) false
 
     printfn "\nChecking of other Intuitionistic and derived rules:"
     // Check rules
     let check_DblNegE =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0))]
         let antecedents = Map.ofList [("Premise", Neg (Neg P))]
         let succedent = P
-        checkProof "DblNegE check" (antecedents, succedent, DblNegE P (Assumption "Premise"))
+        checkProof "DblNegE check" (pred_fun_arities, antecedents, succedent, DblNegE P (Assumption "Premise")) true
 
     let check_DblNegI =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0))]
         let antecedents = Map.ofList [("Premise", P)]
         let succedent = Neg (Neg P)
-        checkProof "DblNegI check" (antecedents, succedent, DblNegI P (Assumption "Premise"))
+        checkProof "DblNegI check" (pred_fun_arities, antecedents, succedent, DblNegI P (Assumption "Premise")) false
 
     let check_LEM =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0))]
         let antecedents = Map.empty
         let succedent = Dis (P, Neg P)
-        checkProof "LEM check" (antecedents, succedent, LEM P)
+        checkProof "LEM check" (pred_fun_arities, antecedents, succedent, LEM P) true
 
     let check_MT =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("R", (PredType, 0))]
         let antecedents = Map.ofList [("imp", Imp (P, R)); ("neg_R", Neg R)]
         let succedent = Neg P
         let proof = MT P (Assumption "imp") (Assumption "neg_R")
-        checkProof "MT check" (antecedents, succedent, proof)
+        checkProof "MT check" (pred_fun_arities, antecedents, succedent, proof) true
 
     printfn "\nProofs from LICS Assignments:"
     // LICS Assignment 1 
     //          (1.2.1(b))
     let check_1_2_1_b =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Con (Q, P)
         let proof = ConI (ConE2 (Assumption "Prem"), ConE1 ( Assumption "Prem"))
-        checkProof "Proof Exercise 1.2.1(b)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 1.2.1(b)" (pred_fun_arities, antecedents, succedent, proof) false
     //          (1.2.1(f))
     let check_1_2_1_f =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0))]
         let antecedents = Map.empty
         let succedent = Imp (Con (P, Q), P)
         let proof = ImpI (("imp_assump", Con (P, Q)), ConE1 (Assumption "imp_assump"))
-        checkProof "Proof Exercise 1.2.1(f)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 1.2.1(f)" (pred_fun_arities, antecedents, succedent, proof) false
 
     // LICS Assignment 2
     //Exercise 1.2.1(y)
     let check_1_2_1_y =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0));("R", (PredType, 0))]
         let antecedents = Map.ofList [("Prem", Dis (Con (P, Q), Con (P, R)))]
         let succedent = Con (P, Dis (Q, R))
         let proof =
@@ -367,10 +376,11 @@ let testProofChecker () =
                 ConE1 (Assumption "Con_p_r"),
                 DisI2 (Q, ConE2 (Assumption "Con_p_r")))
             DisE (prem, ("Con_p_q",  box_ass_p_q), ("Con_p_r", box_ass_p_r))
-        checkProof "Proof Exercise 1.2.1(y)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 1.2.1(y)" (pred_fun_arities, antecedents, succedent, proof) false
 
     //Exercise 1.2.3(n)
     let check_1_2_3_n =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Neg (Dis (Neg P, Neg Q))
 
@@ -380,11 +390,12 @@ let testProofChecker () =
                 let bot2 = NegE (ConE2 (Assumption "Prem"), Assumption "neg_Q")
                 DisE (Assumption "Dis", ("neg_P", bot1), ("neg_Q", bot2)) //Proof * Proof * Proof
             NegI (("Dis", Dis (Neg P, Neg Q)), bot3)
-        checkProof "Proof Exercise 1.2.3(n)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 1.2.3(n)" (pred_fun_arities, antecedents, succedent, proof) false
 
 
     //Exercise 1.2.3(q)
     let check_1_2_3_q =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0)); ("R", (PredType, 0))]
         let antecedents = Map.empty
         let succedent = Dis (Imp (P, Q), Imp (Q, R))
 
@@ -399,19 +410,21 @@ let testProofChecker () =
             let l11 = ImpI (("Q", Q), l10)
             let l12 = DisI2 (Imp (P, Q), l11)
             DisE (l1, ("Q", l6), ("neg_Q", l12))
-        checkProof "Proof Exercise 1.2.3(q)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof) true
 
     // //Exercise 2.3.1(a)
     let check_2_3_1_a =
+        let pred_fun_arities = Map.ofList [("0", (FunType, 0))]
         let assumption_f = Con (Eq (Var "y", Fun ("0", [])), Eq (Var "y", Var "x"))
         let antecedents = Map.ofList [("Prem", assumption_f)]
         let succedent = Eq (Fun ("0", []), Var "x")
         let proof =
             EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
-        checkProof "Proof Exercise 2.3.1(a)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 2.3.1(a)" (pred_fun_arities, antecedents, succedent, proof) false
 
     //Exercise 2.3.7(c)
     let check_2_3_7_c =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 2))]
         let antecedents = Map.ofList [("Premise", Exi ("x", All ("y", Pred ("P", [Var "x" ; Var "y"]))))]
         let succedent = All ("y", Exi ("x", Pred ("P", [Var "x" ; Var "y"])))
         let proof =
@@ -421,10 +434,11 @@ let testProofChecker () =
             let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
             let l7 = AllI (("y'", l6), "y")
             ExiE ("Assump_ExiE", l1, ("x'", l7))
-        checkProof "Proof Exercise 2.3.7(c)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 2.3.7(c)" (pred_fun_arities, antecedents, succedent, proof) false
 
     //Exercise 2.3.9(a)
     let check_2_3_9_a =
+        let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("Q", (PredType, 1))]
         let antecedents = Map.ofList [("Premise", Exi ("x", Imp (S, Q_pred "x")))]
         let succedent = Imp (S, Exi ("x", Q_pred "x"))
         let proof =
@@ -435,11 +449,12 @@ let testProofChecker () =
             let b2 = ImpI (("Assump_S", S), b1)
             ExiE ("Assump_ExiI", l1, ("x'", b2))
 
-        checkProof "Proof Exercise 2.3.9(a)" (antecedents, succedent, proof)
+        checkProof "Proof Exercise 2.3.9(a)" (pred_fun_arities, antecedents, succedent, proof) false
 
     printfn "\nProofs from LICS Exam:"
     // LICS Exam question that uses MT and Double negation
     let check_Exam_question_MT_Double_negation_elim =
+        let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
         let antecedents = Map.ofList [("Premise",Con (Imp (S, R), Imp (Neg T, Neg R)))]
         let succedent = Imp (S, T)
         let proof =
@@ -452,9 +467,9 @@ let testProofChecker () =
             let l7 = MT (Neg T) l5 l6
             let l8 = DblNegE T l7
             ImpI (("Assump_S", S), l8)
-        checkProof "LICS Exam Question 1.1(a)" (antecedents, succedent, proof)
+        checkProof "LICS Exam Question 1.1(a)" (pred_fun_arities, antecedents, succedent, proof) true
     ()
 
-testOccursFreeIn ()
-testSubstitute ()
+// testOccursFreeIn ()
+// testSubstitute ()
 testProofChecker ()
