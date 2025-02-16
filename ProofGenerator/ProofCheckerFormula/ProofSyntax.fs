@@ -23,13 +23,24 @@ type Formula =
   | Eq  of Term * Term
 
 let precedence = function
-  | Top | Bot | Pred _ -> 5
-  | Neg _ -> 4
-  | Eq _ -> 3
-  | Con _ -> 2
+  | Top | Bot | Pred _ -> 6
+  | Neg _ -> 5
+  | Eq _ -> 4
+  | Con _ -> 3
   | Dis _ -> 2
   | Imp _ -> 1
   | All _ | Exi _ -> 0
+
+type associativity = NonAssociative | LeftAssociative | RightAssociative
+
+let associativity = function
+  | Top | Bot | Pred _ -> NonAssociative
+  | Neg _ -> NonAssociative 
+  | Eq _ -> RightAssociative
+  | Con _ -> LeftAssociative
+  | Dis _ -> LeftAssociative
+  | Imp _ -> RightAssociative
+  | All _ | Exi _ -> RightAssociative 
 
 type Pos = | Left | Right
 
@@ -45,8 +56,8 @@ let ppFormula f =
     | Top -> "⊤"
     | Bot -> "⊥"
     | Neg f' -> sprintf "¬%s" (ppF f' Right)
-    | Con (f1, f2) -> sprintf "%s ⋀ %s" (ppF f1 Left) (ppF f2 Right)
-    | Dis (f1, f2) -> sprintf "%s ⋁ %s" (ppF f1 Left) (ppF f2 Right)
+    | Con (f1, f2) -> sprintf "%s ⋀ %s" (ppF f1 Left) (ppF f2 Right) //⋀∧
+    | Dis (f1, f2) -> sprintf "%s ⋁ %s" (ppF f1 Left) (ppF f2 Right) //⋁∨
     | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right)
     | Pred (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
@@ -63,16 +74,12 @@ let ppFormula f =
       | All _ | Exi _ -> 
         if pos = Right && i = 1 then str
         else "(" + str + ")"
-      | Imp _ -> if inner_p < outer_p || inner_p = outer_p && pos = Left then "(" + str + ")" else str // p => q => r, Imp(p, Imp(q,r))
-      | Con _ -> 
-        match outer_f with
-        | Con _ -> str
-        | _ -> if inner_p <= outer_p then "(" + str + ")" else str
-      | Dis _ -> 
-        match outer_f with
-        | Dis _ -> str
-        | _ -> if inner_p <= outer_p then "(" + str + ")" else str
-      | _ -> if inner_p <= outer_p then "(" + str + ")" else str
+      | Imp _ -> if inner_p < outer_p || inner_p = outer_p && pos = Left then "(" + str + ")" else str
+      | _ -> 
+        if inner_p < outer_p then "(" + str + ")" 
+        elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
+        elif inner_p = outer_p && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
+        else str
   
   ppFormulaHelper f 0
 
