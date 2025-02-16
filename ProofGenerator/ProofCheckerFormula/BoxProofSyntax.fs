@@ -4,7 +4,7 @@ open ProofSyntax
 open FreeAndSubstitute
 open ProofChecker
 
-let box_proof_width = 52
+let box_proof_width = 4
 
 type Formula_b =
   | Top_b | Bot_b
@@ -105,27 +105,27 @@ let ppInterval (line_nr1, line_nr2) = sprintf "%d-%d" line_nr1 line_nr2
 
 let ppRule rule =
   match rule with
-  | Premise_b ->                            "Premise"
-  | Assumption_b ->                         "Assumption"
-  | Variable_intro ->                       "Variable"
-  | ConE1_b line_nr ->              sprintf "ConE1 %d" line_nr
-  | ConE2_b line_nr ->              sprintf "ConE2 %d" line_nr
-  | ConI_b  (line_nr1, line_nr2) -> sprintf "ConI %d %d" line_nr1 line_nr2
-  | DisE_b  (l1, i1, i2) ->         sprintf "DisE %d %s %s" l1 (ppInterval i1) (ppInterval i2)
-  | DisI1_b line_nr ->              sprintf "DisI1 %d" line_nr
-  | DisI2_b line_nr ->              sprintf "DisI2 %d" line_nr
-  | ImpE_b  (line_nr1, line_nr2) -> sprintf "ImpE %d %d" line_nr1 line_nr2
-  | ImpI_b  interval ->             sprintf "ImpI %s" (ppInterval interval)
-  | NegE_b  (line_nr1, line_nr2) -> sprintf "NegE %d %d" line_nr1 line_nr2
-  | NegI_b  interval ->             sprintf "NegI %s" (ppInterval interval)
-  | BotE_b  line_nr ->              sprintf "BotE %d" line_nr
+  | Premise_b ->                            "premise"
+  | Assumption_b ->                         "assumption"
+  | Variable_intro ->                       "variable"
+  | ConE1_b line_nr ->              sprintf "⋀e₁ %d" line_nr
+  | ConE2_b line_nr ->              sprintf "⋀e₂ %d" line_nr
+  | ConI_b  (line_nr1, line_nr2) -> sprintf "⋀i %d %d" line_nr1 line_nr2
+  | DisE_b  (l1, i1, i2) ->         sprintf "⋁e %d %s %s" l1 (ppInterval i1) (ppInterval i2)
+  | DisI1_b line_nr ->              sprintf "⋁i₁ %d" line_nr
+  | DisI2_b line_nr ->              sprintf "⋁i₂ %d" line_nr
+  | ImpE_b  (line_nr1, line_nr2) -> sprintf "→e %d %d" line_nr1 line_nr2
+  | ImpI_b  interval ->             sprintf "→i %s" (ppInterval interval)
+  | NegE_b  (line_nr1, line_nr2) -> sprintf "¬e %d %d" line_nr1 line_nr2
+  | NegI_b  interval ->             sprintf "¬i %s" (ppInterval interval)
+  | BotE_b  line_nr ->              sprintf "⊥e %d" line_nr
   | PBC_b interval ->               sprintf "PBC %s" (ppInterval interval)
-  | ExiE_b (line_nr, interval) ->   sprintf "ExiE %d %s" line_nr (ppInterval interval)
-  | ExiI_b line_nr ->               sprintf "ExiI %d" line_nr
-  | AllE_b line_nr ->               sprintf "AllE %d" line_nr  
-  | AllI_b interval ->              sprintf "AllI %s" (ppInterval interval)
-  | EqI_b ->                                "EqI"                        
-  | EqE_b (line_nr1, line_nr2  ) -> sprintf "EqE %d %d" line_nr1 line_nr2
+  | ExiE_b (line_nr, interval) ->   sprintf "∃e %d %s" line_nr (ppInterval interval)
+  | ExiI_b line_nr ->               sprintf "∃i %d" line_nr
+  | AllE_b line_nr ->               sprintf "∀e %d" line_nr  
+  | AllI_b interval ->              sprintf "∀i %s" (ppInterval interval)
+  | EqI_b ->                                "=i"                        
+  | EqE_b (line_nr1, line_nr2  ) -> sprintf "=e %d %d" line_nr1 line_nr2
 
 let findBoxLines box_proof =
   let rec fBLHelperTop box_proof_index lines = 
@@ -147,29 +147,38 @@ let findBoxLines box_proof =
 
 let makeBox indent = String.replicate indent "│" + " "
 
-let makeTopLine indent =
+let makeTopLine longest_formula longest_rule indent =
   let box_end =   if indent > 1 then "┤│" else "┐│"
   let verticle_lines = String.replicate (indent - 1) "│"
-  let horizontal_lines = String.replicate (box_proof_width-indent-4) "─"
+  let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
   "│┆  " + verticle_lines + "┌" + horizontal_lines + box_end + "\n"
 
-let makeBottomLine indent =
+let makeBottomLine longest_formula longest_rule indent =
   let box_end =   if indent > 1 then "┤│" else "┘│"
   let verticle_lines = String.replicate (indent - 1) "│"
-  let horizontal_lines = String.replicate (box_proof_width-indent-4) "─"
+  let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
   "\n│┆  " + verticle_lines + "└" + horizontal_lines + box_end
 
-let ppBoxProofLine (toplines, bottomlines) line_nr (indent, f, rule) =
-  let topline    = if List.exists (fun e -> e = line_nr) toplines then makeTopLine indent else ""
-  let bottomline = if List.exists (fun e -> e = line_nr) bottomlines then makeBottomLine indent else ""
+let ppBoxProofLine longest_formula longest_rule (toplines, bottomlines) line_nr (indent, f, rule) =
+  let topline    = if List.exists (fun e -> e = line_nr) toplines then makeTopLine longest_formula longest_rule indent else ""
+  let bottomline = if List.exists (fun e -> e = line_nr) bottomlines then makeBottomLine longest_formula longest_rule indent else ""
   let boxed_formula = makeBox indent + ppFormula_b f
   let rule = ppRule rule
-  topline + (sprintf "│%-3d%-30s%-18s%-1s│" (line_nr + 1) boxed_formula rule (if indent > 0 then "│" else "")) + bottomline
+  topline + (sprintf "│%-3d%-*s%-*s%-1s│" (line_nr + 1) longest_formula boxed_formula longest_rule rule (if indent > 0 then "│" else "")) + bottomline
 
 let ppBoxProof (box_proof : BoxProof) =
   let (toplines, bottomlines) = findBoxLines box_proof
-  let string_list = List.mapi (ppBoxProofLine (toplines, bottomlines)) box_proof
-  "┌"+ String.replicate box_proof_width "─" + "┐\n" + String.concat "\n" string_list + "\n└" + String.replicate box_proof_width "─" + "┘"
+  let longest_formula =
+    List.fold (fun max_len (indent, f, _) -> 
+      let len = (ppFormula_b f |> String.length) + indent
+      max max_len len) 0 box_proof + 3
+  let longest_rule = 
+    List.fold (fun max_len (_, _, rule) -> 
+      let len = ppRule rule |> String.length
+      max max_len len) 0 box_proof + 1
+  let string_list = List.mapi (ppBoxProofLine longest_formula longest_rule (toplines, bottomlines)) box_proof
+  let box_w = box_proof_width+longest_formula+longest_rule
+  "┌"+ String.replicate box_w "─" + "┐\n" + String.concat "\n" string_list + "\n└" + String.replicate box_w "─" + "┘"
 let rec convert formula =
   match formula with
   | Top -> Top_b
