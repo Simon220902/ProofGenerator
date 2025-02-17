@@ -53,8 +53,8 @@ type BoxProof = (indent * Formula_b * Rule) list
 
 let precedence_b = function
   | Top_b | Bot_b | Pred_b _ -> 6
-  | Neg_b _ -> 5
-  | Eq_b _ -> 4
+  | Eq_b _ -> 5
+  | Neg_b _ -> 4
   | Con_b _ -> 3
   | Dis_b _ -> 2
   | Imp_b _ -> 1

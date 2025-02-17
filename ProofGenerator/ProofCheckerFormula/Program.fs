@@ -2,6 +2,7 @@
 open FreeAndSubstitute
 open ProofChecker
 open BoxProofSyntax
+open CNF
 
 let testOccursFreeIn () =
     printfn "\n============ TESTING OF occursFreeIn ============"
@@ -280,6 +281,8 @@ let testProofChecker () =
         try
             check classical (pred_fun_arities, antecedents, succedent, proof)
             printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
+            let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+            printfn "%s" (ppBoxProof box_proof)
         with
             | CheckingError(error_msg, active_assumptions, proof, formula_opt) ->
                 printfn "\u001b[31mERROR\u001b[0m - %s" proof_and_sequent
@@ -306,8 +309,6 @@ let testProofChecker () =
             ConI (
                 Assumption "P", Assumption "Q"
             )
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof1" (pred_fun_arities, antecedents, succedent, proof) false
 
     let check2 =
@@ -318,8 +319,6 @@ let testProofChecker () =
             ImpI (
                 ("Imp_assump", P), ConE2 (Assumption "Premise")
             )
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof2" (pred_fun_arities, antecedents, succedent, proof) false
 
     printfn "\nChecking of other Intuitionistic and derived rules:"
@@ -329,8 +328,6 @@ let testProofChecker () =
         let antecedents = Map.ofList [("Premise", Neg (Neg P))]
         let succedent = P
         let proof = DblNegE P (Assumption "Premise")
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "DblNegE check" (pred_fun_arities, antecedents, succedent, proof) true
 
     let check_DblNegI =
@@ -338,8 +335,6 @@ let testProofChecker () =
         let antecedents = Map.ofList [("Premise", P)]
         let succedent = Neg (Neg P)
         let proof = DblNegI P (Assumption "Premise")
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "DblNegI check" (pred_fun_arities, antecedents, succedent, proof) false
 
     let check_LEM =
@@ -347,8 +342,6 @@ let testProofChecker () =
         let antecedents = Map.empty
         let succedent = Dis (P, Neg P)
         let proof = LEM P
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "LEM check" (pred_fun_arities, antecedents, succedent, proof) true
 
     let check_MT =
@@ -356,8 +349,6 @@ let testProofChecker () =
         let antecedents = Map.ofList [("imp", Imp (P, R)); ("neg_R", Neg R)]
         let succedent = Neg P
         let proof = MT P (Assumption "imp") (Assumption "neg_R")
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "MT check" (pred_fun_arities, antecedents, succedent, proof) true
 
     printfn "\nProofs from LICS Assignments:"
@@ -368,8 +359,6 @@ let testProofChecker () =
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Con (Q, P)
         let proof = ConI (ConE2 (Assumption "Prem"), ConE1 ( Assumption "Prem"))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 1.2.1(b)" (pred_fun_arities, antecedents, succedent, proof) false
     //          (1.2.1(f))
     let check_1_2_1_f =
@@ -377,8 +366,6 @@ let testProofChecker () =
         let antecedents = Map.empty
         let succedent = Imp (Con (P, Q), P)
         let proof = ImpI (("imp_assump", Con (P, Q)), ConE1 (Assumption "imp_assump"))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 1.2.1(f)" (pred_fun_arities, antecedents, succedent, proof) false
 
     // LICS Assignment 2
@@ -396,8 +383,6 @@ let testProofChecker () =
                 ConE1 (Assumption "Con_p_r"),
                 DisI2 (Q, ConE2 (Assumption "Con_p_r")))
             DisE (prem, ("Con_p_q",  box_ass_p_q), ("Con_p_r", box_ass_p_r))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 1.2.1(y)" (pred_fun_arities, antecedents, succedent, proof) false
 
     //Exercise 1.2.3(n)
@@ -412,8 +397,6 @@ let testProofChecker () =
                 let bot2 = NegE (ConE2 (Assumption "Prem"), Assumption "neg_Q")
                 DisE (Assumption "Dis", ("neg_P", bot1), ("neg_Q", bot2)) //Proof * Proof * Proof
             NegI (("Dis", Dis (Neg P, Neg Q)), bot3)
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 1.2.3(n)" (pred_fun_arities, antecedents, succedent, proof) false
 
 
@@ -434,8 +417,6 @@ let testProofChecker () =
             let l11 = ImpI (("Q", Q), l10)
             let l12 = DisI2 (Imp (P, Q), l11)
             DisE (l1, ("Q", l6), ("neg_Q", l12))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof) true
 
     // //Exercise 2.3.1(a)
@@ -446,8 +427,6 @@ let testProofChecker () =
         let succedent = Eq (Fun ("0", []), Var "x")
         let proof =
             EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 2.3.1(a)" (pred_fun_arities, antecedents, succedent, proof) false
 
     //Exercise 2.3.7(c)
@@ -462,8 +441,6 @@ let testProofChecker () =
             let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
             let l7 = AllI (("y'", l6), "y")
             ExiE ("Assump_ExiE", l1, ("x'", l7))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 2.3.7(c)" (pred_fun_arities, antecedents, succedent, proof) false
 
     //Exercise 2.3.9(a)
@@ -478,15 +455,13 @@ let testProofChecker () =
             let b1 = ExiI (Q_pred "x", ImpE (l2, l3), Var "x'", "x")
             let b2 = ImpI (("Assump_S", S), b1)
             ExiE ("Assump_ExiI", l1, ("x'", b2))
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "Proof Exercise 2.3.9(a)" (pred_fun_arities, antecedents, succedent, proof) false
 
     printfn "\nProofs from LICS Exam:"
     // LICS Exam question that uses MT and Double negation
     let check_Exam_question_MT_Double_negation_elim =
         let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
-        let antecedents = Map.ofList [("Premise",Con (Imp (S, R), Imp (Neg T, Neg R)))]
+        let antecedents = Map.ofList [("Premise", Con (Imp (S, R), Imp (Neg T, Neg R)))]
         let succedent = Imp (S, T)
         let proof =
             let l1 = Assumption "Premise"
@@ -498,11 +473,65 @@ let testProofChecker () =
             let l7 = MT (Neg T) l5 l6
             let l8 = DblNegE T l7
             ImpI (("Assump_S", S), l8)
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        printfn "%s" (ppBoxProof box_proof)
         checkProof "LICS Exam Question 1.1(a)" (pred_fun_arities, antecedents, succedent, proof) true
+    // Checking get_assumptions and pick new name
+    let nested_macro_use =
+        let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
+        let antecedents = Map.ofList [("Premise", Imp (Neg (Imp (S, R)), T)) ; ("Neg_Neg_Neg_T", Neg (Neg ( Neg (T)))) ; ("Neg_R", Neg R)]
+        let succedent = Neg S
+        let proof =
+            let l1 = Assumption "Premise"
+            let l2 = MT (Neg (Imp (S, R))) l1 (DblNegE (Neg T) (Assumption "Neg_Neg_Neg_T"))
+            let l3 = DblNegE (Imp (S, R)) l2
+            MT S l3 (Assumption "Neg_R")
+        checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
+    ()
+
+let testImplFree () =
+    let checkCNFProof proof_name (pred_fun_arities, antecedents, succedent, proof) =
+        let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
+        try
+            printfn "%s" proof_and_sequent
+            let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+            printfn "%s" (ppBoxProof box_proof)
+            check true (pred_fun_arities, antecedents, succedent, proof)
+            printfn "DID IT PROOF CHECK? \u001b[32m✓\u001b[0m"
+            // let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+            // printfn "%s" (ppBoxProof box_proof)
+        with
+            | CheckingError(error_msg, active_assumptions, proof, formula_opt) ->
+                printfn "\u001b[31mERROR\u001b[0m - %s" proof_and_sequent
+                printfn "\t%s"error_msg
+                printfn "\t\tActive assumptions: %s" (String.concat "," (Map.toList active_assumptions |> List.map snd |> List.map ppFormula))
+                if Option.isSome formula_opt then printfn "\t\tFormula: %s" (ppFormula (Option.get formula_opt))
+                printfn "\t\tProof (we don't have pretty printing): %A" proof
+            | ex -> printfn "Unknown error: %s" ex.Message
+
+
+    let direct_implication =
+        let formula = Imp (Pred ("P", []), Pred ("Q", []))
+        let proof_of_formula = Assumption "Premise"
+        let proof = impl_free formula proof_of_formula
+        
+        let antecedents = Map.ofList [("Premise", formula)]
+        let succedent = Dis (Neg (Pred ("P", [])), Pred ("Q", []))
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
+        
+        checkCNFProof "Direct implication" (pred_fun_arities, antecedents, succedent, proof)
+    
+    let neg_direct_implication =
+        let formula = Neg (Imp (Pred ("P", []), Pred ("Q", [])))
+        let proof_of_formula = Assumption "Premise"
+        let proof = impl_free formula proof_of_formula
+        
+        let antecedents = Map.ofList [("Premise", formula)]
+        let succedent = Neg (Dis (Neg (Pred ("P", [])), Pred ("Q", [])))
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
+        
+        checkCNFProof "Negated implication" (pred_fun_arities, antecedents, succedent, proof)
     ()
 
 // testOccursFreeIn ()
 // testSubstitute ()
-testProofChecker ()
+// testProofChecker ()
+testImplFree ()

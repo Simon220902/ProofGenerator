@@ -24,8 +24,8 @@ type Formula =
 
 let precedence = function
   | Top | Bot | Pred _ -> 6
-  | Neg _ -> 5
-  | Eq _ -> 4
+  | Eq _ -> 5
+  | Neg _ -> 4
   | Con _ -> 3
   | Dis _ -> 2
   | Imp _ -> 1
@@ -55,9 +55,10 @@ let ppFormula f =
     match f with
     | Top -> "⊤"
     | Bot -> "⊥"
+    | Neg (Eq  (t1, t2)) -> sprintf "%s ≠ %s" (ppTerm t1) (ppTerm t2)
     | Neg f' -> sprintf "¬%s" (ppF f' Right)
-    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right) //⋀∧
-    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right) //⋁∨
+    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right) //⋀ ∧
+    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right) //⋁ ∨
     | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right) 
     | Pred (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
@@ -156,7 +157,6 @@ let pickFreeAssumptionName (antecedents : Proof list) name =
 
 
 // Macros for other rules:
-
 let MT (imp_LHS : Formula) (imp_proof : Proof) (neg_RHS_proof : Proof) : Proof =
   let MT_imp_LHS = pickFreeAssumptionName [imp_proof ; neg_RHS_proof] "MT_imp_LHS"
   NegI ((MT_imp_LHS, imp_LHS), NegE (ImpE (imp_proof, Assumption MT_imp_LHS), neg_RHS_proof))
