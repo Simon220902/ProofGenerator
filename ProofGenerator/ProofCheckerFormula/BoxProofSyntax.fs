@@ -78,8 +78,8 @@ let ppFormula_b f =
     | Top_b -> "⊤"
     | Bot_b -> "⊥"
     | Neg_b f' -> sprintf "¬%s" (ppF f' Right)
-    | Con_b (f1, f2) -> sprintf "%s ⋀ %s" (ppF f1 Left) (ppF f2 Right)
-    | Dis_b (f1, f2) -> sprintf "%s ⋁ %s" (ppF f1 Left) (ppF f2 Right)
+    | Con_b (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right)
+    | Dis_b (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right)
     | Imp_b (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right)
     | Pred_b (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
@@ -114,12 +114,12 @@ let ppRule rule =
   | Premise_b ->                            "premise"
   | Assumption_b ->                         "assumption"
   | Variable_intro ->                       "variable"
-  | ConE1_b line_nr ->              sprintf "⋀e₁ %d" line_nr
-  | ConE2_b line_nr ->              sprintf "⋀e₂ %d" line_nr
-  | ConI_b  (line_nr1, line_nr2) -> sprintf "⋀i %d %d" line_nr1 line_nr2
-  | DisE_b  (l1, i1, i2) ->         sprintf "⋁e %d %s %s" l1 (ppInterval i1) (ppInterval i2)
-  | DisI1_b line_nr ->              sprintf "⋁i₁ %d" line_nr
-  | DisI2_b line_nr ->              sprintf "⋁i₂ %d" line_nr
+  | ConE1_b line_nr ->              sprintf "∧e₁ %d" line_nr
+  | ConE2_b line_nr ->              sprintf "∧e₂ %d" line_nr
+  | ConI_b  (line_nr1, line_nr2) -> sprintf "∧i %d %d" line_nr1 line_nr2
+  | DisE_b  (l1, i1, i2) ->         sprintf "∨e %d %s %s" l1 (ppInterval i1) (ppInterval i2)
+  | DisI1_b line_nr ->              sprintf "∨i₁ %d" line_nr
+  | DisI2_b line_nr ->              sprintf "∨i₂ %d" line_nr
   | ImpE_b  (line_nr1, line_nr2) -> sprintf "→e %d %d" line_nr1 line_nr2
   | ImpI_b  interval ->             sprintf "→i %s" (ppInterval interval)
   | NegE_b  (line_nr1, line_nr2) -> sprintf "¬e %d %d" line_nr1 line_nr2
@@ -167,7 +167,7 @@ let makeTopLine longest_formula longest_rule indent connect =
   "│┆  " + verticle_lines + box_start + horizontal_lines + box_end + "\n"
 
 let makeBottomLine longest_formula longest_rule indent =
-  let box_end =   if indent > 1 && not connect then "┤│" else "┘│"
+  let box_end =   if indent > 1 then "┤│" else "┘│"
   let verticle_lines = String.replicate (indent - 1) "│"
   let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
   "\n│┆  " + verticle_lines + "└" + horizontal_lines + box_end

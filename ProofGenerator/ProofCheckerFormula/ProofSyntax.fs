@@ -56,9 +56,9 @@ let ppFormula f =
     | Top -> "⊤"
     | Bot -> "⊥"
     | Neg f' -> sprintf "¬%s" (ppF f' Right)
-    | Con (f1, f2) -> sprintf "%s ⋀ %s" (ppF f1 Left) (ppF f2 Right) //⋀∧
-    | Dis (f1, f2) -> sprintf "%s ⋁ %s" (ppF f1 Left) (ppF f2 Right) //⋁∨
-    | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right)
+    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right) //⋀∧
+    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right) //⋁∨
+    | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right) 
     | Pred (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
       else pn
