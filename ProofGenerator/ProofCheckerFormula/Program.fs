@@ -278,10 +278,10 @@ let testProofChecker () =
     printfn "\n============ TESTING OF proof checker ============"
     let checkProof proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
         let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
+        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
         try
             check classical (pred_fun_arities, antecedents, succedent, proof)
             printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
-            let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
             printfn "%s" (ppBoxProof box_proof)
         with
             | CheckingError(error_msg, active_assumptions, proof, formula_opt) ->
@@ -289,7 +289,7 @@ let testProofChecker () =
                 printfn "\t%s"error_msg
                 printfn "\t\tActive assumptions: %s" (String.concat "," (Map.toList active_assumptions |> List.map snd |> List.map ppFormula))
                 if Option.isSome formula_opt then printfn "\t\tFormula: %s" (ppFormula (Option.get formula_opt))
-                printfn "\t\tProof (we don't have pretty printing): %A" proof
+                printfn "\t\tProof:\n%s" (ppBoxProof box_proof)
             | ex -> printfn "Unknown error: %s" ex.Message
 
 
@@ -533,5 +533,5 @@ let testImplFree () =
 
 // testOccursFreeIn ()
 // testSubstitute ()
-// testProofChecker ()
-testImplFree ()
+testProofChecker ()
+//testImplFree ()
