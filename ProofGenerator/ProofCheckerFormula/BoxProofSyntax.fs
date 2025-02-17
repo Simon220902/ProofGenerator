@@ -160,21 +160,23 @@ let findBoxLines box_proof =
 let makeBox indent = String.replicate indent "│" + " "
 
 let makeTopLine longest_formula longest_rule indent connect =
-  let box_end =   if indent > 1 && not connect then "┤│" else "┐│"
+  let box_start = if connect then "├" else "┌"
+  let box_end =   if indent > 1 || connect then "┤│" else "┐│"
   let verticle_lines = String.replicate (indent - 1) "│"
   let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
-  "│┆  " + verticle_lines + "┌" + horizontal_lines + box_end + "\n"
+  "│┆  " + verticle_lines + box_start + horizontal_lines + box_end + "\n"
 
-let makeBottomLine longest_formula longest_rule indent connect =
+let makeBottomLine longest_formula longest_rule indent =
   let box_end =   if indent > 1 && not connect then "┤│" else "┘│"
   let verticle_lines = String.replicate (indent - 1) "│"
   let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
   "\n│┆  " + verticle_lines + "└" + horizontal_lines + box_end
 
 let ppBoxProofLine longest_formula longest_rule (toplines, bottomlines) line_nr (indent, f, rule) =
-  let connect = List.exists (fun e -> e = line_nr+1) toplines || List.exists (fun e -> e = line_nr - 1) bottomlines
-  let topline    = if List.exists (fun e -> e = line_nr) toplines then makeTopLine longest_formula longest_rule indent connect else ""
-  let bottomline = if List.exists (fun e -> e = line_nr) bottomlines then makeBottomLine longest_formula longest_rule indent connect else ""
+  let topline_below =    List.exists (fun e -> e = line_nr+1) toplines
+  let bottomline_above = List.exists (fun e -> e = line_nr - 1) bottomlines
+  let topline    = if List.exists (fun e -> e = line_nr) toplines then makeTopLine longest_formula longest_rule indent bottomline_above else ""
+  let bottomline = if List.exists (fun e -> e = line_nr) bottomlines && not topline_below then makeBottomLine longest_formula longest_rule indent else ""
   let boxed_formula = makeBox indent + ppFormula_b f
   let rule = ppRule rule
   topline + (sprintf "│%-3d%-*s%-*s%-1s│" (line_nr + 1) longest_formula boxed_formula longest_rule rule (if indent > 0 then "│" else "")) + bottomline
