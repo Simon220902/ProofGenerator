@@ -75,7 +75,6 @@ let ppFormula f =
       | All _ | Exi _ -> 
         if pos = Right && i = 1 then str
         else "(" + str + ")"
-      | Imp _ -> if inner_p < outer_p || inner_p = outer_p && pos = Left then "(" + str + ")" else str
       | _ -> 
         if inner_p < outer_p then "(" + str + ")" 
         elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"

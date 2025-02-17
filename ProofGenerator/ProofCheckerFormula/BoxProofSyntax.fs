@@ -4,7 +4,8 @@ open ProofSyntax
 open FreeAndSubstitute
 open ProofChecker
 
-let box_proof_width = 4
+let formula_rule_space = 3
+let line_number_space = 3
 
 type Formula_b =
   | Top_b | Bot_b
@@ -98,7 +99,6 @@ let ppFormula_b f =
     | All_b _ | Exi_b _ -> 
       if pos = Right && i = 1 then str
       else "(" + str + ")"
-    | Imp_b _ -> if inner_p < outer_p || inner_p = outer_p && pos = Left then "(" + str + ")" else str
     | _ -> 
       if inner_p < outer_p then "(" + str + ")" 
       elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
@@ -134,71 +134,75 @@ let ppRule rule =
   | EqE_b (line_nr1, line_nr2  ) -> sprintf "=e %d %d" line_nr1 line_nr2
 
 let findBoxLines box_proof =
-  let rec fBLHelperTop box_proof_index lines = 
-    match box_proof_index with
+  let indexed = List.mapi (fun i elm -> (i, elm)) box_proof
+  
+  let rec findTopLines indexed lines = 
+    match indexed with
     | [] -> lines
-    | (i,(indent, f, Assumption_b))::rst -> fBLHelperTop rst (i::lines)
-    | (i1,(indent1, f1, Variable_intro))::((i2,(indent2, f2, Assumption_b))::rst) -> fBLHelperTop rst (i1::lines)
-    | (i1,(indent1, f1, Variable_intro))::rst -> fBLHelperTop rst (i1::lines)
-    | elm::rst -> fBLHelperTop rst lines
-  let rec fBLHelperBottom box_proof_index lines = 
-    match box_proof_index with
+    | (i, (_, _, Assumption_b))   :: rst 
+    | (i, (_, _, Variable_intro)) :: ((_,(_, _, Assumption_b))::rst) 
+    | (i, (_, _, Variable_intro)) :: rst -> 
+      findTopLines rst (i::lines)
+    | _::rst -> findTopLines rst lines
+  
+  let rec findBottomLines indexed lines = 
+    match indexed with
     | [] -> lines
-    | (i1,(indent1, f1, r1))::((i2,(indent2, f2, r2))::((i3,(indent3, f3, r3))::rst)) 
-      when indent1 = indent2 && not (r1 = Variable_intro) && r2 = Variable_intro && r3 = Assumption_b ->
-        fBLHelperBottom rst (i1::lines)
-    | (i1,(indent1, f1, r1))::((i2,(indent2, f2, r2))::rst) 
-      when indent1 = indent2 && not (r1 = Variable_intro) && r2 = Assumption_b ->
-        fBLHelperBottom rst (i1::lines)
-    | (i1,(indent1, _, _))::((i2,(indent2, f2, r2))::rst) when indent1 = indent2 + 1 -> fBLHelperBottom ((i2,(indent2, f2, r2))::rst) (i1::lines)
-    | elm::rst -> fBLHelperBottom rst lines
-  let box_proof_index = List.mapi (fun i elm -> (i, elm)) box_proof
-  let toplines = fBLHelperTop box_proof_index [] |> List.rev
-  let bottomlines = fBLHelperBottom box_proof_index [] |> List.rev
+    | (i1,(indent1, _, _))::((_,(indent2, _, Variable_intro))::((_,(_, _, Assumption_b))::rst)) 
+      when indent1 = indent2 -> 
+        findBottomLines rst (i1::lines)
+    | (i1,(indent1, _, r1))::((_,(indent2, _, Assumption_b))::rst) 
+      when indent1 = indent2 && not (r1 = Variable_intro) -> 
+        findBottomLines rst (i1::lines)
+    | (i1,(indent1, _, _))::((_,(indent2, _, _))::rst) when indent1 = indent2 + 1 -> 
+      findBottomLines (indexed.Tail) (i1::lines)
+    | _::rst -> findBottomLines rst lines
+  
+  let toplines = findTopLines indexed [] |> List.rev
+  let bottomlines = findBottomLines indexed [] |> List.rev
   (toplines, bottomlines)
 
-let makeBox indent = String.replicate indent "│" + " "
-
 let makeTopLine longest_formula longest_rule indent connect =
-  let box_start = "┌"
-  let box_end =   if indent > 1 && not connect then "┤│" else "┐│"
   let verticle_lines = String.replicate (indent - 1) "│"
-  let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
-  "│┆  " + verticle_lines + box_start + horizontal_lines + box_end + "\n"
+  let horizontal_lines = String.replicate (longest_rule+longest_formula+formula_rule_space-2*indent) "─"
+  sprintf "│%-*s%s┌%s┐%s│\n" line_number_space "┆" verticle_lines horizontal_lines verticle_lines
 
-let makeBottomLine longest_formula longest_rule indent =
-  let box_end =   if indent > 1 then "┤│" else "┘│"
+let makeBottomLine longest_formula longest_rule indent connect =
   let verticle_lines = String.replicate (indent - 1) "│"
-  let horizontal_lines = String.replicate (box_proof_width-indent-4+longest_rule+longest_formula) "─"
-  "\n│┆  " + verticle_lines + "└" + horizontal_lines + box_end
+  let horizontal_lines = String.replicate (longest_rule+longest_formula+formula_rule_space-2*indent) "─"
+  sprintf "\n│%-*s%s└%s┘%s│" line_number_space "┆" verticle_lines horizontal_lines verticle_lines
 
 let ppBoxProofLine longest_formula longest_rule (toplines, bottomlines) line_nr (indent, f, rule) =
   let bottomline_above = List.exists (fun e -> e = line_nr - 1) bottomlines
+  let topline_below    = List.exists (fun e -> e = line_nr + 1) toplines
   let topline    = 
     if List.exists (fun e -> e = line_nr) toplines 
     then makeTopLine longest_formula longest_rule indent bottomline_above 
     else ""
   let bottomline = 
     if List.exists (fun e -> e = line_nr) bottomlines 
-    then makeBottomLine longest_formula longest_rule indent 
+    then makeBottomLine longest_formula longest_rule indent topline_below
     else ""
-  let boxed_formula = makeBox indent + ppFormula_b f
+  let verticle_lines = String.replicate indent "│"
+  let boxed_formula = verticle_lines + " " + ppFormula_b f
   let rule = ppRule rule
-  topline + (sprintf "│%-3d%-*s%-*s%-1s│" (line_nr + 1) longest_formula boxed_formula longest_rule rule (if indent > 0 then "│" else "")) + bottomline
+  sprintf "%s│%-*d%-*s%-*s%s│%s" topline line_number_space (line_nr + 1) (longest_formula+formula_rule_space) boxed_formula (longest_rule - indent) rule verticle_lines bottomline
 
 let ppBoxProof (box_proof : BoxProof) =
-  let (toplines, bottomlines) = findBoxLines box_proof
-  let longest_formula =
-    List.fold (fun max_len (indent, f, _) -> 
-      let len = (ppFormula_b f |> String.length) + indent
-      max max_len len) 0 box_proof + 3
+  let longest_formula = 
+    List.map (fun (indent, f, _) -> (ppFormula_b f |> String.length) + indent) box_proof
+    |> List.max
   let longest_rule = 
-    List.fold (fun max_len (_, _, rule) -> 
-      let len = ppRule rule |> String.length
-      max max_len len) 0 box_proof + 1
-  let string_list = List.mapi (ppBoxProofLine longest_formula longest_rule (toplines, bottomlines)) box_proof
-  let box_w = box_proof_width+longest_formula+longest_rule
-  "┌"+ String.replicate box_w "─" + "┐\n" + String.concat "\n" string_list + "\n└" + String.replicate box_w "─" + "┘"
+    List.map (fun (indent, _, r) -> (ppRule r |> String.length) + indent) box_proof
+    |> List.max
+  let box_proof_strings = List.mapi (ppBoxProofLine longest_formula longest_rule (findBoxLines box_proof)) box_proof
+  let box_width = line_number_space + longest_formula + formula_rule_space + longest_rule
+  let horizontal_lines = (String.replicate box_width "─")
+  let topline = sprintf "┌%s┐\n" horizontal_lines
+  let prooflines = String.concat "\n" box_proof_strings
+  let bottomline = sprintf "\n└%s┘\n" horizontal_lines
+  topline + prooflines + bottomline
+
 let rec convert formula =
   match formula with
   | Top -> Top_b
