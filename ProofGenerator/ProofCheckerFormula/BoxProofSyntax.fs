@@ -61,6 +61,16 @@ let precedence_b = function
   | All_b _ | Exi_b _ -> 0
   | _ -> 7
 
+let associativity = function
+  | Top_b | Bot_b | Pred_b _ -> NonAssociative
+  | Neg_b _ -> NonAssociative 
+  | Eq_b _ -> RightAssociative
+  | Con_b _ -> LeftAssociative
+  | Dis_b _ -> LeftAssociative
+  | Imp_b _ -> RightAssociative
+  | All_b _ | Exi_b _ -> RightAssociative 
+  | _ -> NonAssociative
+
 let ppFormula_b f =
   let rec ppFormulaHelper f i =
     let ppF = addNecessaryParen (i+1) f
@@ -85,19 +95,15 @@ let ppFormula_b f =
     let inner_p = precedence_b inner_f
     let str = ppFormulaHelper inner_f i
     match inner_f with
-      | All_b _ | Exi_b _ -> 
-        if pos = Right && i = 1 then str
-        else "(" + str + ")"
-      | Imp_b _ -> if inner_p < outer_p || inner_p = outer_p && pos = Left then "(" + str + ")" else str // p => q => r, Imp(p, Imp(q,r))
-      | Con_b _ -> 
-        match outer_f with
-        | Con_b _ -> str
-        | _ -> if inner_p <= outer_p then "(" + str + ")" else str
-      | Dis_b _ -> 
-        match outer_f with
-        | Dis_b _ -> str
-        | _ -> if inner_p <= outer_p then "(" + str + ")" else str
-      | _ -> if inner_p <= outer_p then "(" + str + ")" else str
+    | All_b _ | Exi_b _ -> 
+      if pos = Right && i = 1 then str
+      else "(" + str + ")"
+    | Imp_b _ -> if inner_p < outer_p || inner_p = outer_p && pos = Left then "(" + str + ")" else str
+    | _ -> 
+      if inner_p < outer_p then "(" + str + ")" 
+      elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
+      elif inner_p = outer_p && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
+      else str
   
   ppFormulaHelper f 0
 
