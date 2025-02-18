@@ -84,6 +84,38 @@ let ppFormula f =
   ppFormulaHelper f 0
 
 
+(*
+How would a Lemma proof rule work?
+
+  G |- A   G,A |- B
+  -----------------
+       G |- B
+
+In the proof where it is used it should simply be referenced and whatever sequent it claims should be believed? should be believed
+
+Though the lemma should also have an associated proof, which should be checked separately?
+- What format should that proof have?
+- Let's take the following example:
+                        G |- Phi -> Psi   Phi -> Psi |- ~(Phi) \/ Psi
+Lemma = imp_to_neg_dis  ------------------------------------
+                                    G |- ~(Phi) \/ Psi
+  How do we make sure that a certain lemma fits? And how should the proof be parametrized?
+  Maybe there should be a separate formula variable thingy like \phi, which could stand for any formula?
+  such that the structure could still be pattern matched?
+  I.e. so we are aple to assign a formula to A and B
+- But we also want to be able to reconstruct lemma/cut free proofs where we paste the proof of A
+  into each use of the assumption of A in the proof of B
+- Aha I think this is where the parameter and variable distinction possibly fits in?
+
+| NamedFormual of Name
+
+~(P -> Q) |- ~(~(A) \/ B)
+
+Lemma ("imp_to_neg_dis", Assumption "Premise")
+
+
+*)
+
 // Some proof tree
 type Proof =
   // Intuitionistic Propositional Rules
@@ -108,7 +140,7 @@ type Proof =
   | AllI  of (VarName * Proof) * VarName              // (x' ; Gamma |- P[x'/x]) ; x                    ==>  All x. P
   | EqI   of Term                                     // t                                              ==>  t = t
   | EqE   of (Formula * VarName) * Proof * Proof      // (P ; x) ; Gamma |- t1 = t2 ; Gamma |- P[t1/x]  ==>  P[t2/x]
-
+//| Lemma of Proof * LemmaName
 type PredOrFun = PredType | FunType
 //                  antecedents |- succedent by proof
 type ProofSchema = Map<Name, PredOrFun * arity> * Map<AssumpName, Formula> * Formula * Proof

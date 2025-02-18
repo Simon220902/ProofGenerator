@@ -1,5 +1,6 @@
 ﻿open ProofSyntax
-open FreeAndSubstitute
+open OccursFreeIn
+open Substitute
 open ProofChecker
 open BoxProofSyntax
 open CNF

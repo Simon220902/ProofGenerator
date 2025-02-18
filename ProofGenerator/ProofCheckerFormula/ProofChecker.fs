@@ -1,6 +1,7 @@
 module ProofChecker
 open ProofSyntax
-open FreeAndSubstitute
+open OccursFreeIn
+open Substitute
 
 exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
 

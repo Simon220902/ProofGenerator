@@ -1,7 +1,8 @@
 module BoxProofSyntax
 
 open ProofSyntax
-open FreeAndSubstitute
+open OccursFreeIn
+open Substitute
 open ProofChecker
 
 let formula_rule_space = 3
