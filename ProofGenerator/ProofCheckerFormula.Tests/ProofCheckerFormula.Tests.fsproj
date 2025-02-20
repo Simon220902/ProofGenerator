@@ -11,6 +11,8 @@
   <ItemGroup>
     <Compile Include="SubstituteTest.fs" />
     <Compile Include="OccursFreeInTest.fs" />
+    <Compile Include="ProofCheckerTest.fs" />
+    <Compile Include="CNFTest.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 
