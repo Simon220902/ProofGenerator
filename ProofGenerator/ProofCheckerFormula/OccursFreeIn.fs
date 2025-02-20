@@ -22,4 +22,3 @@ and occursFreeIn var formula : bool=
   | All (_, f) | Exi (_, f) -> fv f
   | Pred (_, terms) -> List.fold (fun b t -> b || (ftv t)) false terms
   | Eq  (term1, term2) -> (ftv term1) || (ftv term2)
-
