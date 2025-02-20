@@ -4,6 +4,7 @@ open Substitute
 open ProofChecker
 open BoxProofSyntax
 open CNF
+open FormulaGenerator
 
 let checkProof_helper print_on_success proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
     let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
@@ -197,3 +198,9 @@ let printCNFProofs () =
 
 printCNFProofs ()
 printProofsAndCheck ()
+
+printfn "%s" (ppFormula (generatorMediumFormula ()))
+
+printfn "%s" (ppFormula (generatorMediumFormula ()))
+
+printfn "%s" (ppFormula (generatorMediumFormula ()))

@@ -187,7 +187,7 @@ and toImplFree formula impl_free_formula proof_of_formula : Proof =
 
 let rec NNFFormula formula =
     match formula with
-    | Pred (_, _)
+    | Neg Top | Neg Bot | Top | Bot | Pred (_, _)
     | Neg (Pred (_, _)) -> formula
     | Neg (Neg f) -> NNFFormula f
     | Con (f1, f2) -> Con (NNFFormula f1, NNFFormula f2)
@@ -290,7 +290,7 @@ let rec DISTRFormula f1 f2 =
     
 let rec CNFFormula formula =
     match formula with
-    | Pred (_, _)
+    | Neg Top | Neg Bot | Top | Bot | Pred (_, _)
     | Neg (Pred (_, _)) -> formula
     | Con (f1, f2) -> Con (CNFFormula f1, CNFFormula f2)
     | Dis (f1, f2) -> DISTRFormula (CNFFormula f1) (CNFFormula f2)

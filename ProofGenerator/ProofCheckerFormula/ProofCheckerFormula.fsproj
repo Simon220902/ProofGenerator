@@ -12,6 +12,7 @@
     <Compile Include="ProofChecker.fs" />
     <Compile Include="BoxProofSyntax.fs" />
     <Compile Include="CNF.fs" />
+    <Compile Include="FormulaGenerator.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

@@ -6,6 +6,7 @@ open ProofSyntax
 open CNF
 open ProofChecker
 open BoxProofSyntax
+open FormulaGenerator
 
 
 [<TestFixture>]
@@ -506,6 +507,20 @@ type TestCNFEquivalenceProofs () =
     [<TestCase(6)>][<TestCase(7)>][<TestCase(8)>][<TestCase(9)>][<TestCase(10)>][<TestCase(11)>]
     member this.TestCNFEquiv (i) = 
         let formula = formulas[i]
+        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
+
+        let result_to_CNF = check true proofschema1
+        let result_from_CNF = check true proofschema2
+
+        Assert.That((result_to_CNF = ()), Is.True)
+        Assert.That((result_from_CNF = ()), Is.True)
+    
+    static member TestCases =
+        seq { for i in 1 .. 1000 -> [| box i |] } // Generate 100 test cases
+
+    [<TestCaseSource("TestCases")>]
+    member this.RandomFormula (n: int) =
+        let formula = generatorMediumFormula ()
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
 
         let result_to_CNF = check true proofschema1
