@@ -23,7 +23,7 @@ type TestProofCheckerMacros () =
         let succedent = P
         let proof = DblNegE P (Assumption "Premise")
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.TestDblNegI () =
@@ -32,7 +32,7 @@ type TestProofCheckerMacros () =
         let succedent = Neg (Neg P)
         let proof = DblNegI P (Assumption "Premise")
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.TestLEM () =
@@ -41,7 +41,7 @@ type TestProofCheckerMacros () =
         let succedent = Dis (P, Neg P)
         let proof = LEM P
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.TestMT () =
@@ -50,7 +50,7 @@ type TestProofCheckerMacros () =
         let succedent = Neg P
         let proof = MT P (Assumption "imp") (Assumption "neg_R")
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.TestNestedMacroUse () =
@@ -63,7 +63,7 @@ type TestProofCheckerMacros () =
             let l3 = DblNegE (Imp (S, R)) l2
             MT S l3 (Assumption "Neg_R")
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.DeMorgansLawNegDisForward () =
@@ -75,7 +75,7 @@ type TestProofCheckerMacros () =
         let proof = DeMorgansLawNegDisForward phi psi (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
 
     [<Test>]
@@ -88,7 +88,7 @@ type TestProofCheckerMacros () =
         let proof = DeMorgansLawNegDisBackward phi psi (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
 
     [<Test>]
@@ -101,7 +101,7 @@ type TestProofCheckerMacros () =
         let proof = DeMorgansLawNegConForward phi psi (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
     
     [<Test>]
     member this.DeMorgansLawNegConBackward () =
@@ -113,7 +113,7 @@ type TestProofCheckerMacros () =
         let proof = DeMorgansLawNegConBackward phi psi (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
     
 
 [<TestFixture>]
@@ -135,7 +135,7 @@ type TestProofCheckerSomeProofs () =
                 Assumption "P", Assumption "Q"
             )
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.check2 () = 
@@ -147,7 +147,7 @@ type TestProofCheckerSomeProofs () =
                 ("Imp_assump", P), ConE2 (Assumption "Premise")
             )
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.check_1_2_1_b () =
@@ -156,7 +156,7 @@ type TestProofCheckerSomeProofs () =
         let succedent = Con (Q, P)
         let proof = ConI (ConE2 (Assumption "Prem"), ConE1 ( Assumption "Prem"))
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
     //          (1.2.1(f))
     [<Test>]
     member this.check_1_2_1_f () =
@@ -165,7 +165,7 @@ type TestProofCheckerSomeProofs () =
         let succedent = Imp (Con (P, Q), P)
         let proof = ImpI (("imp_assump", Con (P, Q)), ConE1 (Assumption "imp_assump"))
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     // LICS Assignment 2
     //Exercise 1.2.1(y)
@@ -184,7 +184,7 @@ type TestProofCheckerSomeProofs () =
                 DisI2 (Q, ConE2 (Assumption "Con_p_r")))
             DisE (prem, ("Con_p_q",  box_ass_p_q), ("Con_p_r", box_ass_p_r))
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     //Exercise 1.2.3(n)
     [<Test>]
@@ -200,7 +200,7 @@ type TestProofCheckerSomeProofs () =
                 DisE (Assumption "Dis", ("neg_P", bot1), ("neg_Q", bot2)) //Proof * Proof * Proof
             NegI (("Dis", Dis (Neg P, Neg Q)), bot3)
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
 
     //Exercise 1.2.3(q)
@@ -222,7 +222,7 @@ type TestProofCheckerSomeProofs () =
             let l12 = DisI2 (Imp (P, Q), l11)
             DisE (l1, ("Q", l6), ("neg_Q", l12))
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     // //Exercise 2.3.1(a)
     [<Test>]
@@ -234,7 +234,7 @@ type TestProofCheckerSomeProofs () =
         let proof =
             EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     //Exercise 2.3.7(c)
     [<Test>]
@@ -250,7 +250,7 @@ type TestProofCheckerSomeProofs () =
             let l7 = AllI (("y'", l6), "y")
             ExiE ("Assump_ExiE", l1, ("x'", l7))
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     //Exercise 2.3.9(a)
     [<Test>]
@@ -266,7 +266,7 @@ type TestProofCheckerSomeProofs () =
             let b2 = ImpI (("Assump_S", S), b1)
             ExiE ("Assump_ExiI", l1, ("x'", b2))
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 
 
     [<Test>]
     member this.check_Exam_question_MT_Double_negation_elim () =
@@ -284,4 +284,4 @@ type TestProofCheckerSomeProofs () =
             let l8 = DblNegE T l7
             ImpI (("Assump_S", S), l8)
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
-        Assert.That((result = ()), Is.True)
+        Assert.Null result 

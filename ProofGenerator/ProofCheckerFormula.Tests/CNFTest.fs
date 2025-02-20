@@ -117,21 +117,21 @@ type TestNNFFormula () =
         let formula = P
         let result = NNFFormula formula
         let expected = P
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestNegNeg () =
         let formula = Neg (Neg P)
         let result = NNFFormula formula
         let expected = P
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestCon () =
         let formula = Con (Neg (Neg P), Q)
         let result = NNFFormula formula
         let expected = Con (P, Q)
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
 
     [<Test>]
@@ -139,7 +139,7 @@ type TestNNFFormula () =
         let formula = Dis (P, Q)
         let result = NNFFormula formula
         let expected = Dis (P, Q)
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
 
 
@@ -148,21 +148,21 @@ type TestNNFFormula () =
         let formula = Neg (Con (P, Q))
         let result = NNFFormula formula
         let expected = Dis (Neg P, Neg Q)
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestNegDis () =
         let formula = Neg (Dis (P, Q))
         let result = NNFFormula formula
         let expected = Con (Neg P, Neg Q)
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestNegDisNegConCon () =
         let formula = Neg (Dis (Neg (Con (P, Q)), Con (Q, P)))
         let result = NNFFormula formula
         let expected = Con (Con (P, Q), Dis (Neg Q, Neg P))
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
 [<TestFixture>]
 type TestNNFProof () =
@@ -294,56 +294,56 @@ type TestCNFFormula () =
         let formula = P
         let result = CNFFormula formula
         let expected = P
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestNeg () =
         let formula = Neg P
         let result = CNFFormula formula
         let expected = Neg P
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestCon () =
         let formula = Con (P, Q)
         let result = CNFFormula formula
         let expected = Con (P, Q)
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDis () =
         let formula = Dis (P, Q)
         let result = CNFFormula formula
         let expected = formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestNegCon () =
         let formula = Con (Neg P, Neg Q)
         let result = CNFFormula formula
         let expected = Con (Neg P, Neg Q)
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestConConDis () =
         let formula = Con (Con (P, Q), Dis (Neg Q, Neg P))
         let result = CNFFormula formula
         let expected = Con (Con (P, Q), Dis (Neg Q, Neg P))
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestDisDisCon () =
         let formula = Dis (Dis (P, Q), Con (Q, P))
         let result = CNFFormula formula
         let expected = Con(Dis (Dis (P, Q), Q), Dis (Dis (P, Q), P))
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestDisConDis () =
         let formula = Dis (Con (P, Q), Dis (Neg Q, Neg P))
         let result = CNFFormula formula
         let expected = Con (Dis (P, Dis (Neg Q, Neg P)), Dis (Q, Dis (Neg Q, Neg P)))
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
 [<TestFixture>]
 type TestCNFProof () =

@@ -14,7 +14,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v    = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True) 
+        Assert.AreEqual(expected, result) 
     
     [<Test>]
     member this.Test2 () =
@@ -23,7 +23,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test3 () =
@@ -32,7 +32,7 @@ type TestSubstitute () =
         let term = Var "z"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test4 () =
@@ -41,7 +41,7 @@ type TestSubstitute () =
         let term = Fun ("f", [Var "x"])
         let v = "a"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test5 () =
@@ -50,7 +50,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test6 () =
@@ -59,7 +59,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test7 () =
@@ -68,7 +68,7 @@ type TestSubstitute () =
         let term = Var "z"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test8 () =
@@ -77,7 +77,7 @@ type TestSubstitute () =
         let term = Var "z"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test9 () =
@@ -86,7 +86,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test10 () =
@@ -95,7 +95,7 @@ type TestSubstitute () =
         let term = Fun ("f", [Var "y"])
         let v = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test11 () =
@@ -104,7 +104,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v    = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test12 () =
@@ -113,7 +113,7 @@ type TestSubstitute () =
         let term = Var "b"
         let v    = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test13 () =
@@ -122,7 +122,7 @@ type TestSubstitute () =
         let term = Var "b"
         let v    = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test14 () =
@@ -131,7 +131,7 @@ type TestSubstitute () =
         let term = Var "y"
         let v    = "x"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test15 () =
@@ -140,7 +140,7 @@ type TestSubstitute () =
         let term = Var "z"
         let v    = "y"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test16 () =
@@ -149,7 +149,7 @@ type TestSubstitute () =
         let term = Var "x"
         let v    = "y"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Test17 () =
@@ -158,7 +158,7 @@ type TestSubstitute () =
         let term = Fun ("f", [Var "x" ; Var "x'"])
         let v    = "y"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.Test18 () =
@@ -167,5 +167,5 @@ type TestSubstitute () =
         let term = Fun ("f", [Var "x"])
         let v    = "y"
         let result = substitute term v formula
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 

@@ -28,123 +28,151 @@ type FormulaPrintingTest () =
         let formula = Con (Con(P, Q), P)
         let result = ppFormula formula
         let expected = "P ∧ Q ∧ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestCon2 () = 
         let formula = Con (P, Con(Q, P))
         let result = ppFormula formula
         let expected = "P ∧ (Q ∧ P)"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDis1 () = 
         let formula = Dis (Dis(P, Q), P)
         let result = ppFormula formula
         let expected = "P ∨ Q ∨ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDis2 () = 
         let formula = Dis (P, Dis(Q, P))
         let result = ppFormula formula
         let expected = "P ∨ (Q ∨ P)"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestConDis1 () = 
         let formula = Con (P, Dis(Q, P))
         let result = ppFormula formula
         let expected = "P ∧ (Q ∨ P)"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestConDis2 () = 
         let formula = Con (Dis (P, Q), P)
         let result = ppFormula formula
         let expected = "(P ∨ Q) ∧ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDisCon1 () = 
         let formula = Dis (Con (P, Q), P)
         let result = ppFormula formula
         let expected = "P ∧ Q ∨ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDisCon2 () = 
         let formula =  Dis (P, Con (Q, P))
         let result = ppFormula formula
         let expected = "P ∨ Q ∧ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestImp1 () = 
         let formula = Imp (Imp(P, Q), P)
         let result = ppFormula formula
         let expected = "(P → Q) → P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestImp2 () = 
         let formula = Imp (P, Imp(Q, P))
         let result = ppFormula formula
         let expected = "P → Q → P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestImpCon1 () = 
         let formula = Imp (Con (P, Q), P)
         let result = ppFormula formula
         let expected = "P ∧ Q → P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestImpCon2 () = 
         let formula = Imp (P, Con (Q, P))
         let result = ppFormula formula
         let expected = "P → Q ∧ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestConImp1 () = 
         let formula = Con (Imp (P, Q), P)
         let result = ppFormula formula
         let expected = "(P → Q) ∧ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestConImp2 () = 
         let formula = Con (P, Imp (Q, P))
         let result = ppFormula formula
         let expected = "P ∧ (Q → P)"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestImpDis1 () = 
         let formula = Imp (Dis (P, Q), P)
         let result = ppFormula formula
         let expected = "P ∨ Q → P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestImpDis2 () = 
         let formula = Imp (P, Dis (Q, P))
         let result = ppFormula formula
         let expected = "P → Q ∨ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDisImp1 () = 
         let formula = Dis (Imp (P, Q), P)
         let result = ppFormula formula
         let expected = "(P → Q) ∨ P"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDisImp2 () = 
         let formula = Dis (P, Imp (Q, P))
         let result = ppFormula formula
         let expected = "P ∨ (Q → P)"
-        Assert.That((result = expected), Is.True)
+        Assert.AreEqual(expected, result)
+    
+    [<Test>]
+    member this.NegEq () = 
+        let formula = Neg (Eq (Var "x" , Var "y"))
+        let result = ppFormula formula
+        let expected = "x ≠ y"
+        Assert.AreEqual(expected, result)
+
+    [<Test>]
+    member this.All () = 
+        let formula = Con (All ("x", P), All ("y", Q))
+        let result = ppFormula formula
+        let expected = "(∀x. P) ∧ ∀y. Q"
+        Assert.AreEqual(expected, result)
+
+    [<Test>]
+    member this.Exi () = 
+        let formula = Dis (Exi ("x", P), Exi ("y", Q))
+        let result = ppFormula formula
+        let expected = "(∃x. P) ∨ ∃y. Q"
+        Assert.AreEqual(expected, result)
+
+    [<Test>]
+    member this.ExiAll () = 
+        let formula = Con (Exi ("x", All ("x", P)), Exi ("y", All ("y", Q)))
+        let result = ppFormula formula
+        let expected = "(∃x. ∀x. P) ∧ ∃y. ∀y. Q"
+        Assert.AreEqual(expected, result)

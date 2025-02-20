@@ -40,7 +40,7 @@ let associativity = function
   | Con _ -> LeftAssociative
   | Dis _ -> LeftAssociative
   | Imp _ -> RightAssociative
-  | All _ | Exi _ -> RightAssociative 
+  | All _ | Exi _ -> NonAssociative 
 
 type Pos = | Left | Right
 
@@ -72,9 +72,7 @@ let ppFormula f =
     let inner_p = precedence inner_f
     let str = ppFormulaHelper inner_f right_most
     match inner_f with
-      | All _ | Exi _ -> 
-        if right_most then str
-        else "(" + str + ")"
+      | All _ | Exi _ when right_most -> str
       | _ -> 
         if inner_p < outer_p then "(" + str + ")" 
         elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"

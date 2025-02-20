@@ -11,125 +11,125 @@ type TestOccursFreeIn () =
     member this.Test1 () =
         let formula = Pred ("P", [Var "x"])
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
         
     [<Test>]
     member this.Test2 () =
         let formula = Pred ("P", [Var "y"])
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test3 () =
         let formula = Exi ("x", Pred ("P", [Var "x"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
 
     [<Test>]
     member this.Test4 () =
         let formula = Exi ("y", Pred ("P", [Var "x"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test5 () =
         let formula = All ("y", Con (Pred ("P", [Var "x"]), Pred ("Q", [Var "y"])))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test6 () =
         let formula = All ("x", Con (Pred ("P", [Var "x"]), Pred ("Q", [Var "y"])))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test7 () =
         let formula = Dis (Pred ("P", [Var "x"]), Pred ("Q", [Var "y"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test8 () =
         let formula = Dis (Pred ("P", [Var "y"]), Pred ("Q", [Var "z"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test9 () =
         let formula = Neg (Pred ("P", [Var "x"]))
         let test =  occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test10 () =
         let formula = Imp (Pred ("P", [Var "x"]), Pred ("Q", [Var "y"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test11 () =
         let formula = Imp (Pred ("P", [Var "y"]), Pred ("Q", [Var "z"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test12 () =
         let formula = Eq (Var "x", Fun ("f", [Var "y"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test13 () =
         let formula = Eq (Var "a", Var "b")
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test14 () =
         let formula = All ("y", Exi ("z", Con (Pred ("P", [Var "x"]), Pred ("Q", [Var "z"]))))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test15 () =
         let formula = All ("x", Exi ("z", Con (Pred ("P", [Var "x"]), Pred ("Q", [Var "z"]))))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test16 () =
         let formula = Exi ("z", Eq (Var "x", Var "z"))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test17 () =
         let formula = Exi ("x", Eq (Var "x", Var "y"))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test18 () =
         let formula = Con (All ("x", Pred ("P", [Var "x"])), Pred ("Q", [Var "x"]))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test19 () =
         let formula = Con (All ("x", Pred ("P", [Var "x"])), All ("y", Pred ("Q", [Var "y"])))
         let test = occursFreeIn "x" formula
-        Assert.That(test, Is.False)
+        Assert.False(test)
 
     [<Test>]
     member this.Test20 () =
         let formula = Con (Pred ("P", [Var "x"; Var "y"]), Exi ("y", Pred ("Q", [Var "y"])))
         let test = occursFreeIn "y" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
 
     [<Test>]
     member this.Test21 () =
         let formula = All ("x", Pred ("P", [Var "x" ; Var "y"]))
         let test = occursFreeIn "y" formula
-        Assert.That(test, Is.True)
+        Assert.True(test)
