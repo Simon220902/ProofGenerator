@@ -171,13 +171,9 @@ let printProofsAndCheck () =
         checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
     ()
 
-let printAndCheckCNFProofs () =
+let printCNFProofs () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
-    let R = Pred ("R", [])
-    let S = Pred ("S", [])
-    let T = Pred ("T", [])
-    let U = Pred ("U", [])
 
     let testCNF formula print_on_success test_name = 
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
@@ -191,56 +187,13 @@ let printAndCheckCNFProofs () =
     let cnf1 =
         //~(P => (~(Q /\ (~P => Q))))
         let formula = Neg (Imp (P, Neg (Con (Q, Imp (Neg P, Q)))))
-        testCNF formula false "CNF1"
+        testCNF formula true "CNF1"
     
     let cnf2 =
         //(p ∧ (¬q → ¬p)) → q (From LICS 2018 exam Question 4.4(b))
         let formula = Imp (Con (P, Imp (Neg Q, Neg P)), Q)
         testCNF formula false "CNF2"
-    
-    let cnf3 =
-        let formula = 
-            Dis (
-                Neg (Imp (Dis (P, Q), Con (R, S))),
-                Con (Imp (T, U), Imp (U, T))
-            )
-        testCNF formula false "CNF3"
-    
-    let cnf4 =
-        let formula = Imp (P, Q)
-        testCNF formula false "CNF4"
-    
-    let cnf5 =
-        let formula = Neg (Con (P, Q))
-        testCNF formula false "CNF5"
-    
-    let cnf6 =
-        let formula = Neg (Neg (Dis (Q, P)))
-        testCNF formula false "CNF6"
-    
-    let cnf7 =
-        let formula = Imp (Con (Dis (Q, P), Neg (S)),Dis (Q, Imp (T, U)))
-        testCNF formula false "CNF7"
-    
-    let cnf8 =
-        let formula = Imp (Imp (Imp (P, Q), R), Con (Imp (S, T), U))
-        testCNF formula false "CNF8"
-
-    let cnf8 =
-        let formula = Dis (Neg (Neg (Con (Q, R))), Imp (S, Neg (T)))
-        testCNF formula false "CNF9"
-    
-    let cnf9 =
-        let formula = Imp (P, Dis (Q, Imp (R, Dis (S, T))))
-        testCNF formula false "CNF10"
-    
-    let cnf10 =
-        let formula = Neg (Con (Dis (Neg P, Q), Dis (R, Neg S)))
-        testCNF formula false "CNF11"
-    
-    let cnf11 =
-        let formula = Con (Dis (P, Imp (Q, R)), Imp (Neg (Dis (S, T)), U))
-        testCNF formula false "CNF12"
     ()
-// printProofsAndCheck ()
-printAndCheckCNFProofs ()
+
+printCNFProofs ()
+printProofsAndCheck ()
