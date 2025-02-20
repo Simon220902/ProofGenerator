@@ -45,26 +45,31 @@ let rec fromImplFree impl_free_formula formula proof_of_impl_free_formula : Proo
                 f1 -> f2         by imp_i
             f1 -> f2         by dis_e
         *)
-        let neg_if1_to_neg_f1_dis_f2_proof =
-            let neg_if1_proof = Assumption "neg_if1"
+        let box1_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box1"
+        let box2_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box2"
+        let box1 = //neg_if1_to_neg_f1_dis_f2_proof
+            let neg_if1_proof = Assumption box1_assump
             let neg_f1_proof = fromImplFree (Neg if1) (Neg f1) neg_if1_proof
             DisI1 (neg_f1_proof, f2)
-        let f2_to_neg_f1_dis_f2_proof =
-            let if2_proof = Assumption "if2"
+        let box2 = //f2_to_neg_f1_dis_f2_proof
+            let if2_proof = Assumption box2_assump
             let f2_proof = fromImplFree if2 f2 if2_proof
             DisI2 (Neg f1, f2_proof)
         let neg_f1_dis_f2_proof =
-            DisE (proof_of_impl_free_formula, ("neg_if1", neg_if1_to_neg_f1_dis_f2_proof), ("if2", f2_to_neg_f1_dis_f2_proof))
+            DisE (proof_of_impl_free_formula, (box1_assump, box1), (box2_assump, box2))
+        let imp_assump = pickFreeAssumptionName [proof_of_impl_free_formula; neg_f1_dis_f2_proof] "imp"
+        let box3_assump = pickFreeAssumptionName [proof_of_impl_free_formula; neg_f1_dis_f2_proof] "box1"
+        let box4_assump = pickFreeAssumptionName [proof_of_impl_free_formula; neg_f1_dis_f2_proof] "box2"
         let neg_f1_to_f1_impl_f2_proof =
-            let neg_f1_proof = Assumption "neg_f1"
-            let f1_proof = Assumption "f1"
+            let neg_f1_proof = Assumption box4_assump
+            let f1_proof = Assumption imp_assump
             let bot_proof = NegE (f1_proof, neg_f1_proof)
             let f2_proof = BotE (bot_proof, f2)
-            ImpI (("f1", f1), f2_proof)
+            ImpI ((imp_assump, f1), f2_proof)
         let f2_to_f1_impl_f2_proof =
-            let f2_proof = Assumption "f2"
-            ImpI (("f1", f1), f2_proof)
-        DisE (neg_f1_dis_f2_proof, ("neg_f1", neg_f1_to_f1_impl_f2_proof), ("f2", f2_to_f1_impl_f2_proof))
+            let f2_proof = Assumption box4_assump
+            ImpI ((imp_assump, f1), f2_proof)
+        DisE (neg_f1_dis_f2_proof, (box4_assump, neg_f1_to_f1_impl_f2_proof), (box4_assump, f2_to_f1_impl_f2_proof))
     | (Dis (if1, if2), Dis (f1, f2)) ->
         (*
             if1 \/ if2 |- f1 \/ f2
@@ -79,31 +84,34 @@ let rec fromImplFree impl_free_formula formula proof_of_impl_free_formula : Proo
                 f1 \/ f2
             f1 \/ f2  
         *)
+        let box1_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box1"
+        let box2_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box2"
         let if1_to_f1_dis_f2_proof =
-            let f1_proof = fromImplFree if1 f1 (Assumption "if1")
+            let f1_proof = fromImplFree if1 f1 (Assumption box1_assump)
             DisI1 (f1_proof, f2)
         let if2_to_f1_dis_f2_proof =
-            let f2_proof = fromImplFree if2 f2 (Assumption "if2")
+            let f2_proof = fromImplFree if2 f2 (Assumption box2_assump)
             DisI2 (f1, f2_proof)
-        DisE (proof_of_impl_free_formula, ("if1", if1_to_f1_dis_f2_proof), ("if2", if2_to_f1_dis_f2_proof))
-        // let l1 = proof_of_impl_free_formula
-        // let l2 = Assumption "if1"
-        // let l3 = implFreeToImpl if1 f1 l2
-        // let l4 = DisI1 (l3, f2)
-        // let l5 = Assumption "if2"
-        // let l6 = implFreeToImpl if2 f2 l5
-        // let l7 = DisI2 (f1, l6)
-        // let l8 = DisE (l1, ("if1", l4), ("if2", l6))
-        // l8
+        DisE (proof_of_impl_free_formula, (box1_assump, if1_to_f1_dis_f2_proof), (box2_assump, if2_to_f1_dis_f2_proof))
+        (*let l1 = proof_of_impl_free_formula
+        let l2 = Assumption "if1"
+        let l3 = implFreeToImpl if1 f1 l2
+        let l4 = DisI1 (l3, f2)
+        let l5 = Assumption "if2"
+        let l6 = implFreeToImpl if2 f2 l5
+        let l7 = DisI2 (f1, l6)
+        let l8 = DisE (l1, ("if1", l4), ("if2", l6))
+        l8*)
     | (Con (if1, if2), Con (f1, f2)) ->
         ConI ((fromImplFree if1 f1 (ConE1 proof_of_impl_free_formula)), (fromImplFree if2 f2 (ConE2 proof_of_impl_free_formula)))
     | (Neg if1, Neg f1) ->
+        let PBC_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "PBC_assump"
         let l1 = proof_of_impl_free_formula
-        let l2 = Assumption "neg_neg_phi"
+        let l2 = Assumption PBC_assump
         let l3 = DblNegE f1 l2
         let l4 = toImplFree f1 if1 l3
         let l5 = NegE (l4, l1)
-        let l6 = PBC (("neg_neg_phi", Neg (Neg f1)), l5)
+        let l6 = PBC ((PBC_assump, Neg (Neg f1)), l5)
         l6
     | _ -> failwithf "fromImplFree gone bad impl_free_formula: %s, formula: %s" (ppFormula impl_free_formula) (ppFormula formula)
 
@@ -120,27 +128,30 @@ and toImplFree formula impl_free_formula proof_of_formula : Proof =
             5 Bot                        by NegE 4,1
             6 ~(ImplFree(f))           by PBC 2-5
         *)
+        let PBC_assump = pickFreeAssumptionName [proof_of_formula] "neg_neg_impl_free_phi"
         let l1 = proof_of_formula
-        let l2 = Assumption "neg_neg_impl_free_phi"
+        let l2 = Assumption PBC_assump
         let l3 = DblNegE impl_free_f l2
         let l4 = fromImplFree impl_free_f f l3
         let l5 = NegE (l4, l1)
-        let l6 = PBC (("neg_neg_impl_free_phi", Neg (Neg impl_free_f)), l5)
+        let l6 = PBC ((PBC_assump, Neg (Neg impl_free_f)), l5)
         l6
     | (Con (f1, f2), Con (impl_free_f1, impl_free_f2)) ->
         let proof_f1' = toImplFree f1 impl_free_f1 (ConE1 proof_of_formula)
         let proof_f2' = toImplFree f2 impl_free_f2 (ConE2 proof_of_formula)
         ConI (proof_f1', proof_f2')
     | (Dis (f1, f2), Dis (impl_free_f1, impl_free_f2)) ->
+        let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
+        let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
         let l1 = proof_of_formula
-        let l2 = Assumption "assump_f1"
+        let l2 = Assumption box1_assump
         let l3 = toImplFree f1 impl_free_f1 l2
-        let l4 = DisI1 (l3, impl_free_f2)
-        let l5 = Assumption "assump_f2"
-        let l6 = toImplFree f2 impl_free_f2 l5
-        let l7 = DisI2 (impl_free_f1, l6)
-        let l8 = DisE (l1, ("assump_f1", l4), ("assump_f2", l7))
-        l8
+        let box1 = DisI1 (l3, impl_free_f2)
+        let l4 = Assumption box2_assump
+        let l5 = toImplFree f2 impl_free_f2 l4
+        let box2 = DisI2 (impl_free_f1, l5)
+        DisE (l1, (box1_assump, box1), (box2_assump, box2))
+        
     | (Imp (f1, f2), Dis (Neg impl_free_f1, impl_free_f2)) ->
         (*
             f1 => f2 |- ~if1 \/ if2
@@ -163,14 +174,14 @@ and toImplFree formula impl_free_formula proof_of_formula : Proof =
         let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
         let l1 = proof_of_formula
         let l2 = LEM f1
-        let l3 = Assumption "imp_to_impl_free1"
+        let l3 = Assumption box1_assump
         let l4 = ImpE (l1, l3) // f2
         let l5 = toImplFree f2 impl_free_f2 l4
         let box1 = DisI2 (Neg impl_free_f1, l5)
-        let l6 = Assumption "imp_to_impl_free2"
+        let l6 = Assumption box2_assump
         let l7 = toImplFree (Neg f1) (Neg impl_free_f1) l6
         let box2 = DisI1 (l7, impl_free_f2)
-        let l9 = DisE (l2, ("imp_to_impl_free1", box1), ("imp_to_impl_free2", box2))
+        let l9 = DisE (l2, (box1_assump, box1), (box2_assump, box2))
         l9
     | (contains_imp, without_imp) -> failwithf "The formula containing implications is not equivelent to the formula without implications: %s≢%s" (ppFormula formula) (ppFormula impl_free_formula)
 

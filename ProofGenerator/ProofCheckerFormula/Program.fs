@@ -174,44 +174,73 @@ let printProofsAndCheck () =
 let printAndCheckCNFProofs () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
-    
+    let R = Pred ("R", [])
+    let S = Pred ("S", [])
+    let T = Pred ("T", [])
+    let U = Pred ("U", [])
+
+    let testCNF formula print_on_success test_name = 
+        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
+        printfn "\n**************************** %s TEST ****************************" test_name
+        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
+        printfn "=========================== PROOF TO CNF ==========================="
+        checkProof_helper print_on_success "Proof to CNF" proofschema1 true
+        printfn "=========================== PROOF FROM CNF ==========================="
+        checkProof_helper print_on_success "Proof from CNF" proofschema2 true
+
     let cnf1 =
         //~(P => (~(Q /\ (~P => Q))))
         let formula = Neg (Imp (P, Neg (Con (Q, Imp (Neg P, Q)))))
-        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
-        printfn "\n**************************** CNF1 TEST ****************************"
-        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
-        printfn "=========================== PROOF TO CNF ==========================="
-        checkProof_helper true "Proof to CNF" proofschema1 true
-        printfn "=========================== PROOF FROM CNF ==========================="
-        checkProof_helper true "Proof from CNF" proofschema2 true
+        testCNF formula false "CNF1"
     
     let cnf2 =
         //(p ∧ (¬q → ¬p)) → q (From LICS 2018 exam Question 4.4(b))
         let formula = Imp (Con (P, Imp (Neg Q, Neg P)), Q)
-        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
-        printfn "\n**************************** CNF2 TEST ****************************"
-        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
-        printfn "=========================== PROOF TO CNF ==========================="
-        checkProof_helper false "Proof to CNF" proofschema1 true
-        printfn "=========================== PROOF FROM CNF ==========================="
-        checkProof_helper false "Proof from CNF" proofschema2 true
-
+        testCNF formula false "CNF2"
     
-    // \neg \left( (P \lor Q) \rightarrow (R \land S) \right) \lor (T \leftrightarrow U)
     let cnf3 =
         let formula = 
             Dis (
-                Neg (Imp (Dis (Pred ("P", []), Pred ("Q", [])), Con (Pred ("R", []), Pred ("S", [])))),
-                Con (Imp (Pred ("T", []), Pred ("U", [])), Imp (Pred ("U", []), Pred ("T", [])))
+                Neg (Imp (Dis (P, Q), Con (R, S))),
+                Con (Imp (T, U), Imp (U, T))
             )
-        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
-        printfn "\n**************************** CNF3 TEST ****************************"
-        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
-        printfn "=========================== PROOF TO CNF ==========================="
-        checkProof_helper false "Proof to CNF" proofschema1 true
-        printfn "=========================== PROOF FROM CNF ==========================="
-        checkProof_helper false "Proof from CNF" proofschema2 true
+        testCNF formula false "CNF3"
+    
+    let cnf4 =
+        let formula = Imp (P, Q)
+        testCNF formula false "CNF4"
+    
+    let cnf5 =
+        let formula = Neg (Con (P, Q))
+        testCNF formula false "CNF5"
+    
+    let cnf6 =
+        let formula = Neg (Neg (Dis (Q, P)))
+        testCNF formula false "CNF6"
+    
+    let cnf7 =
+        let formula = Imp (Con (Dis (Q, P), Neg (S)),Dis (Q, Imp (T, U)))
+        testCNF formula false "CNF7"
+    
+    let cnf8 =
+        let formula = Imp (Imp (Imp (P, Q), R), Con (Imp (S, T), U))
+        testCNF formula false "CNF8"
+
+    let cnf8 =
+        let formula = Dis (Neg (Neg (Con (Q, R))), Imp (S, Neg (T)))
+        testCNF formula false "CNF9"
+    
+    let cnf9 =
+        let formula = Imp (P, Dis (Q, Imp (R, Dis (S, T))))
+        testCNF formula false "CNF10"
+    
+    let cnf10 =
+        let formula = Neg (Con (Dis (Neg P, Q), Dis (R, Neg S)))
+        testCNF formula false "CNF11"
+    
+    let cnf11 =
+        let formula = Con (Dis (P, Imp (Q, R)), Imp (Neg (Dis (S, T)), U))
+        testCNF formula false "CNF12"
     ()
 // printProofsAndCheck ()
 printAndCheckCNFProofs ()
