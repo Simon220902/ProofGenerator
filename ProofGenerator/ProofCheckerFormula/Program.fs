@@ -5,25 +5,29 @@ open ProofChecker
 open BoxProofSyntax
 open CNF
 
+let checkProof_helper print_on_success proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
+    let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
+    let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+    try
+        check classical (pred_fun_arities, antecedents, succedent, proof)
+        printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
+        if print_on_success then printfn "%s" (ppBoxProof box_proof)
+    with
+        | CheckingError(error_msg, active_assumptions, proof, formula_opt) ->
+            printfn "\u001b[31mERROR\u001b[0m - %s" proof_and_sequent
+            printfn "\t%s"error_msg
+            printfn "\t\tActive assumptions: %s" (String.concat "," (Map.toList active_assumptions |> List.map snd |> List.map ppFormula))
+            if Option.isSome formula_opt then printfn "\t\tFormula: %s" (ppFormula (Option.get formula_opt))
+            printfn "\t\tProof:\n%s" (ppBoxProof box_proof)
+        | ProofError (error_msg, final_formula) ->
+            printfn "%s %s" error_msg (ppFormula final_formula)
+            printfn "\t\tProof:\n%s" (ppBoxProof box_proof)
+        | ex -> printfn "Unknown error: %s" ex.Message
+
+let checkProof = checkProof_helper true
+
 let printProofsAndCheck () = 
     printfn "\n============ TESTING OF proof checker ============"
-    let checkProof proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
-        let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        try
-            check classical (pred_fun_arities, antecedents, succedent, proof)
-            printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
-            printfn "%s" (ppBoxProof box_proof)
-        with
-            | CheckingError(error_msg, active_assumptions, proof, formula_opt) ->
-                printfn "\u001b[31mERROR\u001b[0m - %s" proof_and_sequent
-                printfn "\t%s"error_msg
-                printfn "\t\tActive assumptions: %s" (String.concat "," (Map.toList active_assumptions |> List.map snd |> List.map ppFormula))
-                if Option.isSome formula_opt then printfn "\t\tFormula: %s" (ppFormula (Option.get formula_opt))
-                printfn "\t\tProof:\n%s" (ppBoxProof box_proof)
-            | ex -> printfn "Unknown error: %s" ex.Message
-
-
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
     let R = Pred ("R", [])
@@ -167,4 +171,47 @@ let printProofsAndCheck () =
         checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
     ()
 
-printProofsAndCheck ()
+let printAndCheckCNFProofs () =
+    let P = Pred ("P", [])
+    let Q = Pred ("Q", [])
+    
+    let cnf1 =
+        //~(P => (~(Q /\ (~P => Q))))
+        let formula = Neg (Imp (P, Neg (Con (Q, Imp (Neg P, Q)))))
+        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
+        printfn "\n**************************** CNF1 TEST ****************************"
+        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
+        printfn "=========================== PROOF TO CNF ==========================="
+        checkProof_helper true "Proof to CNF" proofschema1 true
+        printfn "=========================== PROOF FROM CNF ==========================="
+        checkProof_helper true "Proof from CNF" proofschema2 true
+    
+    let cnf2 =
+        //(p ∧ (¬q → ¬p)) → q (From LICS 2018 exam Question 4.4(b))
+        let formula = Imp (Con (P, Imp (Neg Q, Neg P)), Q)
+        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
+        printfn "\n**************************** CNF2 TEST ****************************"
+        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
+        printfn "=========================== PROOF TO CNF ==========================="
+        checkProof_helper false "Proof to CNF" proofschema1 true
+        printfn "=========================== PROOF FROM CNF ==========================="
+        checkProof_helper false "Proof from CNF" proofschema2 true
+
+    
+    // \neg \left( (P \lor Q) \rightarrow (R \land S) \right) \lor (T \leftrightarrow U)
+    let cnf3 =
+        let formula = 
+            Dis (
+                Neg (Imp (Dis (Pred ("P", []), Pred ("Q", [])), Con (Pred ("R", []), Pred ("S", [])))),
+                Con (Imp (Pred ("T", []), Pred ("U", [])), Imp (Pred ("U", []), Pred ("T", [])))
+            )
+        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
+        printfn "\n**************************** CNF3 TEST ****************************"
+        printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
+        printfn "=========================== PROOF TO CNF ==========================="
+        checkProof_helper false "Proof to CNF" proofschema1 true
+        printfn "=========================== PROOF FROM CNF ==========================="
+        checkProof_helper false "Proof from CNF" proofschema2 true
+    ()
+// printProofsAndCheck ()
+printAndCheckCNFProofs ()

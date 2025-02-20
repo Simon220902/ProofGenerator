@@ -20,7 +20,7 @@ type Formula =
   | Pred of PredName * (Term list)
   | All of VarName * Formula
   | Exi of VarName * Formula
-  | Eq  of Term * Term
+  | Eq  of Term * Term  
 
 let precedence = function
   | Top | Bot | Pred _ -> 6
@@ -50,30 +50,30 @@ let rec ppTerm = function
   | Fun (fn, terms) -> sprintf "%s(%s)" fn (String.concat "," (List.map ppTerm terms))
 
 let ppFormula f =
-  let rec ppFormulaHelper f i =
-    let ppF = addNecessaryParen (i+1) f
+  let rec ppFormulaHelper f right_most =
+    let ppF = addNecessaryParen f
     match f with
     | Top -> "⊤"
     | Bot -> "⊥"
     | Neg (Eq  (t1, t2)) -> sprintf "%s ≠ %s" (ppTerm t1) (ppTerm t2)
-    | Neg f' -> sprintf "¬%s" (ppF f' Right)
-    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right) //⋀ ∧
-    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right) //⋁ ∨
-    | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right) 
+    | Neg f' -> sprintf "¬%s" (ppF right_most f' Right)
+    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF false f1 Left) (ppF right_most f2 Right) //⋀ ∧
+    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF false f1 Left) (ppF right_most f2 Right) //⋁ ∨
+    | Imp (f1, f2) -> sprintf "%s → %s" (ppF false f1 Left) (ppF right_most f2 Right) 
     | Pred (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
       else pn
-    | All (x, f) -> sprintf "∀%s. %s" x (ppF f Right)
-    | Exi (x, f) -> sprintf "∃%s. %s" x (ppF f Right)
+    | All (x, f) -> sprintf "∀%s. %s" x (ppF right_most f Right)
+    | Exi (x, f) -> sprintf "∃%s. %s" x (ppF right_most f Right)
     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
 
-  and addNecessaryParen i outer_f inner_f pos= 
+  and addNecessaryParen outer_f right_most inner_f pos= 
     let outer_p = precedence outer_f
     let inner_p = precedence inner_f
-    let str = ppFormulaHelper inner_f i
+    let str = ppFormulaHelper inner_f right_most
     match inner_f with
       | All _ | Exi _ -> 
-        if pos = Right && i = 1 then str
+        if right_most then str
         else "(" + str + ")"
       | _ -> 
         if inner_p < outer_p then "(" + str + ")" 
@@ -81,7 +81,7 @@ let ppFormula f =
         elif inner_p = outer_p && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
         else str
   
-  ppFormulaHelper f 0
+  ppFormulaHelper f true
 
 
 (*
@@ -145,6 +145,45 @@ type PredOrFun = PredType | FunType
 //                  antecedents |- succedent by proof
 type ProofSchema = Map<Name, PredOrFun * arity> * Map<AssumpName, Formula> * Formula * Proof
 // Sequent, natural deduction proof (some tree structure of proof rules, with top level giving antecedent)
+let extractPredFunArities formula =
+  let rec extractFromTerm (m : Map<Name, PredOrFun * arity>) (term : Term) =
+    match term with
+    | Var _ -> m
+    | Fun (fn, terms) ->
+      match Map.tryFind fn m with
+      | Some (FunType, n) when n = terms.Length ->
+        List.fold extractFromTerm m terms
+      | Some (FunType, n) -> failwithf "Function symbol %s was already recorded as having arity %i but is also used with arity %i" fn n terms.Length
+      | Some (PredType, _) -> failwithf "Function symbol %s was already recorded as a predicate" fn
+      | None ->
+        List.fold extractFromTerm (Map.add fn (FunType, terms.Length) m) terms
+  let rec extractFromFormula m formula =
+    match formula with
+    | Top | Bot -> m
+    | Neg f
+    | All (_, f)
+    | Exi (_, f) ->
+      extractFromFormula m f
+    | Con (f1, f2)
+    | Dis (f1, f2)
+    | Imp (f1, f2) ->
+      let m1 = extractFromFormula m f1
+      extractFromFormula m1 f2
+    | Pred (pn, terms) ->
+      match Map.tryFind pn m with
+      | Some (PredType, n) when n = terms.Length ->
+        List.fold extractFromTerm m terms
+      | Some (PredType, n) -> failwithf "Predicate symbol %s was already recorded as having arity %i but is also used with arity %i" pn n terms.Length
+      | Some (FunType, _) -> failwithf "Predicate symbol %s was already recorded as a function symbol" pn
+      | None ->
+        List.fold extractFromTerm (Map.add pn (PredType, terms.Length) m) terms
+    | Eq (t1, t2) ->
+      let m1 = extractFromTerm m t1
+      extractFromTerm m1 t2
+  extractFromFormula Map.empty formula
+
+
+
 
 let ppSequent (antecedents : Map<AssumpName, Formula>) (succedent : Formula) =
   let antecedents_str =
@@ -186,7 +225,6 @@ let pickFreeAssumptionName (antecedents : Proof list) name =
     else name
   primeUntilFree name
 
-
 // Macros for other rules:
 let MT (imp_LHS : Formula) (imp_proof : Proof) (neg_RHS_proof : Proof) : Proof =
   let MT_imp_LHS = pickFreeAssumptionName [imp_proof ; neg_RHS_proof] "MT_imp_LHS"
@@ -205,7 +243,67 @@ let LEM (phi : Formula) =
   let l8 = NegI (("LEM_neg_LEM_assump", Neg (Dis (phi, Neg phi))), l7)
   DblNegE (Dis (phi, (Neg phi))) l8
 
-
 let DblNegI (phi : Formula) (proof : Proof) =
   let DblNegI_assump = pickFreeAssumptionName [proof] "DblNegI_assump"
   NegI ((DblNegI_assump, Neg (phi)), NegE (proof, Assumption DblNegI_assump))
+
+let DeMorgansLawNegDisForward (phi : Formula) (psi : Formula) (proof : Proof) =
+  let box1_assump = pickFreeAssumptionName [proof] "box1"
+  let box2_assump = pickFreeAssumptionName [proof] "box2"
+  let l1 = proof
+  let l2 = Assumption box1_assump
+  let l3 = DisI1 (l2,  psi)
+  let box1 = NegE (l3, l1)
+  let l4 = NegI ((box1_assump, phi), box1)
+  let l5 = Assumption box2_assump
+  let l6 = DisI2 (phi, l5)
+  let box2 = NegE (l6, l1)
+  let l7 = NegI ((box2_assump, psi), box2)
+  ConI (l4, l7)
+
+let DeMorgansLawNegDisBackward (phi : Formula) (psi : Formula) (proof : Proof) =
+  let box1_assump = pickFreeAssumptionName [proof] "box1"
+  let box2_assump = pickFreeAssumptionName [proof] "box2"
+  let box3_assump = pickFreeAssumptionName [proof] "box3"
+  let l1 = proof
+  let l2 = Assumption box3_assump
+  let l3 = Assumption box1_assump
+  let l4 = ConE1 l1
+  let box1 = NegE (l3, l4)
+  let l5 = Assumption box2_assump
+  let l6 = ConE2 l1
+  let box2 = NegE (l5, l6)
+  let box3 = DisE (l2, (box1_assump, box1), (box2_assump, box2))
+  NegI ((box3_assump, Dis (phi, psi)), box3)
+
+let DeMorgansLawNegConForward (phi : Formula) (psi : Formula) (proof : Proof) =
+  let box1_assump = pickFreeAssumptionName [proof] "box1"
+  let box2_assump = pickFreeAssumptionName [proof] "box2"
+  let box3_assump = pickFreeAssumptionName [proof] "box3"
+  let l1 = proof
+  let l2 = LEM (phi)
+  let l3 = Assumption box2_assump
+  let l4 = Assumption box1_assump
+  let l5 = ConI (l3, l4)
+  let box1 = NegE (l5, l1)
+  let l6 = NegI ((box1_assump, psi), box1)
+  let box2 = DisI2 (Neg phi, l6)
+  let l7 = Assumption box3_assump
+  let box3 = DisI1 (l7, Neg psi)
+  DisE (l2, (box2_assump, box2), (box3_assump, box3))
+
+let DeMorgansLawNegConBackward (phi : Formula) (psi : Formula) (proof : Proof) =
+  let box1_assump = pickFreeAssumptionName [proof] "box1"
+  let box2_assump = pickFreeAssumptionName [proof] "box2"
+  let box3_assump = pickFreeAssumptionName [proof] "box3"
+  let l1 = proof
+  let l2 = Assumption box3_assump
+  let l3 = Assumption box1_assump
+  let l4 = ConE1 l2
+  let box1 = NegE (l4, l3)
+  let l6 = Assumption box2_assump
+  let l7 = ConE2 l2
+  let box2 = NegE (l7, l6)
+  let box3 = DisE (l1, (box1_assump, box1), (box2_assump, box2))
+  NegI ((box3_assump, Con(phi, psi)), box3)
+  

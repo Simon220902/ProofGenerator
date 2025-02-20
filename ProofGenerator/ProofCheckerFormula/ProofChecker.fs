@@ -4,6 +4,7 @@ open OccursFreeIn
 open Substitute
 
 exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
+exception ProofError of string * Formula
 
 let rec extractVariables (formula : Formula) : Set<VarName> =
   let rec extractVariablesTerm (term : Term) = 
@@ -190,4 +191,5 @@ let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSc
   
   let final_formula = cp_consistency initially_active_variables antecedents proof
   if final_formula = succedent then ()
-  else failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
+  else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
+      raise (ProofError ("The proof did not prove the sequent but proved",  final_formula))

@@ -1,0 +1,85 @@
+
+DeMorgansLawNegDisForward : {phi}{psi}
+    proof ( ~(phi \/ psi) , |- (~ phi) /\ (~ psi) ) =
+[phi][psi]
+~(phi \/ psi)               premise; [l1]
+(
+    phi                     assumption; [l2]
+    phi \/ psi              by dis_i1 l2 ; [l3]
+    bot                     by neg_e l3 l1
+) ; [box1]
+~ phi                       by neg_i box1 ; [l4]
+(
+    psi                     assumption; [l5]
+    phi \/ psi              by dis_i2 l5 ; [l6]
+    bot                     by neg_e l6 l1
+) ; [box2]
+~ psi                       by neg_i box2 ; [l7]
+(~ phi) /\ (~ psi)          by con_i l4 l7.
+
+DeMorgansLawNegDisBackward : {phi}{psi}
+    proof ( (~ phi) /\ (~ psi) , |- ~(phi \/ psi) ) =
+[phi][psi]
+(~ phi) /\ (~ psi)          premise; [l1]
+(
+    phi \/ psi              assumption; [l2]
+    (
+        phi                 assumption; [l3]
+        (~ phi)             by con_e1 l1 ; [l4]
+        bot                 by neg_e l3 l4
+    ) ; [box1]
+    (
+        psi                 assumption; [l5]
+        (~ psi)             by con_e2 l1 ; [l6]
+        bot                 by neg_e l5 l6
+    ) ; [box2]
+    bot                     by dis_e l2 box1 box2
+) ; [box3]
+~ (phi \/ psi)              by neg_i box3.
+
+
+
+DeMorgansLawNegConForward : {phi}{psi}
+    proof ( ~(phi /\ psi) , |- (~ phi) \/ (~ psi) ) =
+[phi][psi]
+~(phi /\ psi)               premise; [l1]
+phi \/ (~ phi)                 by lem ; [l2]
+(
+    phi                     assumption; [l3]
+    (
+        psi                 assumption; [l4]
+        phi /\ psi          by con_i l3 l4 ; [l5]
+        bot                 by neg_e l5 l1
+    ) ; [box1]
+    ~ psi                   by neg_i box1 ; [l6]
+    (~ phi) \/ (~ psi)      by dis_i2 l6
+) ; [box2]
+(
+    ~ phi                   assumption; [l7]
+    (~ phi) \/ (~ psi)      by dis_i1 l7
+) ; [box3]
+(~ phi) \/ (~ psi)          by dis_e l2 box2 box3.
+
+DeMorgansLawNegConBackward : {phi}{psi}
+    proof ( (~ phi) \/ (~ psi) , |- ~(phi /\ psi) ) =
+[phi][psi]
+(~ phi) \/ (~ psi)          premise; [l1]
+(
+    phi /\ psi              assumption; [l2]
+    (
+        (~ phi)             assumption; [l3]
+        phi                 by con_e1 l2 ; [l4]
+        bot                 by neg_e l4 l3
+    ) ; [box1]
+    (
+        (~ psi)             assumption; [l5]
+        psi                 by con_e2 l2 ; [l6]
+        bot                 by neg_e l6 l5
+    ) ; [box2]
+    bot                     by dis_e l1 box1 box2
+) ; [box3]
+~(phi /\ psi)               by neg_i box3.
+
+
+
+
