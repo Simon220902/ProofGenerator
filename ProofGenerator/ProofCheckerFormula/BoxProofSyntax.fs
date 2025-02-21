@@ -432,3 +432,92 @@ let makeBoxProof ((_, antecedents, succedent, proof) : ProofSchema) : BoxProof =
      
   let (the_proof, _, _) = ProofToBoxProof 0 (len premises) assumption_map proof
   premises@the_proof
+
+
+// let replacementFormula eq f f' : VarName*Formula_b =
+//   let (t1, t2) = match eq with Eq_b (t1, t2) -> (t1, t2) | failwithf "Argument eq in replacementFormula needs to be an equal formula but was %s" (ppFormula_b eq)
+//   let rec getAllVariables formula =
+//     let rec getAllVariablesTerm term =
+//       match term with
+//       | Var v -> Set.singleton v
+//       | Fun (_, terms) -> Set.unionMany (List.map getAllVariablesTerm terms)
+//     match formula with
+//     | Top | Bot -> Set.empty
+//     | Neg f -> getAllVariables f
+//     | Con (f1, f2) 
+//     | Dis (f1, f2) 
+//     | Imp (f1, f2) -> Set.union (getAllVariables f1) (getAllVariables f2)
+//     | All (x, f) | Exi (x, f) -> Set.remove x (getAllVariables f)
+//     | Pred (_, terms) -> Set.unionMany (List.map getAllVariablesTerm terms)
+//     | Eq  (term1, term2) -> Set.union (getAllVariablesTerm term1) (getAllVariablesTerm term2)
+//   let free_variable =
+//     let used_variables = 
+
+let rec ppBoxProverFormula  (formula : Formula_b) : string =
+  let pp = ppBoxProverFormula
+  let rec ppTerms = function
+    | Var vn -> vn
+    | Fun (fn, terms) -> sprintf "(%s %s)" fn (String.concat " " (List.map ppTerms terms))
+  match formula with
+  | Top_b -> "top"
+  | Bot_b -> "bot"
+  | Neg_b f -> sprintf "~%s" (pp f)
+  | Con_b (f1, f2) -> sprintf "(%s /\\ %s)" (pp f1) (pp f2)
+  | Dis_b (f1, f2) -> sprintf "(%s \\/ %s)" (pp f1) (pp f2)
+  | Imp_b (f1, f2) -> sprintf "(%s => %s)" (pp f1) (pp f2)
+  | Pred_b (pn, terms) -> sprintf "(%s %s)" pn (String.concat " " (List.map ppTerms terms))
+  | All_b (v, f) -> sprintf "(all ([%s] %s))" v (pp f)
+  | Exi_b (v, f) -> sprintf "(exi ([%s] %s))" v (pp f)
+  | Eq_b  (t1, t2) -> sprintf "%s == %s" (ppTerm t1) (ppTerm t2)
+  | Variable_b v -> sprintf "var[%s]" v
+  | Unknown -> "_"
+
+// let ppBoxProver (box_proof : BoxProof) =
+//   let ppIndent i = String.replicate i "  "
+//   let ppInterval lnr1 lnr2 = sprintf "l%s_to_l%s" lnr1 lnr2
+//   let rindent = ppIndent 3
+//   let ppF = ppBoxProverFormula
+//   let ppProofLine line_ending ((i, f, r) : (indent * Formula_b * Rule)) =
+//     let lindent = ppIndent i
+//     //  top               by top_i ; [l0]
+//     match r with
+//     | Premise_b -> sprintf "%s%s%sby premise%s" lindent (ppF f) rindent line_ending  //left_indent formula right_indent rule line_number
+//     | Assumption_b -> sprintf "%s%s%sby assumption%s" lindent (ppF f) rindent line_ending
+//     | Variable_intro -> sprintf "%s%s" lindent (ppF f)
+//     | ConE1_b lnr -> sprintf "%s%s%sby con_e1 l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | ConE2_b lnr -> sprintf "%s%s%sby con_e2 l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | ConI_b  (lnr1, lnr2) -> sprintf "%s%s%sby con_i l%s l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | DisE_b  (lnr, box1, box2) -> sprintf "%s%s%sby dis_e l%s %s %s %s" lindent (ppF f) rindent lnr (ppInterval box1) (ppInterval box2) line_ending
+//     | DisI1_b lnr -> sprintf "%s%s%sby dis_i1 l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | DisI2_b lnr -> sprintf "%s%s%sby dis_i2 l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | ImpE_b  (lnr1, lnr2) -> sprintf "%s%s%sby imp_e l%s l%s %s" lindent (ppF f) rindent lnr1 lnr2 line_ending
+//     | ImpI_b  box -> sprintf "%s%s%sby imp_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
+//     | NegE_b  (lnr1, lnr2) -> sprintf "%s%s%sby neg_e l%s l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | NegI_b  box -> sprintf "%s%s%sby neg_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
+//     | BotE_b  lnr -> sprintf "%s%s%sby bot_e l%s %s" lindent (ppF f) rindent lnr line_ending
+//     // // Classic Propositional Rules
+//     | PBC_b box -> sprintf "%s%s%sby pbc %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
+//     // // Intuitionistic First-Order Rules
+//     | ExiE_b (lnr, box) -> sprintf "%s%s%sby exi_e l%s %s %s" lindent (ppF f) rindent lnr (ppInterval box) line_ending
+//     | ExiI_b lnr -> sprintf "%s%s%sby exi_i l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | AllE_b lnr -> sprintf "%s%s%sby all_e l%s %s" lindent (ppF f) rindent lnr line_ending
+//     | AllI_b box -> sprintf "%s%s%sby all_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
+//     | EqI_b -> sprintf "%s%s%sby eq_i %s" lindent (ppF f) rindent line_ending
+//     (*
+//     Okay here we need to determine which was actually replaced and then f
+//       lnr1: t1 = t2
+//       lnr2: P(t1, t2, t3, t1)
+//       Formula on this line: P(t2, t2, t3, t1)
+//       ==> ([t1'] P(t1', t2, t3, t1))
+
+//       How can we do this:
+//       - First determine what t1 and t2 is.
+//       - Then find a variable that is free in: t1, t2, lnr2 and the formula on this line
+//       - Then parallel recurse on both lnr2 and the formula on this line and each time t1 has been replaced with t2, then insert the new free variable.
+
+//     *)
+//     // | EqE_b   of LineNr * LineNr        // Gamma |- t1 = t2 ; Gamma |- P[t1/x] ; P[t2/x]  ==>  P[t2/x]
+//     | _ -> failwith "rest not implemented yet"
+
+//   List.mapi ppProofLine box_proof
+//   |> String.concat "\n"

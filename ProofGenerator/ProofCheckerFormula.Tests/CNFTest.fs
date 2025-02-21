@@ -53,6 +53,8 @@ type TestImplFreeProofs () =
         let premise = Assumption "Premise"
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
+        let proof_to_impl_free = toImplFree formula succedent premise
+        let proof_from_impl_free = fromImplFree succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -67,6 +69,8 @@ type TestImplFreeProofs () =
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
+        let proof_to_impl_free = toImplFree formula succedent premise
+        let proof_from_impl_free = fromImplFree succedent formula premise
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
 
@@ -85,6 +89,8 @@ type TestImplFreeProofs () =
         let premise = Assumption "Premise"
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
+        let proof_to_impl_free = toImplFree formula succedent premise
+        let proof_from_impl_free = fromImplFree succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -99,6 +105,8 @@ type TestImplFreeProofs () =
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
+        let proof_to_impl_free = toImplFree formula succedent premise
+        let proof_from_impl_free = fromImplFree succedent formula premise
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
 
@@ -181,6 +189,8 @@ type TestNNFProof () =
 
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -195,6 +205,8 @@ type TestNNFProof () =
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
 
@@ -213,6 +225,8 @@ type TestNNFProof () =
 
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -227,6 +241,8 @@ type TestNNFProof () =
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
 
@@ -245,6 +261,8 @@ type TestNNFProof () =
 
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -261,6 +279,8 @@ type TestNNFProof () =
 
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -275,6 +295,8 @@ type TestNNFProof () =
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
+        let proof_to_NNF = toNNF formula succedent premise
+        let proof_from_NNF = fromNNF succedent formula premise
         let proof_to_NNF = toNNF formula succedent premise
         let proof_from_NNF = fromNNF succedent formula premise
 
@@ -362,6 +384,8 @@ type TestCNFProof () =
         
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -376,6 +400,8 @@ type TestCNFProof () =
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
 
@@ -394,6 +420,8 @@ type TestCNFProof () =
         
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -408,6 +436,8 @@ type TestCNFProof () =
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
 
@@ -426,6 +456,8 @@ type TestCNFProof () =
         
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -440,6 +472,8 @@ type TestCNFProof () =
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
 
@@ -458,6 +492,8 @@ type TestCNFProof () =
         
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -472,6 +508,8 @@ type TestCNFProof () =
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
+        let proof_to_CNF = toCNF formula succedent premise
+        let proof_from_CNF = fromCNF succedent formula premise
         let proof_to_CNF = toCNF formula succedent premise
         let proof_from_CNF = fromCNF succedent formula premise
 
