@@ -53,8 +53,6 @@ type TestImplFreeProofs () =
         let premise = Assumption "Premise"
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -69,8 +67,6 @@ type TestImplFreeProofs () =
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
 
@@ -89,8 +85,6 @@ type TestImplFreeProofs () =
         let premise = Assumption "Premise"
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -105,8 +99,6 @@ type TestImplFreeProofs () =
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
         let proof_to_impl_free = toImplFree formula succedent premise
         let proof_from_impl_free = fromImplFree succedent formula premise
 
