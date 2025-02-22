@@ -1,0 +1,213 @@
+%abbrev
+proof_Exercise_1_2_1_b : {P : prop}{Q : prop}
+    proof ( ((P ) /\ (Q )) , |- ((Q ) /\ (P )) ) =
+[P][Q]
+((P ) /\ (Q ))      premise; [l1]
+(Q )      by con_e2 l1 ; [l2]
+(P )      by con_e1 l1 ; [l3]
+((Q ) /\ (P ))      by con_i l2 l3 .
+%abbrev
+proof_Exercise_1_2_1_f : {P : prop}{Q : prop}
+    proof (  |- (((P ) /\ (Q )) => (P )) ) =
+[P][Q]
+
+(
+  ((P ) /\ (Q ))      assumption; [l1]
+  (P )      by con_e1 l1 
+);[l2]
+(((P ) /\ (Q )) => (P ))      by imp_i l2 .
+%abbrev
+proof_Exercise_1_2_1_y : {P : prop}{Q : prop}{R : prop}
+    proof ( (((P ) /\ (Q )) \/ ((P ) /\ (R ))) , |- ((P ) /\ ((Q ) \/ (R ))) ) =
+[P][Q][R]
+(((P ) /\ (Q )) \/ ((P ) /\ (R )))      premise; [l1]
+
+(
+  ((P ) /\ (Q ))      assumption; [l2]
+  (P )      by con_e1 l2 ; [l3]
+  (Q )      by con_e2 l2 ; [l4]
+  ((Q ) \/ (R ))      by dis_i1 l4 ; [l5]
+  ((P ) /\ ((Q ) \/ (R )))      by con_i l3 l5 
+);[l6]
+
+(
+  ((P ) /\ (R ))      assumption; [l7]
+  (P )      by con_e1 l7 ; [l8]
+  (R )      by con_e2 l7 ; [l9]
+  ((Q ) \/ (R ))      by dis_i2 l9 ; [l10]
+  ((P ) /\ ((Q ) \/ (R )))      by con_i l8 l10 
+);[l11]
+((P ) /\ ((Q ) \/ (R )))      by dis_e l1 l6 l11 .
+%abbrev
+proof_Exercise_1_2_3_n : {P : prop}{Q : prop}
+    proof ( ((P ) /\ (Q )) , |- ~(~(P ) \/ ~(Q )) ) =
+[P][Q]
+((P ) /\ (Q ))      premise; [l1]
+
+(
+  (~(P ) \/ ~(Q ))      assumption; [l2]
+
+  (
+    ~(P )      assumption; [l3]
+    (P )      by con_e1 l1 ; [l4]
+    bot      by neg_e l4 l3 
+  );[l5]
+
+  (
+    ~(Q )      assumption; [l6]
+    (Q )      by con_e2 l1 ; [l7]
+    bot      by neg_e l7 l6 
+  );[l8]
+  bot      by dis_e l2 l5 l8 
+);[l9]
+~(~(P ) \/ ~(Q ))      by neg_i l9 .
+%abbrev
+proof_Exercise_1_2_3_q : {P : prop}{Q : prop}{R : prop}
+    proof (  |- (((P ) => (Q )) \/ ((Q ) => (R ))) ) =
+[P][Q][R]
+
+(
+  ~((Q ) \/ ~(Q ))      assumption; [l1]
+
+  (
+    ~((Q ) \/ ~(Q ))      assumption; [l2]
+
+    (
+      (Q )      assumption; [l3]
+      ((Q ) \/ ~(Q ))      by dis_i1 l3 ; [l4]
+      bot      by neg_e l4 l2 
+    );[l5]
+    ~(Q )      by neg_i l5 ; [l6]
+    ((Q ) \/ ~(Q ))      by dis_i2 l6 ; [l7]
+    bot      by neg_e l7 l2 
+  );[l8]
+  ~~((Q ) \/ ~(Q ))      by neg_i l8 ; [l9]
+  bot      by neg_e l1 l9 
+);[l10]
+((Q ) \/ ~(Q ))      by pbc l10 ; [l11]
+
+(
+  (Q )      assumption; [l12]
+
+  (
+    (P )      assumption
+  );[l13]
+  ((P ) => (Q ))      by imp_i l12 ; [l14]
+  (((P ) => (Q )) \/ ((Q ) => (R )))      by dis_i1 l14 
+);[l15]
+
+(
+  ~(Q )      assumption; [l16]
+
+  (
+    (Q )      assumption; [l17]
+    bot      by neg_e l17 l16 ; [l18]
+    (R )      by bot_e l18 
+  );[l19]
+  ((Q ) => (R ))      by imp_i l19 ; [l20]
+  (((P ) => (Q )) \/ ((Q ) => (R )))      by dis_i2 l20 
+);[l21]
+(((P ) => (Q )) \/ ((Q ) => (R )))      by dis_e l11 l15 l21 .
+%abbrev
+proof_Exercise_2_3_1_a : {x}{y}{0 : term}
+    proof ( (y == 0 /\ y == x) , |- 0 == x ) =
+[x][y][0]
+(y == 0 /\ y == x)      premise; [l1]
+y == 0      by con_e1 l1 ; [l2]
+y == x      by con_e2 l1 ; [l3]
+0 == x      by eq_e ([r] r == x) l2 l3 .
+%abbrev
+proof_Exercise_2_3_7_c : {P : term -> term -> prop}
+    proof ( (exi ([x] (all ([y] (P x y))))) , |- (all ([y] (exi ([x] (P x y))))) ) =
+[P]
+(exi ([x] (all ([y] (P x y)))))      premise; [l1]
+
+(
+  var[x']  (all ([y] (P x' y)))      assumption; [l3]
+  (P x' y')      by all_e l2 ; [l4]
+  (exi ([x] (P x y')))      by exi_i l3 ; [l5]
+  (all ([y] (exi ([x] (P x y)))))      by all_i l4 
+);[l6]
+(all ([y] (exi ([x] (P x y)))))      by exi_e l1 l5 .
+%abbrev
+proof_Exercise_2_3_9_a : {Q : term -> prop}{S : prop}
+    proof ( (exi ([x] ((S ) => (Q x)))) , |- ((S ) => (exi ([x] (Q x)))) ) =
+[Q][S]
+(exi ([x] ((S ) => (Q x))))      premise; [l1]
+
+(
+  var[x']  ((S ) => (Q x'))      assumption; [l3]
+
+  (
+    (S )      assumption; [l4]
+    (Q x')      by imp_e l2 l3 ; [l5]
+    (exi ([x] (Q x)))      by exi_i l4 
+  );[l6]
+  ((S ) => (exi ([x] (Q x))))      by imp_i l5 
+);[l7]
+((S ) => (exi ([x] (Q x))))      by exi_e l1 l6 .
+%abbrev
+LICS_Exam_Question_1_1_a : {R : prop}{S : prop}{T : prop}
+    proof ( (((S ) => (R )) /\ (~(T ) => ~(R ))) , |- ((S ) => (T )) ) =
+[R][S][T]
+(((S ) => (R )) /\ (~(T ) => ~(R )))      premise; [l1]
+
+(
+  (S )      assumption; [l2]
+
+  (
+    ~(T )      assumption; [l3]
+
+    (
+      ~(T )      assumption; [l4]
+      (~(T ) => ~(R ))      by con_e2 l1 ; [l5]
+      ~(R )      by imp_e l5 l4 ; [l6]
+
+      (
+        ~(R )      assumption; [l7]
+        ((S ) => (R ))      by con_e1 l1 ; [l8]
+        (R )      by imp_e l8 l2 ; [l9]
+        bot      by neg_e l9 l7 
+      );[l10]
+      ~~(R )      by neg_i l10 ; [l11]
+      bot      by neg_e l6 l11 
+    );[l12]
+    ~~(T )      by neg_i l12 ; [l13]
+    bot      by neg_e l3 l13 
+  );[l14]
+  (T )      by pbc l14 
+);[l15]
+((S ) => (T ))      by imp_i l15 .
+%abbrev
+test_of_getAssumptions_and_pickFreeAssumptionName : {R : prop}{S : prop}{T : prop}
+    proof ( ~~~(T ) , ~(R ) , (~((S ) => (R )) => (T )) , |- ~(S ) ) =
+[R][S][T]
+~~~(T )      premise; [l1]
+~(R )      premise; [l2]
+(~((S ) => (R )) => (T ))      premise; [l3]
+
+(
+  (S )      assumption; [l4]
+
+  (
+    ~((S ) => (R ))      assumption; [l5]
+
+    (
+      ~((S ) => (R ))      assumption; [l6]
+      (T )      by imp_e l3 l6 ; [l7]
+
+      (
+        ~~(T )      assumption; [l8]
+        bot      by neg_e l8 l1 
+      );[l9]
+      ~(T )      by pbc l9 ; [l10]
+      bot      by neg_e l7 l10 
+    );[l11]
+    ~~((S ) => (R ))      by neg_i l11 ; [l12]
+    bot      by neg_e l5 l12 
+  );[l13]
+  ((S ) => (R ))      by pbc l13 ; [l14]
+  (R )      by imp_e l14 l4 ; [l15]
+  bot      by neg_e l15 l2 
+);[l16]
+~(S )      by neg_i l16 .
