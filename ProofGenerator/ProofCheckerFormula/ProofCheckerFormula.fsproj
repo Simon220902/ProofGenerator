@@ -13,7 +13,12 @@
     <Compile Include="BoxProofSyntax.fs" />
     <Compile Include="CNF.fs" />
     <Compile Include="FormulaGenerator.fs" />
+    <Compile Include="TruthTable.fs" />
     <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ConsoleTables" Version="2.6.2" />
   </ItemGroup>
 
 </Project>

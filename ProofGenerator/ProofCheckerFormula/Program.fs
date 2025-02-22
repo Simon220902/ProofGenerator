@@ -5,7 +5,9 @@ open ProofChecker
 open BoxProofSyntax
 open CNF
 open FormulaGenerator
+open TruthTable
 
+open ConsoleTables
 let checkProof_helper print_on_success proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
     let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
     let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
@@ -196,11 +198,13 @@ let printCNFProofs () =
         testCNF formula false "CNF2"
     ()
 
-printCNFProofs ()
-printProofsAndCheck ()
+let printTruthTables () =
+    List.init 100 (fun _ -> generatorMediumFormula())
+    |> List.iter (fun f -> 
+        let truth_table = getTruthTable f
+        if validTruthTable truth_table then
+            ppTruthTable truth_table |> printfn "%s")
 
-printfn "%s" (ppFormula (generatorMediumFormula ()))
-
-printfn "%s" (ppFormula (generatorMediumFormula ()))
-
-printfn "%s" (ppFormula (generatorMediumFormula ()))
+// printCNFProofs ()
+// printProofsAndCheck ()
+printTruthTables()

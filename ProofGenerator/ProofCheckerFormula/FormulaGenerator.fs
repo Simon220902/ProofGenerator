@@ -14,16 +14,16 @@ let generateRandomFormula (rng : Random) terms preds var_names max_depth classic
     let pick lst = pickRandomFromList lst rng
     let rec gen max_depth =
         if max_depth < 1 then
-            let con_id = rng.Next(1, 4)
+            let con_id = if classic then rng.Next(0, 70) else rng.Next(0, 50)
             match con_id with
-            | 1 -> Top 
-            | 2 -> Bot
-            | 3 -> pick preds
+            | _ when con_id < 10 -> Top 
+            | _ when con_id < 20  -> Bot
+            | _ when con_id < 50 -> pick preds
             | _ -> Eq  (pick terms, pick terms)
         else 
-            let max_depth1' = rng.Next(1, max_depth) - 1
-            let max_depth2' = rng.Next(1, max_depth) - 1
-            let con_id = if classic then rng.Next(1, 6) else rng.Next(1, 4)
+            let max_depth1' = rng.Next(1, max_depth+1) - 1
+            let max_depth2' = rng.Next(1, max_depth+1) - 1
+            let con_id = if classic then rng.Next(1, 7) else rng.Next(1, 5)
             match con_id with
             | 1 -> Neg (gen max_depth1')
             | 2 -> Con (gen max_depth1', gen max_depth2')
