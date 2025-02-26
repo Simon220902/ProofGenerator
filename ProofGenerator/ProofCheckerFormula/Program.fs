@@ -404,25 +404,25 @@ let printNormalizedCNFProof () =
         testCNFNormalize formula true "CNF1"
     ()
 
-let printFocusedDerivationsproof () =
-    let proof1 =
-        let omega = [Con (Pred ("P", []), Pred ("Q", []))]
-        let succedent = Con (Pred ("Q", []), Pred ("P", []))
-        let proof_opt = iterativeDeepening 100 (([], omega), (Active, succedent))
-        match proof_opt with
-        | Some p ->
-            printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
-        | None -> printfn "Got None ... :("
-    let proof2 =
-        // ~(phi \/ psi) , |- (~ phi) /\ (~ psi)
-        let omega = [Imp (Dis (Pred ("P", []), Pred ("Q", [])), Bot)]
-        let succedent = Con (Imp (Pred ("P", []), Bot), Imp (Pred ("Q", []), Bot))
-        let proof_opt = iterativeDeepening 2000 (([], omega), (Active, succedent))
-        match proof_opt with
-        | Some p ->
-            printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
-        | None -> printfn "Got None ... :("
-    ()
+// let printFocusedDerivationsproof () =
+//     let proof1 =
+//         let omega = [Con (Pred ("P", []), Pred ("Q", []))]
+//         let succedent = Con (Pred ("Q", []), Pred ("P", []))
+//         let proof_opt = iterativeDeepening 100 (([], omega), (Active, succedent))
+//         match proof_opt with
+//         | Some p ->
+//             printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
+//         | None -> printfn "Got None ... :("
+//     let proof2 =
+//         // ~(phi \/ psi) , |- (~ phi) /\ (~ psi)
+//         let omega = [Imp (Dis (Pred ("P", []), Pred ("Q", [])), Bot)]
+//         let succedent = Con (Imp (Pred ("P", []), Bot), Imp (Pred ("Q", []), Bot))
+//         let proof_opt = iterativeDeepening 2000 (([], omega), (Active, succedent))
+//         match proof_opt with
+//         | Some p ->
+//             printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
+//         | None -> printfn "Got None ... :("
+//     ()
 
 let printGeneratedProofsAndCheck () = 
     let max_depth = 200
