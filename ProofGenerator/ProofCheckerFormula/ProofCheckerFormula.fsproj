@@ -17,6 +17,7 @@
     <Compile Include="ProofNormalization.fs" />
     <!-- <Compile Include="InversionFocusedDerivations.fs" />-->
     <Compile Include="FocusedDerivations.fs" />
+    <Compile Include="LatexGenerator.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

@@ -11,7 +11,6 @@ open FocusedDerivations
 
 open System.IO
 
-open ConsoleTables
 let checkProof_helper print_on_success proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
     let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
     let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
@@ -209,18 +208,6 @@ let printTruthTables () =
         if validTruthTable truth_table then
             ppTruthTable truth_table |> printfn "%s")
 
-// printCNFProofs ()
-// printProofsAndCheck ()
-// printTruthTables()
-// printCNFProofs ()
-// printProofsAndCheck ()
-
-// printfn "%s" (ppFormula (generatorMediumFormula ()))
-
-// printfn "%s" (ppFormula (generatorMediumFormula ()))
-
-// printfn "%s" (ppFormula (generatorMediumFormula ()))
-
 let printBoxProverProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
@@ -394,9 +381,6 @@ let printBoxProverProof () =
         File.AppendAllText(filePath, (ppBoxProver "test_of_getAssumptions_and_pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof)))
     ()
 
-
-// printBoxProverProof ()
-
 let printNormalizedCNFProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
@@ -420,30 +404,25 @@ let printNormalizedCNFProof () =
         testCNFNormalize formula true "CNF1"
     ()
 
-// printNormalizedCNFProof ()
-
-// let printFocusedDerivationsproof () =
-//     let proof1 =
-//         let omega = [Con (Pred ("P", []), Pred ("Q", []))]
-//         let succedent = Con (Pred ("Q", []), Pred ("P", []))
-//         let proof_opt = iterativeDeepening 100 (([], omega), (Active, succedent))
-//         match proof_opt with
-//         | Some p ->
-//             printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
-//         | None -> printfn "Got None ... :("
-//     let proof2 =
-//         // ~(phi \/ psi) , |- (~ phi) /\ (~ psi)
-//         let omega = [Imp (Dis (Pred ("P", []), Pred ("Q", [])), Bot)]
-//         let succedent = Con (Imp (Pred ("P", []), Bot), Imp (Pred ("Q", []), Bot))
-//         let proof_opt = iterativeDeepening 2000 (([], omega), (Active, succedent))
-//         match proof_opt with
-//         | Some p ->
-//             printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
-//         | None -> printfn "Got None ... :("
-//     ()
-// printFocusedDerivationsproof ()
-
-// iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula)
+let printFocusedDerivationsproof () =
+    let proof1 =
+        let omega = [Con (Pred ("P", []), Pred ("Q", []))]
+        let succedent = Con (Pred ("Q", []), Pred ("P", []))
+        let proof_opt = iterativeDeepening 100 (([], omega), (Active, succedent))
+        match proof_opt with
+        | Some p ->
+            printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
+        | None -> printfn "Got None ... :("
+    let proof2 =
+        // ~(phi \/ psi) , |- (~ phi) /\ (~ psi)
+        let omega = [Imp (Dis (Pred ("P", []), Pred ("Q", [])), Bot)]
+        let succedent = Con (Imp (Pred ("P", []), Bot), Imp (Pred ("Q", []), Bot))
+        let proof_opt = iterativeDeepening 2000 (([], omega), (Active, succedent))
+        match proof_opt with
+        | Some p ->
+            printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
+        | None -> printfn "Got None ... :("
+    ()
 
 let printGeneratedProofsAndCheck () = 
     let max_depth = 200
@@ -625,25 +604,10 @@ let printGeneratedProofsAndCheck () =
     //     checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
     ()
 
-// printGeneratedProofsAndCheck ()
-
-let writeNormalizedCNFBoxProof () =
-    let P = Pred ("P", [])
-    let Q = Pred ("Q", [])
-    let filePath = "cnf_proofs.elf"
-    File.WriteAllText(filePath, "")
-    let testCNFNormalize formula print_on_success test_name = 
-        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
-        let (pred_fun_arities1, antecedents1, succedent1, proof1) = proofschema1
-        let normalized_proof1 = normalizeProof proof1
-        let (pred_fun_arities2, antecedents2, succedent2, proof2) = proofschema2
-        let normalized_proof2 = normalizeProof proof2
-        File.AppendAllText(filePath, (ppBoxProver (test_name+"_forward") (pred_fun_arities1, antecedents1, succedent1, normalized_proof1)))
-        File.AppendAllText(filePath, (ppBoxProver (test_name+"_backward") (pred_fun_arities2, antecedents2, succedent2, normalized_proof2)))
-    
-    let cnf1 =
-        //~(P => (~(Q /\ (~P => Q))))
-        let formula = Neg (Imp (P, Neg (Con (Q, Imp (Neg P, Q)))))
-        testCNFNormalize formula true "CNF1"
-    ()
-writeNormalizedCNFBoxProof ()
+// printProofsAndCheck ()
+// printCNFProofs ()
+// printTruthTables()
+// printBoxProverProof ()
+// printNormalizedCNFProof ()
+// printFocusedDerivationsproof ()
+printGeneratedProofsAndCheck ()
