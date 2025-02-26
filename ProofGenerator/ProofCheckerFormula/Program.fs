@@ -638,8 +638,8 @@ let writeNormalizedCNFBoxProof () =
         let normalized_proof1 = normalizeProof proof1
         let (pred_fun_arities2, antecedents2, succedent2, proof2) = proofschema2
         let normalized_proof2 = normalizeProof proof2
-        File.AppendAllText(filePath, (ppBoxProver (test_name+"1") (pred_fun_arities1, antecedents1, succedent1, normalized_proof1)))
-        File.AppendAllText(filePath, (ppBoxProver (test_name+"2") (pred_fun_arities2, antecedents2, succedent2, normalized_proof2)))
+        File.AppendAllText(filePath, (ppBoxProver (test_name+"_forward") (pred_fun_arities1, antecedents1, succedent1, normalized_proof1)))
+        File.AppendAllText(filePath, (ppBoxProver (test_name+"_backward") (pred_fun_arities2, antecedents2, succedent2, normalized_proof2)))
     
     let cnf1 =
         //~(P => (~(Q /\ (~P => Q))))
