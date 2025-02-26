@@ -79,22 +79,23 @@ proof_Exercise_1_2_3_q : {P : prop}{Q : prop}{R : prop}
 (
   (Q )      assumption; [l12]
   (
-    (P )      assumption
-  );[l13]
-  ((P ) => (Q ))      by imp_i l12 ; [l14]
-  (((P ) => (Q )) \/ ((Q ) => (R )))      by dis_i1 l14 
-);[l15]
+    (P )      assumption; [l13]
+    (Q )      by copy l12 
+  );[l14]
+  ((P ) => (Q ))      by imp_i l14 ; [l15]
+  (((P ) => (Q )) \/ ((Q ) => (R )))      by dis_i1 l15 
+);[l16]
 (
-  ~ (Q )      assumption; [l16]
+  ~ (Q )      assumption; [l17]
   (
-    (Q )      assumption; [l17]
-    bot      by neg_e l17 l16 ; [l18]
-    (R )      by bot_e l18 
-  );[l19]
-  ((Q ) => (R ))      by imp_i l19 ; [l20]
-  (((P ) => (Q )) \/ ((Q ) => (R )))      by dis_i2 l20 
-);[l21]
-(((P ) => (Q )) \/ ((Q ) => (R )))      by dis_e l11 l15 l21 .
+    (Q )      assumption; [l18]
+    bot      by neg_e l18 l17 ; [l19]
+    (R )      by bot_e l19 
+  );[l20]
+  ((Q ) => (R ))      by imp_i l20 ; [l21]
+  (((P ) => (Q )) \/ ((Q ) => (R )))      by dis_i2 l21 
+);[l22]
+(((P ) => (Q )) \/ ((Q ) => (R )))      by dis_e l11 l16 l22 .
 %abbrev
 proof_Exercise_2_3_1_a : {x}{y}{0 : term}
     proof ( (y == 0 /\ y == x) , |- 0 == x ) =
@@ -110,11 +111,13 @@ proof_Exercise_2_3_7_c : {P : term -> term -> prop}
 (exi ([x] (all ([y] (P x y)))))      premise; [l1]
 (
   var[x']  (all ([y] (P x' y)))      assumption; [l3]
-  (P x' y')      by all_e l2 ; [l4]
-  (exi ([x] (P x y')))      by exi_i l3 ; [l5]
-  (all ([y] (exi ([x] (P x y)))))      by all_i l4 
-);[l6]
-(all ([y] (exi ([x] (P x y)))))      by exi_e l1 l5 .
+  (
+    var[y']    (P x' y')      by all_e y' l3 ; [l5]
+    (exi ([x] (P x y')))      by exi_i x' l5 
+  );[l6]
+  (all ([y] (exi ([x] (P x y)))))      by all_i l6 
+);[l7]
+(all ([y] (exi ([x] (P x y)))))      by exi_e l1 l7 .
 %abbrev
 proof_Exercise_2_3_9_a : {Q : term -> prop}{S : prop}
     proof ( (exi ([x] ((S ) => (Q x)))) , |- ((S ) => (exi ([x] (Q x)))) ) =
@@ -124,12 +127,12 @@ proof_Exercise_2_3_9_a : {Q : term -> prop}{S : prop}
   var[x']  ((S ) => (Q x'))      assumption; [l3]
   (
     (S )      assumption; [l4]
-    (Q x')      by imp_e l3 l2 ; [l5]
-    (exi ([x] (Q x)))      by exi_i l4 
+    (Q x')      by imp_e l4 l3 ; [l5]
+    (exi ([x] (Q x)))      by exi_i x' l5 
   );[l6]
-  ((S ) => (exi ([x] (Q x))))      by imp_i l5 
+  ((S ) => (exi ([x] (Q x))))      by imp_i l6 
 );[l7]
-((S ) => (exi ([x] (Q x))))      by exi_e l1 l6 .
+((S ) => (exi ([x] (Q x))))      by exi_e l1 l7 .
 %abbrev
 LICS_Exam_Question_1_1_a : {R : prop}{S : prop}{T : prop}
     proof ( (((S ) => (R )) /\ (~ (T ) => ~ (R ))) , |- ((S ) => (T )) ) =

@@ -400,7 +400,7 @@ let makeBoxProof ((_, antecedents, succedent, proof) : ProofSchema) : BoxProof =
       let line_nr2 = current_proof_len + 1
       let line_nr3 = line_nr2 + 1
       let variable_box = [indent + 1, Variable_b x', Variable_intro]
-      let assumption_map' = Map.add assump_name (line_nr2, assump_f) assumption_map
+      let assumption_map' = Map.add assump_name (line_nr3, assump_f) assumption_map
       let assumption_box = [indent + 1, assump_f, Assumption_b]
       let (added_proof, ret_formula, line_nr4) = openBox (indent + 1) line_nr3 assumption_map' proof2
         // ProofToBoxProof (indent + 1) line_nr3 assumption_map' proof2
@@ -546,24 +546,43 @@ proof_Exercise_2_3_7_c : {P : term -> term -> prop}
 Also use of the already "used" assumptions needs to be through copies of lines where they are introduced
 
 *)
-// let findTermOfVarSubstitution var var_formula term_formula : Term =
-//   match (var_formula, term_formula) with
-//     let rec ppTerms = function
-//     | Var vn -> vn
-//     | Fun (fn, terms) -> sprintf "(%s %s)" fn (String.concat " " (List.map ppTerms terms))
-//   match formula with
-//   | Top_b -> "top"
-//   | Bot_b -> "bot"
-//   | Neg_b f -> sprintf "~ %s" (pp f)
-//   | Con_b (f1, f2) -> sprintf "(%s /\\ %s)" (pp f1) (pp f2)
-//   | Dis_b (f1, f2) -> sprintf "(%s \\/ %s)" (pp f1) (pp f2)
-//   | Imp_b (f1, f2) -> sprintf "(%s => %s)" (pp f1) (pp f2)
-//   | Pred_b (pn, terms) -> sprintf "(%s %s)" pn (String.concat " " (List.map ppTerms terms))
-//   | All_b (v, f) -> sprintf "(all ([%s] %s))" v (pp f)
-//   | Exi_b (v, f) -> sprintf "(exi ([%s] %s))" v (pp f)
-//   | Eq_b  (t1, t2) -> sprintf "%s == %s" (ppTerm t1) (ppTerm t2)
-//   | Variable_b v -> sprintf "var[%s]" v
-//   | Unknown -> "_"
+// First item where it is substituted will be returned!
+let rec findTermOfVarSubstitution var var_formula term_formula : Term option  =
+  let rec findTermOfVarSubstitutionTerm var_term term_term =
+    match var_term with
+    | Var vn when vn = var -> Some term_term
+    | Var _ -> None
+    | Fun (fn, terms) ->
+      match term_term with
+      | Fun (_, term_terms) ->
+        List.fold2 (fun opt var_t term_t ->
+                    match opt with
+                    | Some _ -> opt
+                    | None -> findTermOfVarSubstitutionTerm var_t term_t) None terms term_terms
+      | _ -> failwithf "Terms did not match in findTermOfVarSubstitution"
+  match (var_formula, term_formula) with
+  | (Top_b, Top_b) | (Bot_b, Bot_b) -> None
+  | (Con_b (var_f1, var_f2), Con_b (term_f1, term_f2))
+  | (Dis_b (var_f1, var_f2), Dis_b (term_f1, term_f2))
+  | (Imp_b (var_f1, var_f2), Imp_b (term_f1, term_f2)) ->
+    match findTermOfVarSubstitution var var_f1 term_f1 with
+    | Some t -> Some t
+    | None -> findTermOfVarSubstitution var var_f1 term_f1
+  | (All_b (var_v, _), All_b (term_v, _)) 
+  | (Exi_b (var_v, _), Exi_b (term_v, _))  when var_v = var -> None
+  | (All_b (_, var_f), All_b (_, term_f)) 
+  | (Exi_b (_, var_f), Exi_b (_, term_f))
+  | (Neg_b var_f, Neg_b term_f) -> findTermOfVarSubstitution var var_f term_f
+  | (Pred_b (_, var_terms), Pred_b (_, term_terms)) ->
+    List.fold2 (fun opt var_t term_t ->
+            match opt with
+            | Some _ -> opt
+            | None -> findTermOfVarSubstitutionTerm var_t term_t) None var_terms term_terms
+  | (Eq_b (var_t1, var_t2), Eq_b (term_t1, term_t2)) ->
+    match findTermOfVarSubstitutionTerm var_t1 term_t1 with
+    | None -> findTermOfVarSubstitutionTerm var_t2 term_t2
+    | Some t -> Some t
+  | _ -> failwith "Formulas did not match in findTermOfVarSubstitution"
 
 
 
@@ -597,8 +616,27 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
     | PBC_b box -> sprintf "%s%s%sby pbc %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     // // Intuitionistic First-Order Rules
     | ExiE_b (lnr, box) -> sprintf "%s%s%sby exi_e l%i %s %s" lindent (ppF f) rindent lnr (ppInterval box) line_ending
-    | ExiI_b lnr -> sprintf "%s%s%sby exi_i l%i %s" lindent (ppF f) rindent lnr line_ending
-    | AllE_b lnr -> sprintf "%s%s%sby all_e l%i %s" lindent (ppF f) rindent lnr line_ending
+    | ExiI_b lnr ->
+      let (var, var_formula) =
+          match f with
+          | Exi_b (v, f) -> (v, f)
+          | _ -> failwith "Formula for ExiI was not existential quantifier"
+      let (_, term_formula, _) = box_proof[lnr-1]
+      let replacement_term =
+        match findTermOfVarSubstitution var var_formula term_formula with
+        | Some t -> t
+        | None -> failwithf "Could not find replacement term for l%i" lnr
+      sprintf "%s%s%sby exi_i %s l%i %s" lindent (ppF f) rindent (ppTerm replacement_term) lnr line_ending
+    | AllE_b lnr ->
+      let (var, var_formula) =
+        match box_proof[lnr-1] with
+        | (_, All_b (v, f), _) -> (v, f)
+        | (_, f, _) -> failwithf "Formula %s for AllE was not universal quantifier" (ppF f)
+      let replacement_term =
+        match findTermOfVarSubstitution var var_formula f with
+        | Some t -> t
+        | None -> failwithf "Could not find replacement term for l%i" lnr
+      sprintf "%s%s%sby all_e %s l%i %s" lindent (ppF f) rindent (ppTerm replacement_term) lnr line_ending
     | AllI_b box -> sprintf "%s%s%sby all_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     | EqI_b -> sprintf "%s%s%sby eq_i %s" lindent (ppF f) rindent line_ending
     | EqE_b (lnr1, lnr2) ->
@@ -607,7 +645,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
       let f_after = f
       let (replacement_variable, replacement_formula) = replacementFormula eq f_before f_after
       sprintf "%s%s%sby eq_e ([%s] %s) l%i l%i %s" lindent (ppF f) rindent replacement_variable (ppF replacement_formula) lnr2 lnr1 line_ending
-    | Copy _ -> failwith "COPY NOT IMPLEMENTED YET FOR BOXPROVER THINGY"
+    | Copy lnr -> sprintf "%s%s%sby copy l%i %s" lindent (ppF f) rindent lnr line_ending
 
   // %abbrev
   // fromDistr1 : {phi1}{phi2}{psi}
