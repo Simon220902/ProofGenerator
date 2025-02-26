@@ -11,7 +11,6 @@ open InversionFocusedDerivations
 
 open System.IO
 
-open ConsoleTables
 let checkProof_helper print_on_success proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
     let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
     let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
@@ -209,18 +208,6 @@ let printTruthTables () =
         if validTruthTable truth_table then
             ppTruthTable truth_table |> printfn "%s")
 
-// printCNFProofs ()
-// printProofsAndCheck ()
-// printTruthTables()
-// printCNFProofs ()
-printProofsAndCheck ()
-
-// printfn "%s" (ppFormula (generatorMediumFormula ()))
-
-// printfn "%s" (ppFormula (generatorMediumFormula ()))
-
-// printfn "%s" (ppFormula (generatorMediumFormula ()))
-
 let printBoxProverProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
@@ -394,9 +381,6 @@ let printBoxProverProof () =
         File.AppendAllText(filePath, (ppBoxProver "test_of_getAssumptions_and_pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof)))
     ()
 
-
-// printBoxProverProof ()
-
 let printNormalizedCNFProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
@@ -420,8 +404,6 @@ let printNormalizedCNFProof () =
         testCNFNormalize formula true "CNF1"
     ()
 
-// printNormalizedCNFProof ()
-
 let printFocusedDerivationsproof () =
     let proof1 =
         let omega = [Con (Pred ("P", []), Pred ("Q", []))]
@@ -441,9 +423,6 @@ let printFocusedDerivationsproof () =
             printfn "PROOF OF:  * ; %s ==> %s ; *\n%A" (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent) p
         | None -> printfn "Got None ... :("
     ()
-// printFocusedDerivationsproof ()
-
-// iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula)
 
 let printGeneratedProofsAndCheck () = 
     let max_depth = 200
@@ -625,4 +604,10 @@ let printGeneratedProofsAndCheck () =
     //     checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
     ()
 
+// printProofsAndCheck ()
+// printCNFProofs ()
+// printTruthTables()
+// printBoxProverProof ()
+// printNormalizedCNFProof ()
+// printFocusedDerivationsproof ()
 printGeneratedProofsAndCheck ()
