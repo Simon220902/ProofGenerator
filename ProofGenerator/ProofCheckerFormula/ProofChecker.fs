@@ -34,10 +34,10 @@ let rec extractVariables (formula : Formula) : Set<VarName> =
 /// Returns () if the proof is correct else raises an error.
 let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : unit =
   let initially_active_variables = Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
-  let rec consistentPredFunUse formula =
-    let consistentFunUse term =
+  let rec consistentPredFunUse active_variables formula =
+    let consistentTermUse term =
       match term with
-      | Var _ -> true
+      | Var var_name -> Set.contains var_name active_variables
       | Fun (fn, terms) ->
         match Map.tryFind fn pred_fun_arities with
         | Some (FunType, n) when n = terms.Length -> true
@@ -47,23 +47,24 @@ let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSc
 
     match formula with
     | Top | Bot -> true
-    | Neg f
-    | All (_, f)
-    | Exi (_, f) -> consistentPredFunUse f
+    | Neg f -> consistentPredFunUse active_variables f
+    | All (x, f)
+    | Exi (x, f) -> consistentPredFunUse (Set.add x active_variables) f
     | Con (f1, f2)
     | Dis (f1, f2)
-    | Imp (f1, f2) -> (consistentPredFunUse f1) && (consistentPredFunUse f2)
-    | Pred (pn, terms) ->
+    | Imp (f1, f2) -> (consistentPredFunUse active_variables f1) && (consistentPredFunUse active_variables f2)
+    | Pred (pn, terms) -> // Check terms for consistent term usage.
       match Map.tryFind pn pred_fun_arities with
-      | Some (PredType, n) when n = terms.Length -> true
+      | Some (PredType, n) when n = terms.Length ->
+        List.fold (fun b t -> b && (consistentTermUse t)) true terms
       | Some (PredType, n) -> failwithf "Predicate symbol %s has arity %i but is given %i terms: %s " pn n terms.Length (ppFormula formula)
-      | Some (FunType, _) -> failwithf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)
-      | None -> failwithf "Predicate symbol %s was not defined." pn
-    | Eq (t1, t2) -> (consistentFunUse t1) && (consistentFunUse t2)
+      | Some (FunType, _) ->  failwithf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)
+      | None ->               failwithf "Predicate symbol %s was not defined." pn
+    | Eq (t1, t2) -> (consistentTermUse t1) && (consistentTermUse t2)
   
   let rec cp_consistency active_variables active_assumptions proof = 
     let f = checkProof active_variables active_assumptions proof
-    consistentPredFunUse f |> ignore
+    consistentPredFunUse active_variables f |> ignore
     f
 
   and checkProof active_variables active_assumptions proof : Formula =

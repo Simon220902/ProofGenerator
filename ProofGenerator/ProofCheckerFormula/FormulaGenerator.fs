@@ -16,8 +16,8 @@ let generateRandomFormula (rng : Random) terms preds var_names max_depth first_o
         if max_depth < 1 then
             let con_id = if first_order then rng.Next(0, 70) else rng.Next(0, 50)
             match con_id with
-            | _ when con_id < 10 -> Top 
-            | _ when con_id < 20  -> Bot
+            | _ when con_id < 5 -> Top 
+            | _ when con_id < 10  -> Bot
             | _ when con_id < 50 -> pick preds
             | _ -> Eq  (pick terms, pick terms)
         else 

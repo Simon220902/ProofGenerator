@@ -81,39 +81,6 @@ let ppFormula f =
   
   ppFormulaHelper f true
 
-
-(*
-How would a Lemma proof rule work?
-
-  G |- A   G,A |- B
-  -----------------
-       G |- B
-
-In the proof where it is used it should simply be referenced and whatever sequent it claims should be believed? should be believed
-
-Though the lemma should also have an associated proof, which should be checked separately?
-- What format should that proof have?
-- Let's take the following example:
-                        G |- Phi -> Psi   Phi -> Psi |- ~(Phi) \/ Psi
-Lemma = imp_to_neg_dis  ------------------------------------
-                                    G |- ~(Phi) \/ Psi
-  How do we make sure that a certain lemma fits? And how should the proof be parametrized?
-  Maybe there should be a separate formula variable thingy like \phi, which could stand for any formula?
-  such that the structure could still be pattern matched?
-  I.e. so we are aple to assign a formula to A and B
-- But we also want to be able to reconstruct lemma/cut free proofs where we paste the proof of A
-  into each use of the assumption of A in the proof of B
-- Aha I think this is where the parameter and variable distinction possibly fits in?
-
-| NamedFormual of Name
-
-~(P -> Q) |- ~(~(A) \/ B)
-
-Lemma ("imp_to_neg_dis", Assumption "Premise")
-
-
-*)
-
 // Some proof tree
 type Proof =
   // Intuitionistic Propositional Rules
@@ -304,4 +271,4 @@ let DeMorgansLawNegConBackward (phi : Formula) (psi : Formula) (proof : Proof) =
   let box2 = NegE (l7, l6)
   let box3 = DisE (l1, (box1_assump, box1), (box2_assump, box2))
   NegI ((box3_assump, Con(phi, psi)), box3)
-  
+

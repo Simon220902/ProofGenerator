@@ -16,7 +16,9 @@ let rec evalFormula (pred_assign_map : Map<Formula, bool>) formula =
     let eval f = evalFormula pred_assign_map f
     match formula with
     | Pred _ -> Map.find formula pred_assign_map
-    | Con (f1, f2) | Dis (f1, f2) | Imp (f1, f2) -> eval f1 && eval f2
+    | Con (f1, f2) -> (eval f1) && (eval f2)
+    | Dis (f1, f2) -> (eval f1) || (eval f2)
+    | Imp (f1, f2) -> (not (eval f1)) || (eval f2)
     | Neg f -> not (eval f)
     | Bot -> false
     | Top -> true

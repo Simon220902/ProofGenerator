@@ -7,6 +7,7 @@ open CNF
 open ProofChecker
 open BoxProofSyntax
 open FormulaGenerator
+open TruthTable
 
 
 [<TestFixture>]
@@ -533,8 +534,9 @@ type TestCNFEquivalenceProofs () =
     let test11 = Con (Dis (P, Imp (Q, R)), Imp (Neg (Dis (S, T)), U))
     let formulas = [test0; test1; test2; test3; test4; test5; test6; test7; test8; test9; test10; test11]
 
-    [<TestCase(0)>][<TestCase(1)>][<TestCase(2)>][<TestCase(3)>][<TestCase(4)>][<TestCase(5)>]
-    [<TestCase(6)>][<TestCase(7)>][<TestCase(8)>][<TestCase(9)>][<TestCase(10)>][<TestCase(11)>]
+    static member TestCases =
+        seq { for i in 0 .. 11 -> [| box i |] }
+    [<TestCaseSource("TestCases")>]
     member this.TestCNFEquiv (i) = 
         let formula = formulas[i]
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
@@ -542,19 +544,26 @@ type TestCNFEquivalenceProofs () =
         let result_to_CNF = check true proofschema1
         let result_from_CNF = check true proofschema2
 
-        Assert.That((result_to_CNF = ()), Is.True)
-        Assert.That((result_from_CNF = ()), Is.True)
-    
-    static member TestCases =
-        seq { for i in 1 .. 1000 -> [| box i |] } // Generate 100 test cases
+        Assert.Null(result_to_CNF)
+        Assert.Null(result_from_CNF)
+        
+        let validity_from_truth_table = getTruthTable formula |> validTruthTable
+        let validity_from_cnf = validCNFFormula cnf_formula
+        Assert.AreEqual(validity_from_truth_table, validity_from_cnf)
 
-    [<TestCaseSource("TestCases")>]
+    [<TestCase(1000)>]
     member this.RandomFormula (n: int) =
-        let formula = generatorMediumFormula ()
-        let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
+        for i = 0 to n do
+            let formula = generatorMediumFormula ()
+            
+            let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
 
-        let result_to_CNF = check true proofschema1
-        let result_from_CNF = check true proofschema2
+            let result_to_CNF = check true proofschema1
+            let result_from_CNF = check true proofschema2
 
-        Assert.That((result_to_CNF = ()), Is.True)
-        Assert.That((result_from_CNF = ()), Is.True)
+            Assert.Null(result_to_CNF)
+            Assert.Null(result_from_CNF)
+            
+            let validity_from_truth_table = getTruthTable formula |> validTruthTable
+            let validity_from_cnf = validCNFFormula cnf_formula
+            Assert.AreEqual(validity_from_truth_table, validity_from_cnf)

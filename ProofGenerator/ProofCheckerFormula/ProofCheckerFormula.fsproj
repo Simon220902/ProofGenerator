@@ -14,6 +14,8 @@
     <Compile Include="CNF.fs" />
     <Compile Include="FormulaGenerator.fs" />
     <Compile Include="TruthTable.fs" />
+    <Compile Include="ProofNormalization.fs" />
+    <Compile Include="InversionFocusedDerivations.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

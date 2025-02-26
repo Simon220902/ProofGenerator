@@ -481,13 +481,57 @@ let CNFFormulaEquivalence formula : Formula * (ProofSchema* ProofSchema) =
 
     (cnf_formula, (toCNFProofSchema, fromCNFProofSchema))
 
-// let FormulaToCNFProof formula proof : Proof =
 
+// type ContinueOrValid<'a> = Continue of 'a | Valid
 
-  
-//     let toCNFProof =
-//         let toImplFreeProof = implToImplFree formula impl_free_formula proof_of_formula
-//         let toNNFProof = toNNF impl_free_formula nnf_formula toImplFreeProof
-//         toCNF nnf_formula cnf_formula toNNFProof
-// let CNFValid : Proof =
+// let validCNFFormula cnf_formula : bool =
+//     let rec accumulateDisjunctions cnf_formula disjunctions : Formula list =
+//         match cnf_formula with
+//         | Con (f1, f2) ->
+//             accumulateDisjunctions f1 disjunctions
+//             |> accumulateDisjunctions f2
+//         | Dis _ | Top | Bot | Neg (Pred _)| Pred _ -> cnf_formula
+//         | _ -> failwith "SubFormula not a conjunction, disjunction or literal"
+    
+//     // the bool in the set indicates whether we have seen that pred name in negated form or non-negated form.
+//     // I.e. ~P would be (false, "P") and P would be (true, "P")
+//     let rec validDisjunction already_seen_literals formula : ContinueOrValid<Set<bool*PredName>> =
+//         match formula with
+//         | Dis (f1, f2) ->
+//             match validDisjunction already_seen_literals f1 with
+//             | Continue already_seen_literals' ->
+//                 validDisjunction already_seen_literals' f2
+//             | Valid -> Valid
+//         | Top -> Valid
+//         | Bot -> Continue already_seen_literals
+//         | Neg (Pred (pn, _)) ->
+//             if Set.contains (true, pn) already_seen_literals
+//             then Valid
+//             else Continue (Set.add (false, pn) already_seen_literals)
+//         | Pred (pn, _) -> cnf_formula
+//             if Set.contains (false, pn) already_seen_literals
+//             then Valid
+//             else Continue (Set.add (true, pn) already_seen_literals)
+//         | _ -> failwith "Should be either conjunction, literal or top/bot"
+//     accumulateDisjunctions cnf_formula []
+//     |> List.map (validDisjunction Set.empty)
+//     |> List.fold (fun b cont_or_valid -> b && (match cont_or_valid with Valid -> true | _ -> False)) true
 
+let validCNFFormula cnf_formula : bool =
+    let rec disHelper pred_set cnf_formula =
+        match cnf_formula with
+        | Dis (f1, f2) -> 
+            let (b, pred_set') = disHelper pred_set f1
+            let (b', pred_set'') = disHelper pred_set' f2
+            (b || b', pred_set'')
+        | Neg (Pred (pred_name, terms)) -> (Set.contains (Pred (pred_name, terms)) pred_set, Set.add cnf_formula pred_set)
+        | Pred _ -> (Set.contains (Neg cnf_formula) pred_set, Set.add cnf_formula pred_set)
+        | Neg Bot | Top -> (true, pred_set)
+        | Neg Top | Bot -> (false, pred_set)
+        | _ -> failwithf "validCNFFormula only expects cnf formula"
+
+    let rec conHelper cnf_formula = 
+        match cnf_formula with
+        | Con(f1, f2) -> conHelper f1 && conHelper f2
+        | _ ->  fst (disHelper (Set.empty) cnf_formula)
+    conHelper cnf_formula

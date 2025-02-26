@@ -6,7 +6,7 @@ open Substitute
 open ProofChecker
 
 let formula_rule_space = 3
-let line_number_space = 3
+let line_number_space = 1
 
 type Formula_b =
   | Top_b | Bot_b
@@ -165,31 +165,31 @@ let findBoxLines box_proof =
   let bottomlines = findBottomLines indexed [] |> List.rev
   (toplines, bottomlines)
 
-let makeTopLine longest_formula longest_rule indent connect =
+let makeTopLine longest_line_nr longest_formula longest_rule indent connect =
   let verticle_lines = String.replicate (indent - 1) "│"
   let horizontal_lines = String.replicate (longest_rule+longest_formula+formula_rule_space-2*indent) "─"
-  sprintf "│%-*s%s┌%s┐%s│\n" line_number_space "┆" verticle_lines horizontal_lines verticle_lines
+  sprintf "│%-*s%s┌%s┐%s│\n" (longest_line_nr + line_number_space) "┆" verticle_lines horizontal_lines verticle_lines
 
-let makeBottomLine longest_formula longest_rule indent connect =
+let makeBottomLine longest_line_nr longest_formula longest_rule indent connect =
   let verticle_lines = String.replicate (indent - 1) "│"
   let horizontal_lines = String.replicate (longest_rule+longest_formula+formula_rule_space-2*indent) "─"
-  sprintf "\n│%-*s%s└%s┘%s│" line_number_space "┆" verticle_lines horizontal_lines verticle_lines
+  sprintf "\n│%-*s%s└%s┘%s│" (longest_line_nr + line_number_space) "┆" verticle_lines horizontal_lines verticle_lines
 
-let ppBoxProofLine longest_formula longest_rule (toplines, bottomlines) line_nr (indent, f, rule) =
+let ppBoxProofLine longest_line_nr longest_formula longest_rule (toplines, bottomlines) line_nr (indent, f, rule) =
   let bottomline_above = List.exists (fun e -> e = line_nr - 1) bottomlines
   let topline_below    = List.exists (fun e -> e = line_nr + 1) toplines
   let topline    = 
     if List.exists (fun e -> e = line_nr) toplines 
-    then makeTopLine longest_formula longest_rule indent bottomline_above 
+    then makeTopLine longest_line_nr longest_formula longest_rule indent bottomline_above 
     else ""
   let bottomline = 
     if List.exists (fun e -> e = line_nr) bottomlines 
-    then makeBottomLine longest_formula longest_rule indent topline_below
+    then makeBottomLine longest_line_nr longest_formula longest_rule indent topline_below
     else ""
   let verticle_lines = String.replicate indent "│"
   let boxed_formula = verticle_lines + " " + ppFormula_b f
   let rule = ppRule rule
-  sprintf "%s│%-*d%-*s%-*s%s│%s" topline line_number_space (line_nr + 1) (longest_formula+formula_rule_space) boxed_formula (longest_rule - indent) rule verticle_lines bottomline
+  sprintf "%s│%-*d%-*s%-*s%s│%s" topline (longest_line_nr + line_number_space) (line_nr + 1) (longest_formula+formula_rule_space) boxed_formula (longest_rule - indent) rule verticle_lines bottomline
 
 let ppBoxProof (box_proof : BoxProof) =
   let longest_formula = 
@@ -198,8 +198,9 @@ let ppBoxProof (box_proof : BoxProof) =
   let longest_rule = 
     List.map (fun (indent, _, r) -> (ppRule r |> String.length) + indent) box_proof
     |> List.max
-  let box_proof_strings = List.mapi (ppBoxProofLine longest_formula longest_rule (findBoxLines box_proof)) box_proof
-  let box_width = line_number_space + longest_formula + formula_rule_space + longest_rule
+  let longest_line_nr = (sprintf "%d" (box_proof.Length)).Length
+  let box_proof_strings = List.mapi (ppBoxProofLine longest_line_nr longest_formula longest_rule (findBoxLines box_proof)) box_proof
+  let box_width = longest_line_nr + line_number_space + longest_formula + formula_rule_space + longest_rule
   let horizontal_lines = (String.replicate box_width "─")
   let topline = sprintf "┌%s┐\n" horizontal_lines
   let prooflines = String.concat "\n" box_proof_strings
@@ -511,7 +512,7 @@ let rec ppBoxProverFormula  (formula : Formula_b) : string =
   match formula with
   | Top_b -> "top"
   | Bot_b -> "bot"
-  | Neg_b f -> sprintf "~%s" (pp f)
+  | Neg_b f -> sprintf "~ %s" (pp f)
   | Con_b (f1, f2) -> sprintf "(%s /\\ %s)" (pp f1) (pp f2)
   | Dis_b (f1, f2) -> sprintf "(%s \\/ %s)" (pp f1) (pp f2)
   | Imp_b (f1, f2) -> sprintf "(%s => %s)" (pp f1) (pp f2)
@@ -521,6 +522,50 @@ let rec ppBoxProverFormula  (formula : Formula_b) : string =
   | Eq_b  (t1, t2) -> sprintf "%s == %s" (ppTerm t1) (ppTerm t2)
   | Variable_b v -> sprintf "var[%s]" v
   | Unknown -> "_"
+
+(*
+
+For the rules exi_i and all_e we need to extract the term that has been substituted in instead.
+
+%abbrev
+proof_Exercise_2_3_7_c : {P : term -> term -> prop}
+    proof ( (exi ([x] (all ([y] (P x y))))) , |- (all ([y] (exi ([x] (P x y))))) ) =
+[P]
+(exi ([x] (all ([y] (P x y)))))      premise; [l1]
+(
+  var[x'] (all ([y] (P x' y)))      assumption; [l3]
+  
+  (P x' y')      by all_e l2 ; [l4] // Like here
+
+
+  (exi ([x] (P x y')))      by exi_i l3 ; [l5] // And here
+  (all ([y] (exi ([x] (P x y)))))      by all_i l4 
+);[l6]
+(all ([y] (exi ([x] (P x y)))))      by exi_e l1 l5 .
+
+Also use of the already "used" assumptions needs to be through copies of lines where they are introduced
+
+*)
+// let findTermOfVarSubstitution var var_formula term_formula : Term =
+//   match (var_formula, term_formula) with
+//     let rec ppTerms = function
+//     | Var vn -> vn
+//     | Fun (fn, terms) -> sprintf "(%s %s)" fn (String.concat " " (List.map ppTerms terms))
+//   match formula with
+//   | Top_b -> "top"
+//   | Bot_b -> "bot"
+//   | Neg_b f -> sprintf "~ %s" (pp f)
+//   | Con_b (f1, f2) -> sprintf "(%s /\\ %s)" (pp f1) (pp f2)
+//   | Dis_b (f1, f2) -> sprintf "(%s \\/ %s)" (pp f1) (pp f2)
+//   | Imp_b (f1, f2) -> sprintf "(%s => %s)" (pp f1) (pp f2)
+//   | Pred_b (pn, terms) -> sprintf "(%s %s)" pn (String.concat " " (List.map ppTerms terms))
+//   | All_b (v, f) -> sprintf "(all ([%s] %s))" v (pp f)
+//   | Exi_b (v, f) -> sprintf "(exi ([%s] %s))" v (pp f)
+//   | Eq_b  (t1, t2) -> sprintf "%s == %s" (ppTerm t1) (ppTerm t2)
+//   | Variable_b v -> sprintf "var[%s]" v
+//   | Unknown -> "_"
+
+
 
 let ppBoxProver proof_name (proof_schema : ProofSchema) =
   let (pred_fun_arities, antecedents, succedent, proof) = proof_schema
@@ -543,7 +588,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
     | DisE_b  (lnr, box1, box2) -> sprintf "%s%s%sby dis_e l%i %s %s %s" lindent (ppF f) rindent lnr (ppInterval box1) (ppInterval box2) line_ending
     | DisI1_b lnr -> sprintf "%s%s%sby dis_i1 l%i %s" lindent (ppF f) rindent lnr line_ending
     | DisI2_b lnr -> sprintf "%s%s%sby dis_i2 l%i %s" lindent (ppF f) rindent lnr line_ending
-    | ImpE_b  (lnr1, lnr2) -> sprintf "%s%s%sby imp_e l%i l%i %s" lindent (ppF f) rindent lnr1 lnr2 line_ending
+    | ImpE_b  (lnr1, lnr2) -> sprintf "%s%s%sby imp_e l%i l%i %s" lindent (ppF f) rindent lnr2 lnr1 line_ending
     | ImpI_b  box -> sprintf "%s%s%sby imp_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     | NegE_b  (lnr1, lnr2) -> sprintf "%s%s%sby neg_e l%i l%i %s" lindent (ppF f) rindent lnr1 lnr2 line_ending
     | NegI_b  box -> sprintf "%s%s%sby neg_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
@@ -561,7 +606,8 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
       let (_, f_before, _) = box_proof[lnr2-1]
       let f_after = f
       let (replacement_variable, replacement_formula) = replacementFormula eq f_before f_after
-      sprintf "%s%s%sby eq_e ([%s] %s) l%i l%i %s" lindent (ppF f) rindent replacement_variable (ppF replacement_formula) lnr1 lnr2 line_ending
+      sprintf "%s%s%sby eq_e ([%s] %s) l%i l%i %s" lindent (ppF f) rindent replacement_variable (ppF replacement_formula) lnr2 lnr1 line_ending
+    | Copy _ -> failwith "COPY NOT IMPLEMENTED YET FOR BOXPROVER THINGY"
 
   // %abbrev
   // fromDistr1 : {phi1}{phi2}{psi}
@@ -605,7 +651,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
   let folder (s : string) ((index, (indent, formula, rule)) : (int * (int * Formula_b * Rule))) : string =
     let s : string =
       if List.contains index top_lines
-      then sprintf "%s\n%s(\n" s (ppIndent (indent-1))
+      then sprintf "%s%s(\n" s (ppIndent (indent-1))
       else s
     let line_ending : string =
       if index = box_proof.Length-1 then ".\n"
