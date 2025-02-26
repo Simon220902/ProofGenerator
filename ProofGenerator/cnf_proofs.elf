@@ -1,5 +1,5 @@
 %abbrev
-CNF1_forward : {P : prop}{Q : prop}
+CNF11 : {P : prop}{Q : prop}
     proof ( ~ ((P ) => ~ ((Q ) /\ (~ (P ) => (Q )))) , |- ((P ) /\ ((Q ) /\ ((P ) \/ (Q )))) ) =
 [P][Q]
 ~ ((P ) => ~ ((Q ) /\ (~ (P ) => (Q ))))      premise; [l1]
@@ -271,7 +271,7 @@ CNF1_forward : {P : prop}{Q : prop}
 ((Q ) /\ ((P ) \/ (Q )))      by con_i l104 l164 ; [l165]
 ((P ) /\ ((Q ) /\ ((P ) \/ (Q ))))      by con_i l52 l165 .
 %abbrev
-CNF1_backward : {P : prop}{Q : prop}
+CNF12 : {P : prop}{Q : prop}
     proof ( ((P ) /\ ((Q ) /\ ((P ) \/ (Q )))) , |- ~ ((P ) => ~ ((Q ) /\ (~ (P ) => (Q )))) ) =
 [P][Q]
 ((P ) /\ ((Q ) /\ ((P ) \/ (Q ))))      premise; [l1]
