@@ -96,6 +96,7 @@ type Proof =
   | NegE  of Proof * Proof
   | NegI  of (AssumpName * Formula) * Proof
   | BotE  of Proof * Formula
+  | TopI
   // Classic Propositional Rules
   | PBC   of (AssumpName * Formula) * Proof
   // Intuitionistic First-Order Rules
@@ -180,6 +181,7 @@ let rec getAssumptions proof =
   | ImpE (p1, p2)
   | NegE (p1, p2) 
   | EqE (_, p1, p2) -> Set.union (getAssumptions p1) (getAssumptions p2)
+  | TopI
   | EqI _ -> Set.empty
 
 let pickFreeAssumptionName (antecedents : Proof list) name =

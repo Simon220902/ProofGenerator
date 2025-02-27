@@ -47,7 +47,10 @@ let rec dfs depth antecedents goal : Proof option =
         let proof_f1_opt = dfs (depth-1) antecedents f1
         let proof_f2_opt = dfs (depth-1) antecedents f2
         Option.map2 ConI proof_f1_opt proof_f2_opt
-    | Pred(terms) -> 
+    | Pred (pn, _) -> // No terms since we are in the propositional fragment
+        
+
+
 
     // | Neg f ->
     //     let proof_f_opt = dfs (depth-1) (f::antecedents) Bot

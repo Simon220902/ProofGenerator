@@ -2,6 +2,7 @@ module FormulaGenerator
 
 open System
 open ProofSyntax
+open TruthTable
 
 let rng = Random()
 
@@ -41,3 +42,24 @@ let generatorMediumFormula () =
     let var_names = ["x"; "y"; "z"; "t"; "u"]
     let max_depth = 8
     generateRandomFormula rng terms preds var_names max_depth false
+
+let generatorSmallFormula () =
+    let rng = Random()
+    let terms = [Var "a"; Var "b"; Var "c"; Var "d"; Var "e"; Var "f"]
+    let preds = [Pred ("P", []); Pred ("Q", []); Pred ("R", [])]
+    let var_names = ["x"; "y"; "z"; "t"; "u"]
+    let max_depth = 4
+    generateRandomFormula rng terms preds var_names max_depth false
+
+let generateNValidFormulas generator n =
+    let rec generateNValidFormulasHelper n' (lst : Formula list) =
+        if lst.Length = n' then lst
+        else
+            let f = generator ()
+            if validTruthTable (getTruthTable f) then generateNValidFormulasHelper (n'-1) (f::lst)
+            else generateNValidFormulasHelper n' lst
+    generateNValidFormulasHelper n []
+
+let genNValidMediumFormula = generateNValidFormulas generatorMediumFormula
+
+let genNValidSmallFormula = generateNValidFormulas generatorSmallFormula

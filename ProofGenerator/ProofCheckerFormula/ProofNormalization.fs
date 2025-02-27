@@ -23,7 +23,8 @@ let rec usingAssumption assump_name proof : bool =
     | ExiI  (f, p, t, v_name) -> ra p
     | AllE  (p, t) -> ra p
     | AllI  ((v_name1, p), v_name2) -> ra p
-    | EqI   t -> false
+    | TopI
+    | EqI   _ -> false
     | EqE   ((f, v_name), p1, p2) -> ra p1 || ra p2
 
 let rec replaceAssumption assump_name replacement_proof proof : Proof =
@@ -59,7 +60,8 @@ let rec replaceAssumption assump_name replacement_proof proof : Proof =
     | ExiI  (f, p, t, v_name) -> ExiI  (f, ra p, t, v_name)
     | AllE  (p, t) -> AllE  (ra p, t)
     | AllI  ((v_name1, p), v_name2) -> AllI  ((v_name1, ra p), v_name2)
-    | EqI   t -> proof
+    | TopI
+    | EqI _ -> proof
     | EqE   ((f, v_name), p1, p2) -> EqE   ((f, v_name), ra p1, ra p2)
 
 let rec normalizeProof proof =
@@ -113,5 +115,6 @@ let rec normalizeProof proof =
     | ExiI  (f, p, t, v_name) -> ExiI  (f, np p, t, v_name)
     | AllE  (p, t) -> AllE  (np p, t)
     | AllI  ((v_name1, p), v_name2) -> AllI  ((v_name1, np p), v_name2)
-    | EqI   t -> proof
+    | TopI
+    | EqI _ -> proof
     | EqE   ((f, v_name), p1, p2) -> EqE   ((f, v_name), np p1, np p2)

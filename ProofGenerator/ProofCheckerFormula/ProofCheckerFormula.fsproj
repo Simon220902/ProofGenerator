@@ -12,12 +12,19 @@
     <Compile Include="ProofChecker.fs" />
     <Compile Include="BoxProofSyntax.fs" />
     <Compile Include="CNF.fs" />
-    <Compile Include="FormulaGenerator.fs" />
     <Compile Include="TruthTable.fs" />
+    <Compile Include="FormulaGenerator.fs" />
     <Compile Include="ProofNormalization.fs" />
-    <!-- <Compile Include="InversionFocusedDerivations.fs" />-->
+    <Compile Include="InversionFocusedDerivations.fs" />
     <Compile Include="FocusedDerivations.fs" />
     <Compile Include="LatexGenerator.fs" />
+    <Compile Include="PrintTests/ProofCheckHelper.fs" />
+    <Compile Include="PrintTests/PrintCNFProofs.fs" />
+    <Compile Include="PrintTests/PrintProofAndCheck.fs" />
+    <Compile Include="PrintTests/WriteBoxProverProof.fs" />
+    <Compile Include="PrintTests/WriteNormalizedCNFBoxProof.fs" />
+    <Compile Include="PrintTests/PrintAndWriteGeneratedProofsAndCheck.fs" />
+    <Compile Include="PrintTests/PrintFocusedDerivations.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

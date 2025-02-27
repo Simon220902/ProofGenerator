@@ -77,7 +77,7 @@ let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSc
       match Map.tryFind assump_name active_assumptions with
       | Some assump -> assump
       | None -> raise (CheckingError (sprintf "Assumption %s not active" assump_name, active_assumptions, proof, None))
-    
+    | TopI -> Top
     | ConE1 proof ->
       match cp proof with
       | Con (f1, _) -> f1

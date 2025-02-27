@@ -30,6 +30,7 @@ type Rule =
   | Premise_b
   | Assumption_b
   | Variable_intro
+  | TopI_b
   | Copy of LineNr
   | ConE1_b of LineNr
   | ConE2_b of LineNr
@@ -116,6 +117,7 @@ let ppRule rule =
   | Premise_b ->                            "premise"
   | Assumption_b ->                         "assumption"
   | Variable_intro ->                       "variable"
+  | TopI_b ->                               "⊤i"
   | Copy line_nr ->                 sprintf "copy %d" line_nr
   | ConE1_b line_nr ->              sprintf "∧e₁ %d" line_nr
   | ConE2_b line_nr ->              sprintf "∧e₂ %d" line_nr
@@ -260,6 +262,11 @@ let makeBoxProof ((_, antecedents, succedent, proof) : ProofSchema) : BoxProof =
       match Map.tryFind assump_name assumption_map with 
       | Some (line_nr, formula) -> ([], formula, line_nr)
       | None -> ([], Unknown, -1)
+    | TopI ->
+      let ret_formula = Top_b
+      let all_added = [(indent, ret_formula, TopI_b)]
+      let total_proof_len = current_proof_len + List.length all_added
+      (all_added, ret_formula, total_proof_len)
 
     | ConE1 proof ->
       let (added_proof, f, line_nr) = PTBP proof
@@ -601,6 +608,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
     | Premise_b -> sprintf "%s%s%spremise%s" lindent (ppF f) rindent line_ending  //left_indent formula right_indent rule line_number
     | Assumption_b -> sprintf "%s%s%sassumption%s" lindent (ppF f) rindent line_ending
     | Variable_intro -> sprintf "%s%s" lindent (ppF f)
+    | TopI_b -> sprintf "%s%s%sby top_i %s" lindent (ppF f) rindent line_ending
     | ConE1_b lnr -> sprintf "%s%s%sby con_e1 l%i %s" lindent (ppF f) rindent lnr line_ending
     | ConE2_b lnr -> sprintf "%s%s%sby con_e2 l%i %s" lindent (ppF f) rindent lnr line_ending
     | ConI_b  (lnr1, lnr2) -> sprintf "%s%s%sby con_i l%i l%i %s" lindent (ppF f) rindent lnr1 lnr2 line_ending

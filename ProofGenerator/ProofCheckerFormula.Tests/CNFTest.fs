@@ -551,6 +551,7 @@ type TestCNFEquivalenceProofs () =
         let validity_from_cnf = validCNFFormula cnf_formula
         Assert.AreEqual(validity_from_truth_table, validity_from_cnf)
 
+
     [<TestCase(1000)>]
     member this.RandomFormula (n: int) =
         for i = 0 to n do
@@ -567,3 +568,21 @@ type TestCNFEquivalenceProofs () =
             let validity_from_truth_table = getTruthTable formula |> validTruthTable
             let validity_from_cnf = validCNFFormula cnf_formula
             Assert.AreEqual(validity_from_truth_table, validity_from_cnf)
+
+[<TestFixture>]
+type TestCNFValidityProofs () =
+    [<TestCase(100)>]
+    member this.RandomFormula (n: int) =
+
+        let valid_CNF_formulas =
+            genNValidMediumFormula n
+            |> List.map putFormulaOnCNFFormula
+        
+        let testProofOfValidityForCNFFormula proof_name cnf_formula =
+            let pred_fun_arities = extractPredFunArities cnf_formula
+            let antecedents = Map.empty
+            let succedent = cnf_formula
+            let proof = validCNFFFormulaProof cnf_formula
+            Assert.Null(check true (pred_fun_arities, antecedents, succedent, proof))
+        
+        List.iteri (fun i f -> testProofOfValidityForCNFFormula (sprintf "Valid_CNF_Formula_Proof_%i" i) f) valid_CNF_formulas

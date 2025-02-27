@@ -17,41 +17,13 @@ let rec fromImplFree impl_free_formula formula proof_of_impl_free_formula : Proo
     match (impl_free_formula, formula) with
     | _ when impl_free_formula = formula -> proof_of_impl_free_formula
     | (Dis (Neg (if1), if2), Imp (f1, f2)) ->
-        (*
-            THIS IS A BIT FUCKERY
-            ~if1 \/ if2 |- f1 -> f2
-            ~if1 \/ if2      by proof_of_impl_free_formula
-            neg_if1_to_neg_f1_dis_f2_proof
-                ~if1             assumption
-                ~f1              by implFreeToImpl(~if1, ~f1, ...)
-                ~f1  \/ f2       by dis_i1
-            f2_to_neg_f1_dis_f2_proof
-                if2              asssumption
-                f2               by implFreeToImpl(if2, f2, ...)
-                ~f1  \/ f2       by dis_i2
-            ~f1  \/ f2       by dis_e
-            
-            Pretty sure about this section
-            neg_f1_to_f1_impl_f2_proof
-                ~f1              assumption
-                f1               assumption
-                bot              by neg_e ...
-                f2               by bot_e
-                f1 -> f2         by imp_i
-            f2_to_f1_impl_f2_proof
-                f2               assumption
-                f1               assumption
-                f2               copy
-                f1 -> f2         by imp_i
-            f1 -> f2         by dis_e
-        *)
         let box1_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box1"
         let box2_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box2"
-        let box1 = //neg_if1_to_neg_f1_dis_f2_proof
+        let box1 =
             let neg_if1_proof = Assumption box1_assump
             let neg_f1_proof = fromImplFree (Neg if1) (Neg f1) neg_if1_proof
             DisI1 (neg_f1_proof, f2)
-        let box2 = //f2_to_neg_f1_dis_f2_proof
+        let box2 =
             let if2_proof = Assumption box2_assump
             let f2_proof = fromImplFree if2 f2 if2_proof
             DisI2 (Neg f1, f2_proof)
@@ -71,19 +43,6 @@ let rec fromImplFree impl_free_formula formula proof_of_impl_free_formula : Proo
             ImpI ((imp_assump, f1), f2_proof)
         DisE (neg_f1_dis_f2_proof, (box4_assump, neg_f1_to_f1_impl_f2_proof), (box4_assump, f2_to_f1_impl_f2_proof))
     | (Dis (if1, if2), Dis (f1, f2)) ->
-        (*
-            if1 \/ if2 |- f1 \/ f2
-            
-            if1_to_f1_dis_f2_proof
-                if1
-                f1
-                f1 \/ f2
-            if2_to_f1_dis_f2_proof
-                if2
-                f2
-                f1 \/ f2
-            f1 \/ f2  
-        *)
         let box1_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box1"
         let box2_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box2"
         let if1_to_f1_dis_f2_proof =
@@ -93,15 +52,6 @@ let rec fromImplFree impl_free_formula formula proof_of_impl_free_formula : Proo
             let f2_proof = fromImplFree if2 f2 (Assumption box2_assump)
             DisI2 (f1, f2_proof)
         DisE (proof_of_impl_free_formula, (box1_assump, if1_to_f1_dis_f2_proof), (box2_assump, if2_to_f1_dis_f2_proof))
-        (*let l1 = proof_of_impl_free_formula
-        let l2 = Assumption "if1"
-        let l3 = implFreeToImpl if1 f1 l2
-        let l4 = DisI1 (l3, f2)
-        let l5 = Assumption "if2"
-        let l6 = implFreeToImpl if2 f2 l5
-        let l7 = DisI2 (f1, l6)
-        let l8 = DisE (l1, ("if1", l4), ("if2", l6))
-        l8*)
     | (Con (if1, if2), Con (f1, f2)) ->
         ConI ((fromImplFree if1 f1 (ConE1 proof_of_impl_free_formula)), (fromImplFree if2 f2 (ConE2 proof_of_impl_free_formula)))
     | (Neg if1, Neg f1) ->
@@ -119,15 +69,6 @@ and toImplFree formula impl_free_formula proof_of_formula : Proof =
     match (formula, impl_free_formula) with
     | _ when formula = impl_free_formula -> proof_of_formula
     | (Neg f, Neg impl_free_f) ->
-        (* 
-            ~(f) |- ~(Impl_free(f))
-            1 ~(f)                     by proof_of_formula
-            2 ~(~(ImplFree(f)))        assumption
-            3 ImplFree(f)              by DblNegE 2
-            4 f                        by ImplFreeInverse 3
-            5 Bot                        by NegE 4,1
-            6 ~(ImplFree(f))           by PBC 2-5
-        *)
         let PBC_assump = pickFreeAssumptionName [proof_of_formula] "neg_neg_impl_free_phi"
         let l1 = proof_of_formula
         let l2 = Assumption PBC_assump
@@ -153,23 +94,6 @@ and toImplFree formula impl_free_formula proof_of_formula : Proof =
         DisE (l1, (box1_assump, box1), (box2_assump, box2))
         
     | (Imp (f1, f2), Dis (Neg impl_free_f1, impl_free_f2)) ->
-        (*
-            f1 => f2 |- ~if1 \/ if2
-            
-            f1 => f2      f1_impl_f2_proof
-            f1 \/ ~f1     LEM
-            
-            f1_to_neg_if1_dis_if2
-                f1            assumption
-                f2            imp_e
-                if2           imp_to_impl_free f2
-                ~if1 \/ if2   disi2...
-            neg_f1_to_neg_if1_dis_if2
-                ~f1            assumption
-                ~if1 \/ if2   disi1...
-            
-            ~if1 \/ if2 dise 
-        *)
         let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
         let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
         let l1 = proof_of_formula
@@ -294,7 +218,7 @@ let rec CNFFormula formula =
     | Neg (Pred (_, _)) -> formula
     | Con (f1, f2) -> Con (CNFFormula f1, CNFFormula f2)
     | Dis (f1, f2) -> DISTRFormula (CNFFormula f1) (CNFFormula f2)
-    | _ -> failwith "We expect formula given to CNF to onlyy consists of propositional connectives and on NNF: %s "
+    | _ -> failwithf "We expect formula given to CNF to only consists of propositional connectives and on NNF: %s" (ppFormula formula)
 
 let rec toDISTR formula distr_formula proof_of_formula =
     match (formula, distr_formula) with
@@ -365,7 +289,6 @@ let rec toCNF formula cnf_formula proof_of_formula =
             let l5 = toCNF f2 cnf2 l4
             DisI2 (cnf1, l5)
         let cnf1_dis_cnf2 = DisE (l1, (box1_assump, box1), (box2_assump, box2))
-        // if (DISTRFormula f1 f2) <> cnf_formula then failwith "OH NO THEY WERE DIFFERENT"
         toDISTR (Dis (cnf1, cnf2)) cnf_formula cnf1_dis_cnf2
     | _ -> failwithf "CNF only expects propositional connectives or formulas on NNF! %s" (ppFormula formula)
 
@@ -443,6 +366,12 @@ let rec fromCNF cnf_formula formula proof_of_CNF_formula =
         DisE (l1, (box1_assump, box1), (box2_assump, box2))
     | _ -> failwithf "fromCNF only expects propositional connectives or formulas already on CNF! CNF formula %s | target formula %s" (ppFormula cnf_formula) (ppFormula formula)
 
+let putFormulaOnCNFFormula formula =
+    let impl_free_formula = implFreeFormula formula
+    let nnf_formula = NNFFormula impl_free_formula
+    let cnf_formula = CNFFormula nnf_formula
+    cnf_formula
+
 let putFormulaOnCNF formula proof_of_formula : Proof =
     let impl_free_formula = implFreeFormula formula
     let nnf_formula = NNFFormula impl_free_formula
@@ -481,42 +410,6 @@ let CNFFormulaEquivalence formula : Formula * (ProofSchema* ProofSchema) =
 
     (cnf_formula, (toCNFProofSchema, fromCNFProofSchema))
 
-
-// type ContinueOrValid<'a> = Continue of 'a | Valid
-
-// let validCNFFormula cnf_formula : bool =
-//     let rec accumulateDisjunctions cnf_formula disjunctions : Formula list =
-//         match cnf_formula with
-//         | Con (f1, f2) ->
-//             accumulateDisjunctions f1 disjunctions
-//             |> accumulateDisjunctions f2
-//         | Dis _ | Top | Bot | Neg (Pred _)| Pred _ -> cnf_formula
-//         | _ -> failwith "SubFormula not a conjunction, disjunction or literal"
-    
-//     // the bool in the set indicates whether we have seen that pred name in negated form or non-negated form.
-//     // I.e. ~P would be (false, "P") and P would be (true, "P")
-//     let rec validDisjunction already_seen_literals formula : ContinueOrValid<Set<bool*PredName>> =
-//         match formula with
-//         | Dis (f1, f2) ->
-//             match validDisjunction already_seen_literals f1 with
-//             | Continue already_seen_literals' ->
-//                 validDisjunction already_seen_literals' f2
-//             | Valid -> Valid
-//         | Top -> Valid
-//         | Bot -> Continue already_seen_literals
-//         | Neg (Pred (pn, _)) ->
-//             if Set.contains (true, pn) already_seen_literals
-//             then Valid
-//             else Continue (Set.add (false, pn) already_seen_literals)
-//         | Pred (pn, _) -> cnf_formula
-//             if Set.contains (false, pn) already_seen_literals
-//             then Valid
-//             else Continue (Set.add (true, pn) already_seen_literals)
-//         | _ -> failwith "Should be either conjunction, literal or top/bot"
-//     accumulateDisjunctions cnf_formula []
-//     |> List.map (validDisjunction Set.empty)
-//     |> List.fold (fun b cont_or_valid -> b && (match cont_or_valid with Valid -> true | _ -> False)) true
-
 let validCNFFormula cnf_formula : bool =
     let rec disHelper pred_set cnf_formula =
         match cnf_formula with
@@ -535,3 +428,66 @@ let validCNFFormula cnf_formula : bool =
         | Con(f1, f2) -> conHelper f1 && conHelper f2
         | _ ->  fst (disHelper (Set.empty) cnf_formula)
     conHelper cnf_formula
+
+type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
+
+// Assumes the CNF_formula is valid. Returns a proof of |- CNF_formula
+let validCNFFFormulaProof cnf_formula : Proof =
+    let rec disHelper dis_formula literal literal_proof = // Literal is either a predicate or negation of a predicate
+        match dis_formula with
+        | Dis (A, B) ->
+            match disHelper A literal literal_proof with
+            | Some proofA -> Some (DisI1 (proofA, B))
+            | None ->
+                match disHelper B literal literal_proof with
+                | Some proofB -> Some (DisI2 (A, proofB))
+                | None -> None
+        | l when literal = l -> Some literal_proof
+        | l -> None
+    
+    let rec findPredForLem pred_set dis_formula : PredSetOrPred =
+        match dis_formula with
+        | Dis (A, B) ->
+            match findPredForLem pred_set A with
+            | PredSet' ps -> findPredForLem ps B
+            | x -> x
+        | Pred (pn, []) when Set.contains (Neg (Pred (pn, []))) pred_set -> Pred' pn
+        | Neg (Pred (pn, [])) when Set.contains (Pred (pn, [])) pred_set -> Pred' pn
+        | Pred (_, [])
+        | Neg (Pred (_, [])) -> PredSet' (Set.add dis_formula pred_set)
+        | Top -> Top'
+        | Neg Bot -> NegBot'
+        | Bot | Neg Top -> PredSet' pred_set
+        | _ -> failwithf "DisFormula should only contain disjunctions or literals: %s" (ppFormula dis_formula)     
+
+    let makeDisProof dis_formula =
+        let dis_proof_opt =
+            match findPredForLem Set.empty dis_formula with
+            | PredSet' _ -> failwith "Every disjunction needs either a LEM, Top or ~ Bot."
+            | Pred' pn ->
+                let predicate = Pred (pn, [])
+                let neg_predicate = Neg (Pred (pn, []))
+                let pred_assump = "pred_assump"
+                let neg_pred_assump = "neg_pred_assump"
+                let dis_proof_pred = disHelper dis_formula predicate (Assumption pred_assump)
+                let dis_proof_neg_pred = disHelper dis_formula neg_predicate (Assumption neg_pred_assump)
+                let lem = LEM predicate
+                Option.map2 (fun x y -> DisE (lem, (pred_assump, x), (neg_pred_assump, y))) dis_proof_pred dis_proof_neg_pred
+            | Top' ->
+                disHelper dis_formula Top TopI
+            | NegBot' ->
+                disHelper dis_formula (Neg Bot) (NegI (("bot", Bot), Assumption "bot"))
+        match dis_proof_opt with
+        | Some proof -> proof
+        | None -> failwithf "Failed to find proof of dis_formula: %s" (ppFormula dis_formula)
+
+    let rec conHelper cnf_formula =
+        match cnf_formula with
+        | Con (f1, f2) -> ConI (conHelper f1, conHelper f2)
+        | Top -> TopI
+        | Neg Bot -> NegI (("bot", Bot), Assumption "bot")
+        | Dis _ -> makeDisProof cnf_formula 
+        | _ -> failwith "validCNFFFormulaProof only expects formula which are CNF."
+    
+    conHelper cnf_formula
+    

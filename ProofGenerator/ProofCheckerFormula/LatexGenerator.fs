@@ -61,6 +61,7 @@ let ruleToLatex rule =
         (match rule with
         | Premise_b -> "premise"
         | Assumption_b -> "assumption"
+        | TopI_b -> "\\intro \\top"
         | Copy l -> sprintf "copy \\textsc{\\ %d}" l
         | Variable_intro -> "variable"
         | ConE1_b l -> sprintf "\\elim \\land_1 \\textsc{ %d}" l
