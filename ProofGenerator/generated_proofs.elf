@@ -15,3 +15,199 @@ Proof_Exercise_1_2_1_f_ : {P : prop}{Q : prop}
   (P )      by con_e1 l1 
 );[l2]
 (((P ) /\ (Q )) => (P ))      by imp_i l2 .
+%abbrev
+Proof_Exercise_1_2_1_y : {P : prop}{Q : prop}{R : prop}
+    proof ( (((P ) /\ (Q )) \/ ((P ) /\ (R ))) , |- ((P ) /\ ((Q ) \/ (R ))) ) =
+[P][Q][R]
+(((P ) /\ (Q )) \/ ((P ) /\ (R )))      premise; [l1]
+(
+  ((P ) /\ (Q ))      assumption; [l2]
+  (P )      by con_e1 l2 
+);[l3]
+(
+  ((P ) /\ (R ))      assumption; [l4]
+  (P )      by con_e1 l4 
+);[l5]
+(P )      by dis_e l1 l3 l5 ; [l6]
+(
+  ((P ) /\ (Q ))      assumption; [l7]
+  (Q )      by con_e2 l7 ; [l8]
+  ((Q ) \/ (R ))      by dis_i1 l8 
+);[l9]
+(
+  ((P ) /\ (R ))      assumption; [l10]
+  (R )      by con_e2 l10 ; [l11]
+  ((Q ) \/ (R ))      by dis_i2 l11 
+);[l12]
+((Q ) \/ (R ))      by dis_e l1 l9 l12 ; [l13]
+((P ) /\ ((Q ) \/ (R )))      by con_i l6 l13 .
+%abbrev
+Proof_NegE : {P : prop}
+    proof ( ((P ) => bot) , (P ) , |- bot ) =
+[P]
+((P ) => bot)      premise; [l1]
+(P )      premise; [l2]
+bot      by imp_e l2 l1 ; [l3]
+bot      by bot_e l3 .
+%abbrev
+Proof_NegE__proper : {P : prop}
+    proof ( ~ (P ) , (P ) , |- bot ) =
+[P]
+~ (P )      premise; [l1]
+(P )      premise; [l2]
+bot      by neg_e l2 l1 .
+%abbrev
+Proof_DblNegI : {P : prop}
+    proof ( (P ) , |- (((P ) => bot) => bot) ) =
+[P]
+(P )      premise; [l1]
+(
+  ((P ) => bot)      assumption; [l2]
+  bot      by imp_e l1 l2 ; [l3]
+  bot      by bot_e l3 
+);[l4]
+(((P ) => bot) => bot)      by imp_i l4 .
+%abbrev
+Proof_Exercise_1_2_3_n_ : {P : prop}{Q : prop}
+    proof ( ((P ) /\ (Q )) , |- ((((P ) => bot) \/ ((Q ) => bot)) => bot) ) =
+[P][Q]
+((P ) /\ (Q ))      premise; [l1]
+(
+  (((P ) => bot) \/ ((Q ) => bot))      assumption; [l2]
+  (
+    ((P ) => bot)      assumption; [l3]
+    (P )      by con_e1 l1 ; [l4]
+    bot      by imp_e l4 l3 ; [l5]
+    bot      by bot_e l5 
+  );[l6]
+  (
+    ((Q ) => bot)      assumption; [l7]
+    (Q )      by con_e2 l1 ; [l8]
+    bot      by imp_e l8 l7 ; [l9]
+    bot      by bot_e l9 
+  );[l10]
+  bot      by dis_e l2 l6 l10 
+);[l11]
+((((P ) => bot) \/ ((Q ) => bot)) => bot)      by imp_i l11 .
+%abbrev
+Proof_Exercise_1_2_3_n_proper : {P : prop}{Q : prop}
+    proof ( ((P ) /\ (Q )) , |- ~ (~ (P ) \/ ~ (Q )) ) =
+[P][Q]
+((P ) /\ (Q ))      premise; [l1]
+(
+  (~ (P ) \/ ~ (Q ))      assumption; [l2]
+  (
+    ~ (P )      assumption; [l3]
+    (P )      by con_e1 l1 ; [l4]
+    bot      by neg_e l4 l3 
+  );[l5]
+  (
+    ~ (Q )      assumption; [l6]
+    (Q )      by con_e2 l1 ; [l7]
+    bot      by neg_e l7 l6 
+  );[l8]
+  bot      by dis_e l2 l5 l8 
+);[l9]
+~ (~ (P ) \/ ~ (Q ))      by neg_i l9 .
+%abbrev
+check_intuitionistic_demorgan_law1 : {P : prop}{Q : prop}
+    proof ( ~ ((P ) \/ (Q )) , |- (~ (P ) /\ ~ (Q )) ) =
+[P][Q]
+~ ((P ) \/ (Q ))      premise; [l1]
+(
+  (P )      assumption; [l2]
+  ((P ) \/ (Q ))      by dis_i1 l2 ; [l3]
+  bot      by neg_e l3 l1 
+);[l4]
+~ (P )      by neg_i l4 ; [l5]
+(
+  (Q )      assumption; [l6]
+  ((P ) \/ (Q ))      by dis_i2 l6 ; [l7]
+  bot      by neg_e l7 l1 
+);[l8]
+~ (Q )      by neg_i l8 ; [l9]
+(~ (P ) /\ ~ (Q ))      by con_i l5 l9 .
+%abbrev
+check_intuitionistic_demorgan_law2 : {P : prop}{Q : prop}
+    proof ( (~ (P ) /\ ~ (Q )) , |- ~ ((P ) \/ (Q )) ) =
+[P][Q]
+(~ (P ) /\ ~ (Q ))      premise; [l1]
+(
+  ((P ) \/ (Q ))      assumption; [l2]
+  (
+    (P )      assumption; [l3]
+    ~ (P )      by con_e1 l1 ; [l4]
+    bot      by neg_e l3 l4 
+  );[l5]
+  (
+    (Q )      assumption; [l6]
+    ~ (Q )      by con_e2 l1 ; [l7]
+    bot      by neg_e l6 l7 
+  );[l8]
+  bot      by dis_e l2 l5 l8 
+);[l9]
+~ ((P ) \/ (Q ))      by neg_i l9 .
+%abbrev
+check_intuitionistic_demorgan_law3 : {P : prop}{Q : prop}
+    proof ( (~ (P ) \/ ~ (Q )) , |- ~ ((P ) /\ (Q )) ) =
+[P][Q]
+(~ (P ) \/ ~ (Q ))      premise; [l1]
+(
+  ((P ) /\ (Q ))      assumption; [l2]
+  (
+    ~ (P )      assumption; [l3]
+    (P )      by con_e1 l2 ; [l4]
+    bot      by neg_e l4 l3 
+  );[l5]
+  (
+    ~ (Q )      assumption; [l6]
+    (Q )      by con_e2 l2 ; [l7]
+    bot      by neg_e l7 l6 
+  );[l8]
+  bot      by dis_e l1 l5 l8 
+);[l9]
+~ ((P ) /\ (Q ))      by neg_i l9 .
+%abbrev
+hard_sequent_test : {P : prop}{Q : prop}
+    proof ( (((P ) => (Q )) \/ ((Q ) => (P ))) , |- ((((P ) \/ (Q )) => ((P ) /\ (Q ))) => ((((P ) \/ (Q )) => (P )) \/ (((P ) \/ (Q )) => (Q )))) ) =
+[P][Q]
+(((P ) => (Q )) \/ ((Q ) => (P )))      premise; [l1]
+(
+  (((P ) \/ (Q )) => ((P ) /\ (Q )))      assumption; [l2]
+  (
+    ((P ) => (Q ))      assumption; [l3]
+    (
+      ((P ) \/ (Q ))      assumption; [l4]
+      (
+        (P )      assumption; [l5]
+        (Q )      by imp_e l5 l3 
+      );[l6]
+      (
+        (Q )      assumption; [l7]
+        (Q )      by copy l7 
+      );[l8]
+      (Q )      by dis_e l4 l6 l8 
+    );[l9]
+    (((P ) \/ (Q )) => (Q ))      by imp_i l9 ; [l10]
+    ((((P ) \/ (Q )) => (P )) \/ (((P ) \/ (Q )) => (Q )))      by dis_i2 l10 
+  );[l11]
+  (
+    ((Q ) => (P ))      assumption; [l12]
+    (
+      ((P ) \/ (Q ))      assumption; [l13]
+      (
+        (P )      assumption; [l14]
+        (P )      by copy l14 
+      );[l15]
+      (
+        (Q )      assumption; [l16]
+        (P )      by imp_e l16 l12 
+      );[l17]
+      (P )      by dis_e l13 l15 l17 
+    );[l18]
+    (((P ) \/ (Q )) => (P ))      by imp_i l18 ; [l19]
+    ((((P ) \/ (Q )) => (P )) \/ (((P ) \/ (Q )) => (Q )))      by dis_i1 l19 
+  );[l20]
+  ((((P ) \/ (Q )) => (P )) \/ (((P ) \/ (Q )) => (Q )))      by dis_e l1 l11 l20 
+);[l21]
+((((P ) \/ (Q )) => ((P ) /\ (Q ))) => ((((P ) \/ (Q )) => (P )) \/ (((P ) \/ (Q )) => (Q ))))      by imp_i l21 .

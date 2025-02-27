@@ -2,6 +2,6 @@
 // PrintCNFProofs.printCNFProofs ()
 // PrintCNFProofs.printNormalizedCNFProof ()
 // WriteBoxProverProof.writeBoxProverProof ()
-// PrintAndWriteGeneratedProofsAndCheck.printAndWriteGeneratedProofsAndCheck ()
+PrintAndWriteGeneratedProofsAndCheck.printAndWriteGeneratedProofsAndCheck ()
 // WriteNormalizedCNFBoxProof.writeNormalizedCNFBoxProof ()
-PrintFocusedDerivations.printAndWriteGeneratedProofsAndCheck ()
+// PrintFocusedDerivations.printAndWriteGeneratedProofsAndCheck ()
