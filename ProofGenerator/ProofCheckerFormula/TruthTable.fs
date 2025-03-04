@@ -50,3 +50,19 @@ let ppTruthTable (truth_table : TruthTable) : string =
 
 let validTruthTable (truth_table : TruthTable) : bool = 
     List.fold (fun acc (_, b) -> acc && b) true (snd truth_table)
+
+let validProof antecedents succedent =
+    let rec leftSide (antecedents : Formula List) : Formula option = 
+        match antecedents with
+        | [] -> None
+        | f1::rst -> 
+            match leftSide rst with
+            | Some f2 -> Some (Con(f1, f2))
+            | None -> Some f1
+    let formula =
+        match leftSide antecedents with
+        | Some left_side -> Imp (left_side, succedent)
+        | None -> Neg succedent
+
+    let truth_table = getTruthTable formula
+    validTruthTable truth_table

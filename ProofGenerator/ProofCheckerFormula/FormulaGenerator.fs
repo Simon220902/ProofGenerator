@@ -63,3 +63,54 @@ let generateNValidFormulas generator n =
 let genNValidMediumFormula = generateNValidFormulas generatorMediumFormula
 
 let genNValidSmallFormula = generateNValidFormulas generatorSmallFormula
+
+let generateAllValidPropositianalFormulas depth predicates =
+    let rec fh depth =
+        if depth < 1 then Map.empty
+        elif depth = 1 then
+            Map.add 1 (Top::Bot::predicates) Map.empty
+        else
+            let map = fh (depth - 1)
+            let depth_minus_1_formulas = Map.find (depth - 1) map
+            let all_formulas = Map.toList map |> List.collect snd
+            let depth_formulas =
+                List.collect (fun formula1 -> 
+                    List.map (fun formula2 ->
+                        Con(formula1, formula2)
+                    ) all_formulas
+                    @
+                    List.map (fun formula2 ->
+                        Con(formula2, formula1)
+                    ) all_formulas
+                ) depth_minus_1_formulas
+                @
+                List.collect (fun formula1 -> 
+                    List.map (fun formula2 ->
+                        Dis(formula1, formula2)
+                    ) all_formulas
+                    @
+                    List.map (fun formula2 ->
+                        Dis(formula2, formula1)
+                    ) all_formulas
+                ) depth_minus_1_formulas
+                @
+                List.collect (fun formula1 -> 
+                    List.map (fun formula2 ->
+                        Imp(formula1, formula2)
+                    ) all_formulas
+                    @
+                    List.map (fun formula2 ->
+                        Imp(formula2, formula1)
+                    ) all_formulas
+                ) depth_minus_1_formulas
+                @
+                List.map (fun formula1 -> 
+                    Neg formula1
+                ) depth_minus_1_formulas
+            Map.add depth (depth_formulas |> List.distinct) map
+    let map = fh depth
+    let formulas = Map.toList map |> List.collect snd |> List.distinct
+    let formula_pairs = List.collect (fun f1 -> List.map (fun f2 -> (f1, f2)) formulas) formulas
+    List.filter (fun (antecedent, succedent) ->
+        validProof [antecedent] succedent
+    ) formula_pairs
