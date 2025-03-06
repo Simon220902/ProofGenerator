@@ -20,7 +20,7 @@ type Formula =
   | Pred of PredName * (Term list)
   | All of VarName * Formula
   | Exi of VarName * Formula
-  | Eq  of Term * Term  
+  | Eq  of Term * Term
 
 let precedence = function
   | Top | Bot | Pred _ -> 6
@@ -181,7 +181,7 @@ let rec getAssumptions proof =
   | ImpE (p1, p2)
   | NegE (p1, p2) 
   | EqE (_, p1, p2) -> Set.union (getAssumptions p1) (getAssumptions p2)
-  | TopI
+  | TopI -> Set.empty
   | EqI _ -> Set.empty
 
 let pickFreeAssumptionName (antecedents : Proof list) name =
@@ -274,3 +274,10 @@ let DeMorgansLawNegConBackward (phi : Formula) (psi : Formula) (proof : Proof) =
   let box3 = DisE (l1, (box1_assump, box1), (box2_assump, box2))
   NegI ((box3_assump, Con(phi, psi)), box3)
 
+let impBotToNeg phi phi_imp_bot_proof = // returns neg_phi
+  let imp_bot_to_neg_assump = pickFreeAssumptionName [phi_imp_bot_proof] "imp_bot_to_neg_assump"
+  NegI ((imp_bot_to_neg_assump, phi), ImpE (phi_imp_bot_proof, Assumption imp_bot_to_neg_assump))
+
+let negToImpBot phi neg_phi_proof =
+  let phi_assump = pickFreeAssumptionName [neg_phi_proof] "phi_assump"
+  ImpI ((phi_assump, phi), NegE (Assumption phi_assump, neg_phi_proof))

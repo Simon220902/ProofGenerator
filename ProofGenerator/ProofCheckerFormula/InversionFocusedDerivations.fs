@@ -83,7 +83,41 @@ let rec searchProcedureWithProof depth proof_refs ((delta, omega), (suc_tp, f)) 
             let tryPrem prem =
                 match prem with
                 // Does one of the left synchronous ones match?
-                | Neg A when R = Bot -> // Try to do negation elimination
+                // | Neg A -> // Try to do negation elimination
+                //     let subproofsA = sp_pr ((delta, []), (Active, A))
+                //     match subproofsA with
+                //     | Some (inv_proofA, proofA) ->
+                //         let proofB =
+                //             match Map.tryFind (Neg A) proof_refs with
+                //             | Some proof_neg_A ->
+                //                 let proof_A_imp_bot = negToImpBot A proof_neg_A
+                //                 ImpE (proof_A_imp_bot, proofA)
+                //             | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
+                //         let subproofsR = sp (Map.add Bot proofB proof_refs) ((delta, [Bot]), (Passive, R))
+                //         match subproofsR with
+                //         | Some (inv_proofR, proofR) ->
+                //             Some (ImpL (inv_proofA, inv_proofR), proofR)
+                //         | None -> None
+                //     | None -> None
+
+                    // Gamma, ~A |- A => Bot, Gamma |- A, ImpE, Bot
+
+                    // ppRuleSeq "ImpL" seq
+                    // let subproofsA = sp_pr ((delta, []), (Active, A))
+                    // match subproofsA with
+                    // | Some (inv_proofA, proofA) ->
+                    //     let proofB =
+                    //         match Map.tryFind (Imp (A, Bot)) proof_refs with
+                    //         | Some proof_A_imp_B -> ImpE (proof_A_imp_B, proofA)
+                    //         | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
+                    //     let subproofsR = sp (Map.add Bot proofB proof_refs) ((delta, [Bot]), (Passive, R))
+                    //     match subproofsR with
+                    //     | Some (inv_proofR, proofR) ->
+                    //         Some (ImpL (inv_proofA, inv_proofR), proofR)
+                    //     | None -> None
+                    // | None -> None
+                | Neg A ->
+                    ppRuleSeq "NegL" seq
                     let subproofsA = sp_pr ((delta, []), (Active, A))
                     match subproofsA with
                     | Some (inv_proofA, proofA) ->
@@ -91,7 +125,11 @@ let rec searchProcedureWithProof depth proof_refs ((delta, omega), (suc_tp, f)) 
                             match Map.tryFind (Neg A) proof_refs with
                             | Some proof_neg_A -> NegE (proofA, proof_neg_A)
                             | None -> failwithf "Proof of negation %s was not in proof_refs" (ppFormula prem)
-                        Some (NegL (inv_proofA, Init), proofBot)
+                        let subproofsR = sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
+                        match subproofsR with
+                        | Some (inv_proofR, proofR) ->
+                            Some (NegL (inv_proofA, inv_proofR), proofR)
+                        | None -> None
                     | None -> None
 
                 | Imp (A, B) ->
@@ -231,10 +269,16 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
         |> List.map fst
     let rec helper cur_depth =
         if cur_depth >= max_depth then
-            printfn "GOT OVER MAX DEPTH"
+            //printfn "GOT OVER MAX DEPTH"
             None
         else
             match searchProcedureWithProof cur_depth proof_refs (([], omega), (Active, succedent)) with
             | None -> helper (cur_depth + 1)
             | res -> res
     helper 10
+
+let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof =
+    let dblneg_succedent = Neg (Neg succedent) //Imp (Imp (succedent, Bot), Bot)
+    match iterativeDeepeningWithProof max_depth proof_refs dblneg_succedent with
+    | Some (_, dbl_neg_proof) -> DblNegE succedent dbl_neg_proof //dbl_neg_proof 
+    | None -> failwith "Classical proof search failed!"

@@ -248,7 +248,7 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
         |> List.map fst
     let rec helper cur_depth =
         if cur_depth >= max_depth then
-            printfn "GOT OVER MAX DEPTH"
+            // printfn "GOT OVER MAX DEPTH"
             None
         else
             match searchProcedureWithProof cur_depth proof_refs (([], omega), Asynchronous, (Active, succedent)) with

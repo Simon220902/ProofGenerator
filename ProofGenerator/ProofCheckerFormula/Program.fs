@@ -13,7 +13,7 @@
 (* This function call prints generated proofs of intuitionistic propositional logic sequents  
    and writes the proofs in boxproover syntax to the file generated_proofs.elf 
    This uses inversion from 4.1 of ATP *)
-PrintAndWriteGeneratedProofsAndCheck.printAndWriteGeneratedProofsAndCheck ()
+// PrintAndWriteGeneratedProofsAndCheck.printAndWriteGeneratedProofsAndCheck ()
 
 (* This function writes boxprover syntax proofs to the file cnf_proofs.elf *)
 // WriteNormalizedCNFBoxProof.writeNormalizedCNFBoxProof ()
@@ -21,3 +21,10 @@ PrintAndWriteGeneratedProofsAndCheck.printAndWriteGeneratedProofsAndCheck ()
 (* This is an ongoing experiment in trying to use the focused derivations from 4.3 of ATP.
    THOUG THIS DOES NOT WORK AT THE MOMENT! *)
 // PrintFocusedDerivations.printAndWriteGeneratedProofsAndCheck ()
+
+
+(* Trying out the Lambda pretty printer *)
+// PrintLambda.printProofsAsLambda ()
+
+(* Trying to automatically prove automatically generated sequents *)
+PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff()
