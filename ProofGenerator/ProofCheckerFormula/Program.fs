@@ -8,7 +8,7 @@
 // PrintCNFProofs.printNormalizedCNFProof ()
 
 (* This function call writes boxprover syntax proofs to the file box_prover_proofs.elf *)
-WriteBoxProverProof.writeBoxProverProof ()
+// WriteBoxProverProof.writeBoxProverProof ()
 
 (* This function call prints generated proofs of intuitionistic propositional logic sequents  
    and writes the proofs in boxproover syntax to the file generated_proofs.elf 
