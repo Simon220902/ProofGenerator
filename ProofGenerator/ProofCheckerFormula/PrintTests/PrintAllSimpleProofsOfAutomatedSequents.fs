@@ -103,8 +103,8 @@ let proofTheStuff () =
             proof_stopwatch.Stop()
             printf "\rTests to go: %-10d | %-12f proofs/sec" 0 last_proof_speed
             printfn "\nFinding all %d proofs took %f minutes" lst_len proof_stopwatch.Elapsed.TotalMinutes
-            printfn "There where %i sequents which could be proven intuitionistically" intuitionistic
-            printfn "There where %i sequents which could be only be proven classically" classical
+            printfn "There were %i sequents which could be proven intuitionistically" intuitionistic
+            printfn "There were %i sequents which could be only be proven classically" classical
 
     generateAndCheckProofOfGeneratedSequentsTest 0 lst
     
