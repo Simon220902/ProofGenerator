@@ -27,8 +27,7 @@
 // PrintLambda.printProofsAsLambda ()
 
 (* Trying to automatically prove automatically generated sequents *)
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff()
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel()
+PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff()
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent()
 
 (* JSON Experiment *)
