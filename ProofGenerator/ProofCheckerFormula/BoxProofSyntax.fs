@@ -43,6 +43,7 @@ type Rule =
   | NegE_b  of LineNr * LineNr
   | NegI_b  of Interval
   | BotE_b  of LineNr
+  | Cut_b of LineNr * Interval
   // Classic Propositional Rules
   | PBC_b of Interval
   // Intuitionistic First-Order Rules
@@ -130,6 +131,7 @@ let ppRule rule =
   | NegE_b  (line_nr1, line_nr2) -> sprintf "¬e %d %d" line_nr1 line_nr2
   | NegI_b  interval ->             sprintf "¬i %s" (ppInterval interval)
   | BotE_b  line_nr ->              sprintf "⊥e %d" line_nr
+  | Cut_b (line_nr, interval) ->    sprintf "cut %d %s" line_nr (ppInterval interval)
   | PBC_b interval ->               sprintf "PBC %s" (ppInterval interval)
   | ExiE_b (line_nr, interval) ->   sprintf "∃e %d %s" line_nr (ppInterval interval)
   | ExiI_b line_nr ->               sprintf "∃i %d" line_nr
@@ -380,7 +382,17 @@ let makeBoxProof ((_, antecedents, succedent, proof) : ProofSchema) : BoxProof =
       let all_added = added_proof@[indent, ret_formula, BotE_b line_nr]
       let total_proof_len = current_proof_len + len all_added
       (all_added, ret_formula, total_proof_len)
-    
+    | Cut (proof1, (assump_name, assump_f, proof2)) ->
+      let (added_proof1, f1, line_nr1) = PTBP proof1
+      let current_proof_len' = current_proof_len + len added_proof1
+      let line_nr2 = current_proof_len' + 1
+      let assumption_map' = Map.add assump_name (line_nr2,  convert assump_f) assumption_map
+      let assumption_box = [indent + 1, convert assump_f, Assumption_b]
+      let (added_proof2, f2, line_nr3) = openBox (indent + 1) line_nr2 assumption_map' proof2
+      let ret_formula = f2
+      let all_added = added_proof1@assumption_box@added_proof2@[indent, ret_formula, Cut_b (line_nr1, (line_nr2, line_nr3))]
+      let total_proof_len = current_proof_len + len all_added
+      (all_added, ret_formula, total_proof_len)
     // Classic Propositional Rules
     | PBC ((assump_name, assump_f), proof) ->
       let line_nr1 = current_proof_len + 1
@@ -620,6 +632,13 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
     | NegE_b  (lnr1, lnr2) -> sprintf "%s%s%sby neg_e l%i l%i %s" lindent (ppF f) rindent lnr1 lnr2 line_ending
     | NegI_b  box -> sprintf "%s%s%sby neg_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     | BotE_b  lnr -> sprintf "%s%s%sby bot_e l%i %s" lindent (ppF f) rindent lnr line_ending
+    | Cut_b (lnr, box) ->
+      let (_, A_formula, _)  = box_proof[lnr-1]
+      let imp_i_line_name = sprintf "l%i_imp_i" lnr
+      let imp_i_line_ending = sprintf "; [%s]\n" imp_i_line_name
+      let imp_i_line = sprintf "%s%s%sby imp_i %s %s" lindent (ppF (Imp_b (A_formula, f))) rindent (ppInterval box) imp_i_line_ending
+      let imp_e_line = sprintf "%s%s%sby imp_e l%i %s %s" lindent (ppF f) rindent lnr imp_i_line_name line_ending
+      sprintf "%s%s" imp_i_line imp_e_line
     // // Classic Propositional Rules
     | PBC_b box -> sprintf "%s%s%sby pbc %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     // // Intuitionistic First-Order Rules

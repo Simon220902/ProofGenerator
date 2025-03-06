@@ -57,6 +57,7 @@ and negToImpBotProof proof =
   | DisI1 (p1, f2) -> DisI1 (nibp p1, nibf f2)
   | DisI2 (f1, p2) -> DisI2 (nibf f1, nibp p2)
   | BotE  (p, f) -> BotE (nibp p, nibf f)
+  | Cut (p1, (a, f, p2)) -> Cut (nibp p1, (a, nibf f, nibp p2))
   | ImpI  ((a, f), p) -> ImpI ((a, nibf f), nibp p)
   | NegI  ((a, f), p) -> NegI ((a, nibf f), nibp p)
   | PBC   ((a, f), p) -> PBC ((a, nibf f), nibp p)

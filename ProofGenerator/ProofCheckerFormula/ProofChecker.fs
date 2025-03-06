@@ -135,6 +135,13 @@ let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSc
       | Bot -> f
       | not_bot_f -> raise (CheckingError ("Antecedent to BotE was not bottom", active_assumptions, bot_proof, Some not_bot_f))
     
+    //| Cut   of Proof * (AssumpName * Formula * Proof)   // Gamma |- A ; Gamma, A |- B ==> B  
+    | Cut (proof1, (assump_name, assump_f, proof2)) ->
+      match cp proof1 with
+      | f1 when f1 = assump_f ->
+        let active_assumptions' = Map.add assump_name assump_f active_assumptions
+        cp_consistency active_variables active_assumptions' proof2
+      | f1 -> raise (CheckingError (sprintf "Antecedent to Cut did not match assumption formula %s, %s" (ppFormula f1) (ppFormula assump_f), active_assumptions, proof1, Some f1))
     // Classic Propositional Rules
     | PBC ((assump_name, assump_f), proof) when classical ->
       match assump_f with

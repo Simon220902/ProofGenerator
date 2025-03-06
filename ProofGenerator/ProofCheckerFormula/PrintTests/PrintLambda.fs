@@ -88,6 +88,7 @@ let printProofsAsLambda () =
 
         let proof =
             let l1 = LEM Q
+            
             let l4 = Assumption "Q"
             let l5 = ImpI (("P", P), Assumption "Q")
             let l6 = DisI1 (l5, Imp (Q, R))

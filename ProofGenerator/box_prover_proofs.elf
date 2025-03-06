@@ -210,3 +210,18 @@ test_of_getAssumptions_and_pickFreeAssumptionName : {R : prop}{S : prop}{T : pro
   bot      by neg_e l15 l2 
 );[l16]
 ~ (S )      by neg_i l16 .
+%abbrev
+proof_using_cut_rule : {P : prop}{Q : prop}{R : prop}
+    proof ( ((P ) /\ (R )) , ((P ) => (R )) , ((R ) => (Q )) , |- (Q ) ) =
+[P][Q][R]
+((P ) /\ (R ))      premise; [l1]
+((P ) => (R ))      premise; [l2]
+((R ) => (Q ))      premise; [l3]
+(P )      by con_e1 l1 ; [l4]
+(
+  (P )      assumption; [l5]
+  (R )      by imp_e l5 l2 ; [l6]
+  (Q )      by imp_e l6 l3 
+);[l7]
+((P ) => (Q ))      by imp_i l7 ; [l4_imp_i]
+(Q )      by imp_e l4 l4_imp_i .

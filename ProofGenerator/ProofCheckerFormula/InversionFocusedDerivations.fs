@@ -55,7 +55,7 @@ let rec searchProcedureWithProof depth proof_refs ((delta, omega), (suc_tp, f)) 
     let seq = ((delta, omega), (suc_tp, f))
     let sp_pr = searchProcedureWithProof (depth-1) proof_refs
     let sp = searchProcedureWithProof (depth-1)
-    if depth = 0 then None
+    if depth <= 0 then None
     else
     match ((delta, omega), (suc_tp, f)) with
     | ((_, []), (Passive, P)) when List.contains P delta ->

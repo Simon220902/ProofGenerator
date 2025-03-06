@@ -18,6 +18,7 @@ let rec usingAssumption assump_name proof : bool =
     | NegE  (p, neg_p) -> ra p || ra neg_p
     | NegI  ((a, f), p) -> ra p
     | BotE  (bot_p, f) -> ra bot_p
+    | Cut   (p1, (a, f, p2)) -> ra p1 || ra p2
     | PBC   ((a_name, f), p) -> ra p 
     | ExiE  (a_name, p1, (v_name, p2)) -> ra p1 || ra p2
     | ExiI  (f, p, t, v_name) -> ra p
@@ -49,6 +50,9 @@ let rec replaceAssumption assump_name replacement_proof proof : Proof =
         let p' = if a = assump_name then p else ra p
         NegI  ((a, f), p')
     | BotE  (bot_p, f) -> BotE  (ra bot_p, f)
+    | Cut (p1, (a, f, p2)) ->
+        let p2' = if a = assump_name then p2 else ra p2
+        Cut (p1, (a, f, p2'))
     // Classic Propositional Rules
     | PBC   ((a_name, f), p) -> 
         let p' = if a_name = assump_name then p else ra p
@@ -104,6 +108,7 @@ let rec normalizeProof proof =
         | neg_p' -> NegE  (p', neg_p')
     | NegI  ((a_name, f), p) -> NegI  ((a_name, f), np p)
     | BotE  (bot_p, f) -> BotE  (np bot_p, f)
+    | Cut (p1, (a_name, f, p2)) -> Cut (np p1, (a_name, f, np p2))
     // Classic Propositional Rules
     | PBC   ((a_name, f), p) -> 
         match np p with

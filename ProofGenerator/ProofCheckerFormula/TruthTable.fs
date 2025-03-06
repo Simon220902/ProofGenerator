@@ -64,7 +64,7 @@ let validProof antecedents succedent =
     let formula =
         match leftSide antecedents with
         | Some left_side -> Imp (left_side, succedent)
-        | None -> Neg succedent
+        | None -> succedent
 
     let truth_table = getTruthTable formula
     validTruthTable truth_table

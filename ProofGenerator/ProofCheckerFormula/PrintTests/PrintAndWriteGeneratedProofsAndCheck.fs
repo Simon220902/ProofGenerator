@@ -8,7 +8,7 @@ open System.IO
 open ProofNormalization
 
 let printAndWriteGeneratedProofsAndCheck () =
-    let max_depth = 50
+    let max_depth = 21
     let filePath = "generated_proofs.elf"
     File.WriteAllText(filePath, "")
     let generateAndCheckProof proof_name (pred_fun_arities, antecedents, succedent) print_on_success =
@@ -169,24 +169,35 @@ let printAndWriteGeneratedProofsAndCheck () =
 
     
     
-    //Exercise 1.2.3(q) (USES CLASSICAL RULES)
-    let check_1_2_3_q =
-        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0)); ("R", (PredType, 0))]
-        let antecedents = Map.empty
-        let succedent = Dis (Imp (P, Q), Imp (Q, R))
-        generateAndCheckClassicalProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent)
-        // let proof =
-        //     let l1 = LEM Q
-        //     let l4 = Assumption "Q"
-        //     let l5 = ImpI (("P", P), Assumption "Q")
-        //     let l6 = DisI1 (l5, Imp (Q, R))
+    // //Exercise 1.2.3(q) (USES CLASSICAL RULES)
+    // let check_1_2_3_q =
+    //     let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0)); ("R", (PredType, 0))]
+    //     let antecedents = Map.empty
+    //     let succedent = Dis (Imp (P, Q), Imp (Q, R))
+    //     generateAndCheckClassicalProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent)
+    //     // let proof =
+    //     //     let l1 = LEM Q
+    //     //     let l4 = Assumption "Q"
+    //     //     let l5 = ImpI (("P", P), Assumption "Q")
+    //     //     let l6 = DisI1 (l5, Imp (Q, R))
 
-        //     let l9 = NegE (Assumption "Q", Assumption "neg_Q")
-        //     let l10 = BotE (l9, R)
-        //     let l11 = ImpI (("Q", Q), l10)
-        //     let l12 = DisI2 (Imp (P, Q), l11)
-        //     DisE (l1, ("Q", l6), ("neg_Q", l12))
-        // checkProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof) true
+    //     //     let l9 = NegE (Assumption "Q", Assumption "neg_Q")
+    //     //     let l10 = BotE (l9, R)
+    //     //     let l11 = ImpI (("Q", Q), l10)
+    //     //     let l12 = DisI2 (Imp (P, Q), l11)
+    //     //     DisE (l1, ("Q", l6), ("neg_Q", l12))
+    //     // checkProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof) true
+
+
+    // [(⊤ → ⊤) ∧ (⊤ → P)] ¬Q ∨ P ∧ Q
+    let check_maybe_stuck_proof =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0))]
+        let antecedents = Map.ofList [("Prem", Con (Imp (Top, Top), Imp (Top, P)))]
+        let succedent = Dis (Neg Q, Con(P, Q))
+        
+        // generateAndCheckProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent) true
+        generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent)
+
 
     // //Exercise 2.3.1(a) (USES FIRST ORDER RULES)
     // let check_2_3_1_a =
@@ -226,8 +237,8 @@ let printAndWriteGeneratedProofsAndCheck () =
     //         ExiE ("Assump_ExiI", l1, ("x'", b2))
     //     checkProof "Proof Exercise 2.3.9(a)" (pred_fun_arities, antecedents, succedent, proof) false
 
-    // printfn "\nProofs from LICS Exam:"
-    // // LICS Exam question that uses MT and Double negation (USES CLASSICAL RULES)
+    printfn "\nProofs from LICS Exam:"
+    // LICS Exam question that uses MT and Double negation (USES CLASSICAL RULES)
     let check_Exam_question_MT_Double_negation_elim =
         let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
         let antecedents = Map.ofList [("Premise", Con (Imp (S, R), Imp (Neg T, Neg R)))]

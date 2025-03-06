@@ -75,6 +75,7 @@ let ruleToLatex rule =
         | NegE_b  (l1, l2) -> sprintf "\\elim\\neg \\textsc{ %d %d}" l1 l2
         | NegI_b  (i1, i2) -> sprintf "\\intro\\neg \\textsc{ %d-%d}" i1 i2
         | BotE_b  l -> sprintf "\\elim\\bot \\textsc{ %d}" l
+        | Cut_b  (l, (i1, i2)) -> sprintf "cut \\textsc{ %d %d-%d}" l i1 i2
         | PBC_b (i1, i2) -> sprintf "PBC \\textsc{ %d-%d}" i1 i2
         | ExiE_b  (l, (i1, i2)) -> sprintf "\\elim\\exists \\textsc{ %d %d-%d}" l i1 i2
         | ExiI_b  l -> sprintf "\\intro\\exists \\textsc{ %d}" l 

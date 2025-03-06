@@ -97,6 +97,7 @@ type Proof =
   | NegI  of (AssumpName * Formula) * Proof
   | BotE  of Proof * Formula
   | TopI
+  | Cut   of Proof * (AssumpName * Formula * Proof)   // Gamma |- A ; Gamma, A |- B ==> B  
   // Classic Propositional Rules
   | PBC   of (AssumpName * Formula) * Proof
   // Intuitionistic First-Order Rules
@@ -106,7 +107,18 @@ type Proof =
   | AllI  of (VarName * Proof) * VarName              // (x' ; Gamma |- P[x'/x]) ; x                    ==>  All x. P
   | EqI   of Term                                     // t                                              ==>  t = t
   | EqE   of (Formula * VarName) * Proof * Proof      // (P ; x) ; Gamma |- t1 = t2 ; Gamma |- P[t1/x]  ==>  P[t2/x]
-//| Lemma of Proof * LemmaName
+  
+  // Proof_A     ImpI(Assume A, Proof_B_Assuming_A)
+  // Gamma |- A, Gamma |- A => B
+  // --------------------------- ImpE
+  //         Gamma |- B
+
+  //   G |- A   G,A |- B
+  //   -----------------
+  //        G |- B
+
+
+
 type PredOrFun = PredType | FunType
 //                  antecedents |- succedent by proof
 type ProofSchema = Map<Name, PredOrFun * arity> * Map<AssumpName, Formula> * Formula * Proof
@@ -164,7 +176,8 @@ let rec getAssumptions proof =
     Set.singleton assump
   | DisE (p1, (assump1, p2), (assump2, p3)) ->
     Set.unionMany ((Set.ofList [assump1 ; assump2])::(List.map getAssumptions [p1 ; p2 ; p3]))
-  | ExiE (assump, p1, (_, p2)) ->
+  | ExiE (assump, p1, (_, p2)) 
+  | Cut (p1, (assump, _, p2)) ->
     Set.add assump (Set.union (getAssumptions p1) (getAssumptions p2))
   | ImpI ((assump, _), p)
   | NegI ((assump, _), p)
@@ -179,7 +192,7 @@ let rec getAssumptions proof =
   | AllI ((_, p), _) -> getAssumptions p
   | ConI (p1, p2)
   | ImpE (p1, p2)
-  | NegE (p1, p2) 
+  | NegE (p1, p2)
   | EqE (_, p1, p2) -> Set.union (getAssumptions p1) (getAssumptions p2)
   | TopI -> Set.empty
   | EqI _ -> Set.empty

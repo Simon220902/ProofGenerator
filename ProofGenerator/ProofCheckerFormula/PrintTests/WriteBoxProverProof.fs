@@ -170,4 +170,19 @@ let writeBoxProverProof () =
             MT S l3 (Assumption "Neg_R")
         // checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
         File.AppendAllText(filePath, (ppBoxProver "test_of_getAssumptions_and_pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof)))
+    let proof_using_cut_rule =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0)); ("R", (PredType, 0))]
+        let antecedents = Map.ofList [("prem1", Con (P, R)); ("prem2", Imp (P, R)); ("prem3", Imp (R, Q))]
+        let succedent = Q
+        let proof =
+            let p1 = Assumption "prem1"
+            let p2 = Assumption "prem2"
+            let p3 = Assumption "prem3"
+            let proof_P = ConE1 p1
+            let proof_P_imp_Q =
+                let proof_R = ImpE (p2, Assumption "P")
+                ImpE (p3, proof_R)
+            Cut (proof_P, ("P", P, proof_P_imp_Q))
+        // checkProof "Test of cut rule" (pred_fun_arities, antecedents, succedent, proof) false
+        File.AppendAllText(filePath, (ppBoxProver "proof_using_cut_rule" (pred_fun_arities, antecedents, succedent, proof)))
     ()
