@@ -277,6 +277,7 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
             | res -> res
     helper 10
 
+// Strong Glivenko
 let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof =
     let dblneg_succedent = Neg (Neg succedent) //Imp (Imp (succedent, Bot), Bot)
     match iterativeDeepeningWithProof max_depth proof_refs dblneg_succedent with

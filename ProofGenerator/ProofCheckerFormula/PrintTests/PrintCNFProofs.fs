@@ -36,9 +36,9 @@ let printNormalizedCNFProof () =
     let testCNFNormalize formula print_on_success test_name = 
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
         let (pred_fun_arities1, antecedents1, succedent1, proof1) = proofschema1
-        let normalized_proof1 = normalizeProof proof1
+        let normalized_proof1 = normalizeProof (pred_fun_arities1, antecedents1, succedent1, proof1)
         let (pred_fun_arities2, antecedents2, succedent2, proof2) = proofschema2
-        let normalized_proof2 = normalizeProof proof2
+        let normalized_proof2 = normalizeProof (pred_fun_arities2, antecedents2, succedent2, proof2)
         printfn "\n**************************** %s TEST ****************************" test_name
         printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
         printfn "=========================== PROOF TO CNF ==========================="
