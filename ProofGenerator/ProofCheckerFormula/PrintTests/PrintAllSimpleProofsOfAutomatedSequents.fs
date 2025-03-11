@@ -48,7 +48,7 @@ let writeProvableSequent () =
 let proofTheStuff () =
     let stopwatch = Stopwatch.StartNew()  // Start the stopwatch
     printf "\rFinding valid sequents: %s" "Incomplete" 
-    let lst = generateAllValidPropositianalFormulas 3 [Pred ("P", []); Pred ("Q", [])]
+    let lst = generateAllValidPropositianalFormulas 3 [Pred ("P", [])] //[Pred ("P", []); Pred ("Q", [])]
     let lst_len = lst.Length
     printf "\rFinding valid sequents: %s" "Complete  "
     printfn "\nFound %d valid sequents" lst_len
@@ -63,7 +63,7 @@ let proofTheStuff () =
     let mutable proof_stopwatch = Stopwatch.StartNew()
     let mutable last_proof_speed = 0.0
     let mutable latest_time = 0.0
-    let intuitionistic_max_depth = 20
+    let intuitionistic_max_depth = 22
     let classical_max_depth = 50
 
     let rec generateAndCheckProofOfGeneratedSequentsTest i sequent_list = 
@@ -93,10 +93,15 @@ let proofTheStuff () =
                     intuitionistic <- intuitionistic + 1
             with
             | _ ->
-                let proof = iterativeDeepeningWithProofClassical classical_max_depth proof_refs succedent
-                let checked_proof = check true (pred_fun_arities, antecedents, succedent, proof)
-                if checked_proof = () then
-                    classical <- classical + 1
+                try
+                    let proof = iterativeDeepeningWithProofClassical classical_max_depth proof_refs succedent
+                    let checked_proof = check true (pred_fun_arities, antecedents, succedent, proof)
+                    if checked_proof = () then
+                        classical <- classical + 1
+                with
+                | _ ->
+                    // printfn "Classic proof search failed for sequent: %s" (ppSequent antecedents succedent)
+                    failwithf "Classic proof search failed for sequent: %s" (ppSequent antecedents succedent)
 
             generateAndCheckProofOfGeneratedSequentsTest (i+1) tail
         | [] ->

@@ -29,6 +29,7 @@
     <Compile Include="PrintTests/PrintLambda.fs" />
     <Compile Include="PrintTests/PrintAllSimpleProofsOfAutomatedSequents.fs" />
     <Compile Include="PrintTests/JSONFormula.fs" />
+    <Compile Include="PrintTests/TestCutOffHeuristics.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

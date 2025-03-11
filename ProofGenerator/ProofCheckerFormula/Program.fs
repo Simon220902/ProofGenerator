@@ -32,3 +32,6 @@ PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()
+
+(* Cut-off heuristic test *)
+// TestCutOffHeuristics.testClassicalProvedIntuitionistically()
