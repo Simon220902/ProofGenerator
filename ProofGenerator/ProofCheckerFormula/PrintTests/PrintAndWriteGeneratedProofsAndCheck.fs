@@ -18,9 +18,9 @@ let printAndWriteGeneratedProofsAndCheck () =
             Map.toList antecedents
             |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
             |> Map.ofList
-        let (inv_proof, proof) =
+        let proof =
             match iterativeDeepeningWithProof max_depth proof_refs succedent with
-            | Some proofs -> proofs
+            | Some proof -> proof
             | None -> failwithf "COULD NOT FIND PROOF - %s" proof_and_sequent
         // printfn "InvProof:\n%A" inv_proof
         let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
@@ -50,10 +50,13 @@ let printAndWriteGeneratedProofsAndCheck () =
             |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
             |> Map.ofList
         printfn "Generating proof."
-        let proof = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+        let proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
         // let succedent = Imp (Imp (succedent, Bot), Bot)//Neg (Neg succedent)
-        printfn "Proof:\n%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
-        printfn "Checked? %b" ((check true (pred_fun_arities, antecedents, succedent, proof)) = ())
+        match proof_opt with
+        | Some proof ->
+            printfn "Proof:\n%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
+            printfn "Checked? %b" ((check true (pred_fun_arities, antecedents, succedent, proof)) = ())
+        | None -> failwithf "Could not find classical proof %s|-%s" (String.concat "," (List.map ppFormula (Map.toList antecedents |> List.map snd))) (ppFormula succedent)
         // let normalized = normalizeProof proof
         // printfn "Proof Normalized:\n%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, normalized) |> ppBoxProof)
         // printfn "Normalized Checked? %b" ((check true (pred_fun_arities, antecedents, succedent, normalized)) = ())
@@ -170,26 +173,26 @@ let printAndWriteGeneratedProofsAndCheck () =
     
     
     // //Exercise 1.2.3(q) (USES CLASSICAL RULES)
-    // let check_1_2_3_q =
-    //     let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0)); ("R", (PredType, 0))]
-    //     let antecedents = Map.empty
-    //     let succedent = Dis (Imp (P, Q), Imp (Q, R))
-    //     generateAndCheckClassicalProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent)
-    //     // let proof =
-    //     //     let l1 = LEM Q
-    //     //     let l4 = Assumption "Q"
-    //     //     let l5 = ImpI (("P", P), Assumption "Q")
-    //     //     let l6 = DisI1 (l5, Imp (Q, R))
+    let check_1_2_3_q =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0)); ("R", (PredType, 0))]
+        let antecedents = Map.empty
+        let succedent = Dis (Imp (P, Q), Imp (Q, R))
+        generateAndCheckClassicalProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent)
+        // let proof =
+        //     let l1 = LEM Q
+        //     let l4 = Assumption "Q"
+        //     let l5 = ImpI (("P", P), Assumption "Q")
+        //     let l6 = DisI1 (l5, Imp (Q, R))
 
-    //     //     let l9 = NegE (Assumption "Q", Assumption "neg_Q")
-    //     //     let l10 = BotE (l9, R)
-    //     //     let l11 = ImpI (("Q", Q), l10)
-    //     //     let l12 = DisI2 (Imp (P, Q), l11)
-    //     //     DisE (l1, ("Q", l6), ("neg_Q", l12))
-    //     // checkProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof) true
+        //     let l9 = NegE (Assumption "Q", Assumption "neg_Q")
+        //     let l10 = BotE (l9, R)
+        //     let l11 = ImpI (("Q", Q), l10)
+        //     let l12 = DisI2 (Imp (P, Q), l11)
+        //     DisE (l1, ("Q", l6), ("neg_Q", l12))
+        // checkProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof) true
 
 
-    // [(⊤ → ⊤) ∧ (⊤ → P)] ¬Q ∨ P ∧ Q
+    // [(⊤ → ⊤) ∧ (⊤ → P)] |- ¬Q ∨ P ∧ Q
     let check_maybe_stuck_proof =
         let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0))]
         let antecedents = Map.ofList [("Prem", Con (Imp (Top, Top), Imp (Top, P)))]
