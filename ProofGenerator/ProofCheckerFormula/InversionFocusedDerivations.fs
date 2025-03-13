@@ -57,17 +57,19 @@ let ourprintfn s =
 
 let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta, omega), (suc_tp, f)) : (FocusedProof * Proof) option =
     // SEQUENT BASED CUT-OFF HEURISTIC
-    if false then
-    //if Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
+    // if false then
+    if Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
         ourprintfn "SEQUENT BASED CUT-OFF HEURISTIC"
         None
     else
-        //let sequents_already_tried = Set.add ((delta, omega), (suc_tp, f)) sequents_already_tried
+        let sequents_already_tried = Set.add ((delta, omega), (suc_tp, f)) sequents_already_tried
     // END OF SEQUENT BASED CUT-OFF HEURISTIC
         let seq = ((delta, omega), (suc_tp, f))
         let sp_pr = searchProcedureWithProof sequents_already_tried (depth-1) proof_refs
         let sp = searchProcedureWithProof sequents_already_tried (depth-1)
-        if depth <= 0 then None
+        if depth <= 0 then 
+            // failwithf "Max depth(%i). Could not find proof: %s|-%s" depth (String.concat "," (List.map ppFormula omega)) (ppFormula f)
+            None
         else
         match ((delta, omega), (suc_tp, f)) with
         | ((_, []), (Passive, P)) when List.contains P delta ->
@@ -283,15 +285,15 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
         Map.toList proof_refs
         |> List.map fst
     let rec helper cur_depth =
-        if cur_depth >= max_depth then
-            //printfn "GOT OVER MAX DEPTH"
+        if cur_depth > max_depth then
+            //failwithf "Max depth(%i). Could not find proof: %s|-%s" max_depth (String.concat "," (List.map ppFormula omega)) (ppFormula succedent)
             None
         else
             match searchProcedureWithProof Set.empty cur_depth proof_refs (([], omega), (Active, succedent)) with
             | None ->
                 helper (cur_depth + 1)
             | Some (_, proof) -> Some proof
-    helper 10
+    helper 1
 
 // Strong Glivenko
 let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
