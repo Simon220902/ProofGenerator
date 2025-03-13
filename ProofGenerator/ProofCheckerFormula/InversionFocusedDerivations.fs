@@ -57,8 +57,8 @@ let ourprintfn s =
 
 let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta, omega), (suc_tp, f)) : (FocusedProof * Proof) option =
     // SEQUENT BASED CUT-OFF HEURISTIC
-    // if false then
-    if Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
+    if depth <= 0 then None
+    elif Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
         ourprintfn "SEQUENT BASED CUT-OFF HEURISTIC"
         None
     else
@@ -67,10 +67,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
         let seq = ((delta, omega), (suc_tp, f))
         let sp_pr = searchProcedureWithProof sequents_already_tried (depth-1) proof_refs
         let sp = searchProcedureWithProof sequents_already_tried (depth-1)
-        if depth <= 0 then 
-            // failwithf "Max depth(%i). Could not find proof: %s|-%s" depth (String.concat "," (List.map ppFormula omega)) (ppFormula f)
-            None
-        else
         match ((delta, omega), (suc_tp, f)) with
         | ((_, []), (Passive, P)) when List.contains P delta ->
             ppRuleSeq "Init" seq
@@ -96,42 +92,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
             | _ -> // Here we are implementing the left synchronous rule. (Possibly slightly different form the notes) Where we check if any of the premises in Delta are implications and try to prove it from one of them.
                 let tryPrem prem =
                     match prem with
-                    (*
-                        // Does one of the left synchronous ones match?
-                        // | Neg A -> // Try to do negation elimination
-                        //     let subproofsA = sp_pr ((delta, []), (Active, A))
-                        //     match subproofsA with
-                        //     | Some (inv_proofA, proofA) ->
-                        //         let proofB =
-                        //             match Map.tryFind (Neg A) proof_refs with
-                        //             | Some proof_neg_A ->
-                        //                 let proof_A_imp_bot = negToImpBot A proof_neg_A
-                        //                 ImpE (proof_A_imp_bot, proofA)
-                        //             | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
-                        //         let subproofsR = sp (Map.add Bot proofB proof_refs) ((delta, [Bot]), (Passive, R))
-                        //         match subproofsR with
-                        //         | Some (inv_proofR, proofR) ->
-                        //             Some (ImpL (inv_proofA, inv_proofR), proofR)
-                        //         | None -> None
-                        //     | None -> None
-
-                            // Gamma, ~A |- A => Bot, Gamma |- A, ImpE, Bot
-
-                            // ppRuleSeq "ImpL" seq
-                            // let subproofsA = sp_pr ((delta, []), (Active, A))
-                            // match subproofsA with
-                            // | Some (inv_proofA, proofA) ->
-                            //     let proofB =
-                            //         match Map.tryFind (Imp (A, Bot)) proof_refs with
-                            //         | Some proof_A_imp_B -> ImpE (proof_A_imp_B, proofA)
-                            //         | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
-                            //     let subproofsR = sp (Map.add Bot proofB proof_refs) ((delta, [Bot]), (Passive, R))
-                            //     match subproofsR with
-                            //     | Some (inv_proofR, proofR) ->
-                            //         Some (ImpL (inv_proofA, inv_proofR), proofR)
-                            //     | None -> None
-                            // | None -> None
-                        *)
                     | Neg A ->
                         ppRuleSeq "NegL" seq
                         let subproofsA = sp_pr ((delta, []), (Active, A))
@@ -143,7 +103,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                                 | None -> failwithf "Proof of negation %s was not in proof_refs" (ppFormula prem)
                             // Is bot already in delta?
                             let subproofsR =
-                                // if false then
                                 if Map.containsKey Bot proof_refs then
                                     ourprintfn "CUT-OFF HEURISTIC NegL"
                                     None // CUT-OFF HEURISTIC
@@ -165,7 +124,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                                 | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
                             // Is B already in delta?
                             let subproofsR =
-                                // if false then
                                 if Map.containsKey B proof_refs then
                                     ourprintfn "CUT-OFF HEURISTIC ImpL"
                                     None // CUT-OFF HEURISTIC
@@ -273,7 +231,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                 match sp_pr ((L::delta, prems), (suc_tp, f)) with
                 | Some (inv_proof, proof) -> Some (LL inv_proof, proof)
                 | None -> None
-        // | _ -> failwithf "None of the cases matched in searchProcedureWithProof for %s ; %s ==> %s" (String.concat ", " (List.map ppFormula delta)) (String.concat ", " (List.map ppFormula omega)) (sprintf (match suc_tp with Active -> "%s ; *" | Passive -> "* ; %s") (ppFormula f))
 
 (*
 "In order to prove a sequent Gamma ==> A, we initialize our inversion-based procedure with the sequent
@@ -285,9 +242,7 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
         Map.toList proof_refs
         |> List.map fst
     let rec helper cur_depth =
-        if cur_depth > max_depth then
-            //failwithf "Max depth(%i). Could not find proof: %s|-%s" max_depth (String.concat "," (List.map ppFormula omega)) (ppFormula succedent)
-            None
+        if cur_depth > max_depth then None
         else
             match searchProcedureWithProof Set.empty cur_depth proof_refs (([], omega), (Active, succedent)) with
             | None ->
