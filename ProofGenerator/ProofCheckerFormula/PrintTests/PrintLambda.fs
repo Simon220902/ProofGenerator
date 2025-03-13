@@ -4,7 +4,11 @@ open LambdaPrettyPrinter
 open ProofSyntax
 open BoxProofSyntax
 
-
+let lambdaPPHelper proof_name (pred_fun_arities, antecedents, succedent, proof) =
+    let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
+    printfn "\n%s: %s" proof_name (ppSequent antecedents succedent)
+    printfn "LAMBDA:\n%s\n" (ppLambdaTerm proof)
+    printfn "BOXPROOF:\n%s\n" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
 
 let printProofsAsLambda () = 
     printfn "\n============ Lambda Pretty Printer ============"
@@ -23,22 +27,14 @@ let printProofsAsLambda () =
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Con (Q, P)
         let proof = ConI (ConE2 (Assumption "Prem"), ConE1 ( Assumption "Prem"))
-        let (antecedents, proof) = negToImpBotPreprocessor antecedents proof
-        printfn "\nProof Exercise 1.2.1(b)"
-        let (lp, tp) = translateProofToLambda antecedents proof
-        printfn "%A" lp
-        printfn "Resulting formula: %s" (ppFormula tp)
+        lambdaPPHelper "Proof Exercise 1.2.1(b)" (pred_fun_arities, antecedents, succedent, proof)
     //          (1.2.1(f))
     let check_1_2_1_f =
         let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0))]
         let antecedents = Map.empty
         let succedent = Imp (Con (P, Q), P)
         let proof = ImpI (("imp_assump", Con (P, Q)), ConE1 (Assumption "imp_assump"))
-        let (antecedents, proof) = negToImpBotPreprocessor antecedents proof
-        printfn "\nProof Exercise 1.2.1(f)"
-        let (lp, tp) = translateProofToLambda antecedents proof
-        printfn "%A" lp
-        printfn "Resulting formula: %s" (ppFormula tp)
+        lambdaPPHelper "Proof Exercise 1.2.1(f)" (pred_fun_arities, antecedents, succedent, proof)
 
     // LICS Assignment 2
     //Exercise 1.2.1(y)
@@ -55,11 +51,7 @@ let printProofsAsLambda () =
                 ConE1 (Assumption "Con_p_r"),
                 DisI2 (Q, ConE2 (Assumption "Con_p_r")))
             DisE (prem, ("Con_p_q",  box_ass_p_q), ("Con_p_r", box_ass_p_r))
-        let (antecedents, proof) = negToImpBotPreprocessor antecedents proof
-        printfn "\nProof Exercise 1.2.1(y)"
-        let (lp, tp) = translateProofToLambda antecedents proof
-        printfn "%A" lp
-        printfn "Resulting formula: %s" (ppFormula tp)
+        lambdaPPHelper "Proof Exercise 1.2.1(y)" (pred_fun_arities, antecedents, succedent, proof)
 
     //Exercise 1.2.3(n)
     let check_1_2_3_n =
@@ -71,13 +63,9 @@ let printProofsAsLambda () =
             let bot3 =
                 let bot1 = NegE (ConE1 (Assumption "Prem"), Assumption "neg_P")
                 let bot2 = NegE (ConE2 (Assumption "Prem"), Assumption "neg_Q")
-                DisE (Assumption "Dis", ("neg_P", bot1), ("neg_Q", bot2)) //Proof * Proof * Proof
+                DisE (Assumption "Dis", ("neg_P", bot1), ("neg_Q", bot2)) //Proof * Proof * (pred_fun_arities, antecedents, succedent, proof)
             NegI (("Dis", Dis (Neg P, Neg Q)), bot3)
-        let (antecedents, proof) = negToImpBotPreprocessor antecedents proof
-        printfn "\nProof Exercise 1.2.3(n)"
-        let (lp, tp) = translateProofToLambda antecedents proof
-        printfn "%A" lp
-        printfn "Resulting formula: %s" (ppFormula tp)
+        lambdaPPHelper "Proof Exercise 1.2.3(n)" (pred_fun_arities, antecedents, succedent, proof)
 
 
     //Exercise 1.2.3(q)
@@ -88,7 +76,6 @@ let printProofsAsLambda () =
 
         let proof =
             let l1 = LEM Q
-            
             let l4 = Assumption "Q"
             let l5 = ImpI (("P", P), Assumption "Q")
             let l6 = DisI1 (l5, Imp (Q, R))
@@ -98,81 +85,89 @@ let printProofsAsLambda () =
             let l11 = ImpI (("Q", Q), l10)
             let l12 = DisI2 (Imp (P, Q), l11)
             DisE (l1, ("Q", l6), ("neg_Q", l12))
-        let (antecedents, proof) = negToImpBotPreprocessor antecedents proof
-        let succedent = negToImpBotFormula succedent
-        printfn "%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
-
-        printfn "\nProof Exercise 1.2.3(q)"
-        let (lp, tp) = translateProofToLambda antecedents proof
-        printfn "%A" lp
-        printfn "Resulting formula: %s" (ppFormula tp)
+        lambdaPPHelper "Proof Exercise 1.2.3(q)" (pred_fun_arities, antecedents, succedent, proof)
 
     // //Exercise 2.3.1(a)
-    // let check_2_3_1_a =
-    //     let pred_fun_arities = Map.ofList [("0", (FunType, 0))]
-    //     let assumption_f = Con (Eq (Var "y", Fun ("0", [])), Eq (Var "y", Var "x"))
-    //     let antecedents = Map.ofList [("Prem", assumption_f)]
-    //     let succedent = Eq (Fun ("0", []), Var "x")
-    //     let proof =
-    //         EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
-    //     printfn "\nProof Exercise 2.3.1(a)"
-    //     printfn "%s\n" (translateProof proof |> ppLambdaTerm)
+    let check_2_3_1_a =
+        let pred_fun_arities = Map.ofList [("0", (FunType, 0))]
+        let assumption_f = Con (Eq (Var "y", Fun ("0", [])), Eq (Var "y", Var "x"))
+        let antecedents = Map.ofList [("Prem", assumption_f)]
+        let succedent = Eq (Fun ("0", []), Var "x")
+        let proof =
+            EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
+        lambdaPPHelper "Proof Exercise 2.3.1(a)" (pred_fun_arities, antecedents, succedent, proof)
 
-    // //Exercise 2.3.7(c)
-    // let check_2_3_7_c =
-    //     let pred_fun_arities = Map.ofList [("P", (PredType, 2))]
-    //     let antecedents = Map.ofList [("Premise", Exi ("x", All ("y", Pred ("P", [Var "x" ; Var "y"]))))]
-    //     let succedent = All ("y", Exi ("x", Pred ("P", [Var "x" ; Var "y"])))
-    //     let proof =
-    //         let l1 = Assumption "Premise"
-    //         let l3 = Assumption "Assump_ExiE"
-    //         let l5 = AllE (l3, Var "y'")
-    //         let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
-    //         let l7 = AllI (("y'", l6), "y")
-    //         ExiE ("Assump_ExiE", l1, ("x'", l7))
-    //     printfn "\nProof Exercise 2.3.7(c)"
-    //     printfn "%s\n" (translateProof proof |> ppLambdaTerm)
-    // //Exercise 2.3.9(a)
-    // let check_2_3_9_a =
-    //     let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("Q", (PredType, 1))]
-    //     let antecedents = Map.ofList [("Premise", Exi ("x", Imp (S, Q_pred "x")))]
-    //     let succedent = Imp (S, Exi ("x", Q_pred "x"))
-    //     let proof =
-    //         let l1 = Assumption "Premise"
-    //         let l2 = Assumption "Assump_ExiI"
-    //         let l3 = Assumption "Assump_S"
-    //         let b1 = ExiI (Q_pred "x", ImpE (l2, l3), Var "x'", "x")
-    //         let b2 = ImpI (("Assump_S", S), b1)
-    //         ExiE ("Assump_ExiI", l1, ("x'", b2))
-    //     printfn "\nProof Exercise 2.3.9(a)"
-    //     printfn "%s\n" (translateProof proof |> ppLambdaTerm)
+    //Exercise 2.3.7(c)
+    let check_2_3_7_c =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 2))]
+        let antecedents = Map.ofList [("Premise", Exi ("x", All ("y", Pred ("P", [Var "x" ; Var "y"]))))]
+        let succedent = All ("y", Exi ("x", Pred ("P", [Var "x" ; Var "y"])))
+        let proof =
+            let l1 = Assumption "Premise"
+            let l3 = Assumption "Assump_ExiE"
+            let l5 = AllE (l3, Var "y'")
+            let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
+            let l7 = AllI (("y'", l6), "y")
+            ExiE ("Assump_ExiE", l1, ("x'", l7))
+        lambdaPPHelper "Proof Exercise 2.3.7(c)" (pred_fun_arities, antecedents, succedent, proof)
 
-    // printfn "\nProofs from LICS Exam:"
-    // // LICS Exam question that uses MT and Double negation
-    // let check_Exam_question_MT_Double_negation_elim =
-    //     let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
-    //     let antecedents = Map.ofList [("Premise", Con (Imp (S, R), Imp (Neg T, Neg R)))]
-    //     let succedent = Imp (S, T)
-    //     let proof =
-    //         let l1 = Assumption "Premise"
-    //         let l2 = Assumption "Assump_S"
-    //         let l3 = ConE1 l1
-    //         let l4 = ImpE (l3, l2)
-    //         let l5 = ConE2 l1
-    //         let l6 = DblNegI R l4
-    //         let l7 = MT (Neg T) l5 l6
-    //         let l8 = DblNegE T l7
-    //         ImpI (("Assump_S", S), l8)
-    //     checkProof "LICS Exam Question 1.1(a)" (pred_fun_arities, antecedents, succedent, proof) true
-    // // Checking get_assumptions and pick new name
-    // let nested_macro_use =
-    //     let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
-    //     let antecedents = Map.ofList [("Premise", Imp (Neg (Imp (S, R)), T)) ; ("Neg_Neg_Neg_T", Neg (Neg ( Neg (T)))) ; ("Neg_R", Neg R)]
-    //     let succedent = Neg S
-    //     let proof =
-    //         let l1 = Assumption "Premise"
-    //         let l2 = MT (Neg (Imp (S, R))) l1 (DblNegE (Neg T) (Assumption "Neg_Neg_Neg_T"))
-    //         let l3 = DblNegE (Imp (S, R)) l2
-    //         MT S l3 (Assumption "Neg_R")
-    //     checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
+    //Exercise 2.3.9(a)
+    let check_2_3_9_a =
+        let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("Q", (PredType, 1))]
+        let antecedents = Map.ofList [("Premise", Exi ("x", Imp (S, Q_pred "x")))]
+        let succedent = Imp (S, Exi ("x", Q_pred "x"))
+        let proof =
+            let l1 = Assumption "Premise"
+            let l2 = Assumption "Assump_ExiI"
+            let l3 = Assumption "Assump_S"
+            let b1 = ExiI (Q_pred "x", ImpE (l2, l3), Var "x'", "x")
+            let b2 = ImpI (("Assump_S", S), b1)
+            ExiE ("Assump_ExiI", l1, ("x'", b2))
+        lambdaPPHelper "Proof Exercise 2.3.9(a)" (pred_fun_arities, antecedents, succedent, proof)
+
+    printfn "\nProofs from LICS Exam:"
+    // LICS Exam question that uses MT and Double negation
+    let check_Exam_question_MT_Double_negation_elim =
+        let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
+        let antecedents = Map.ofList [("Premise", Con (Imp (S, R), Imp (Neg T, Neg R)))]
+        let succedent = Imp (S, T)
+        let proof =
+            let l1 = Assumption "Premise"
+            let l2 = Assumption "Assump_S"
+            let l3 = ConE1 l1
+            let l4 = ImpE (l3, l2)
+            let l5 = ConE2 l1
+            let l6 = DblNegI R l4
+            let l7 = MT (Neg T) l5 l6
+            let l8 = DblNegE T l7
+            ImpI (("Assump_S", S), l8)
+        lambdaPPHelper "LICS Exam Question 1.1(a)" (pred_fun_arities, antecedents, succedent, proof)
+
+    // Checking get_assumptions and pick new name
+    let nested_macro_use =
+        let pred_fun_arities = Map.ofList [("S", (PredType, 0)) ; ("R", (PredType, 0)) ; ("T", (PredType, 0))]
+        let antecedents = Map.ofList [("Premise", Imp (Neg (Imp (S, R)), T)) ; ("Neg_Neg_Neg_T", Neg (Neg ( Neg (T)))) ; ("Neg_R", Neg R)]
+        let succedent = Neg S
+        let proof =
+            let l1 = Assumption "Premise"
+            let l2 = MT (Neg (Imp (S, R))) l1 (DblNegE (Neg T) (Assumption "Neg_Neg_Neg_T"))
+            let l3 = DblNegE (Imp (S, R)) l2
+            MT S l3 (Assumption "Neg_R")
+        lambdaPPHelper "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof)
+
+
+    let proof_using_cut_rule =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0)); ("R", (PredType, 0))]
+        let antecedents = Map.ofList [("prem1", Con (P, R)); ("prem2", Imp (P, R)); ("prem3", Imp (R, Q))]
+        let succedent = Q
+        let proof =
+            let p1 = Assumption "prem1"
+            let p2 = Assumption "prem2"
+            let p3 = Assumption "prem3"
+            let proof_P = ConE1 p1
+            let proof_P_imp_Q =
+                let proof_R = ImpE (p2, Assumption "P")
+                ImpE (p3, proof_R)
+            Cut (proof_P, ("P", P, proof_P_imp_Q))
+        lambdaPPHelper "Test of cut rule" (pred_fun_arities, antecedents, succedent, proof)
     ()
