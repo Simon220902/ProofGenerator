@@ -63,7 +63,7 @@ let proofTheStuff () =
     let mutable proof_stopwatch = Stopwatch.StartNew()
     let mutable last_proof_speed = 0.0
     let mutable latest_time = 0.0
-    let intuitionistic_max_depth = 22
+    let intuitionistic_max_depth = 30
     let classical_max_depth = 50
 
     let rec generateAndCheckProofOfGeneratedSequentsTest i sequent_list = 

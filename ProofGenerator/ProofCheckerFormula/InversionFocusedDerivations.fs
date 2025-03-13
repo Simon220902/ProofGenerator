@@ -57,7 +57,7 @@ let ourprintfn s =
 
 let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta, omega), (suc_tp, f)) : (FocusedProof * Proof) option =
     // SEQUENT BASED CUT-OFF HEURISTIC
-    //if false then
+    // if false then
     if Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
         ourprintfn "SEQUENT BASED CUT-OFF HEURISTIC"
         None
@@ -143,8 +143,8 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                                 | None -> failwithf "Proof of negation %s was not in proof_refs" (ppFormula prem)
                             // Is bot already in delta?
                             let subproofsR =
-                                if false then
-                                // if Map.containsKey Bot proof_refs then
+                                // if false then
+                                if Map.containsKey Bot proof_refs then
                                     ourprintfn "CUT-OFF HEURISTIC NegL"
                                     None // CUT-OFF HEURISTIC
                                 else sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
@@ -165,8 +165,8 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                                 | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
                             // Is B already in delta?
                             let subproofsR =
-                                if false then
-                                // if Map.containsKey B proof_refs then
+                                // if false then
+                                if Map.containsKey B proof_refs then
                                     ourprintfn "CUT-OFF HEURISTIC ImpL"
                                     None // CUT-OFF HEURISTIC
                                 else sp (Map.add B proofB proof_refs) ((delta, [B]), (Passive, R))
@@ -226,13 +226,9 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
             // "Use the unique applicable active rule and solve each of the subgoals recursively applying the procedure." p. 72
             // The unique applicable rules will be one of the left asynchronous ones.
             match prem with
-            | Con (A, B) ->
+            | Con (A, B) when not((Map.containsKey A proof_refs) && (Map.containsKey B proof_refs))-> // CUT-OFF HEURISTIC
                 ppRuleSeq "ConL" seq
                 let omega' = B::A::prems
-                // if (Map.containsKey A proof_refs) && (Map.containsKey B proof_refs) then
-                //     ourprintfn "CUT-OFF HEURISTIC ConL A and B"
-                //     None // CUT-OFF HEURISTIC
-                // else
                 let proof_refs' =
                     match Map.tryFind prem proof_refs with
                     | Some proof ->
@@ -247,15 +243,8 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                 match sp_pr ((delta, prems), (suc_tp, f)) with
                 | Some (inv_proof, proof) -> Some (TopL inv_proof, proof)
                 | None -> None
-            | Dis (A, B) ->
+            | Dis (A, B) when not (Map.containsKey A proof_refs ||  Map.containsKey B proof_refs) -> // CUT-OFF HEURISTIC
                 ppRuleSeq "DisL" seq
-                // if Map.containsKey A proof_refs then
-                //     ourprintfn "CUT-OFF HEURISTIC DisL A"
-                //     None // CUT-OFF HEURISTIC
-                // elif Map.containsKey B proof_refs then
-                //     ourprintfn "CUT-OFF HEURISTIC DisL B"
-                //     None // CUT-OFF HEURISTIC
-                // else
                 let dis_proof =
                     match Map.tryFind prem proof_refs with
                     | Some proof -> proof
