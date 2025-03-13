@@ -57,12 +57,12 @@ let ourprintfn s =
 
 let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta, omega), (suc_tp, f)) : (FocusedProof * Proof) option =
     // SEQUENT BASED CUT-OFF HEURISTIC
-    // if false then
-    if Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
+    if false then
+    //if Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
         ourprintfn "SEQUENT BASED CUT-OFF HEURISTIC"
         None
     else
-        let sequents_already_tried = Set.add ((delta, omega), (suc_tp, f)) sequents_already_tried
+        //let sequents_already_tried = Set.add ((delta, omega), (suc_tp, f)) sequents_already_tried
     // END OF SEQUENT BASED CUT-OFF HEURISTIC
         let seq = ((delta, omega), (suc_tp, f))
         let sp_pr = searchProcedureWithProof sequents_already_tried (depth-1) proof_refs
@@ -290,12 +290,12 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
             match searchProcedureWithProof Set.empty cur_depth proof_refs (([], omega), (Active, succedent)) with
             | None ->
                 helper (cur_depth + 1)
-            | res -> res
+            | Some (_, proof) -> Some proof
     helper 10
 
 // Strong Glivenko
-let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof =
+let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let dblneg_succedent = Neg (Neg succedent) //Imp (Imp (succedent, Bot), Bot)
     match iterativeDeepeningWithProof max_depth proof_refs dblneg_succedent with
-    | Some (_, dbl_neg_proof) -> DblNegE succedent dbl_neg_proof //dbl_neg_proof 
-    | None -> failwith "Classical proof search failed!"
+    | Some dbl_neg_proof -> Some (DblNegE succedent dbl_neg_proof) //dbl_neg_proof 
+    | None -> None

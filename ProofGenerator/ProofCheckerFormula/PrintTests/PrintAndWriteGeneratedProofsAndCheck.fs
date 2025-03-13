@@ -18,9 +18,9 @@ let printAndWriteGeneratedProofsAndCheck () =
             Map.toList antecedents
             |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
             |> Map.ofList
-        let (inv_proof, proof) =
+        let proof =
             match iterativeDeepeningWithProof max_depth proof_refs succedent with
-            | Some proofs -> proofs
+            | Some proof -> proof
             | None -> failwithf "COULD NOT FIND PROOF - %s" proof_and_sequent
         // printfn "InvProof:\n%A" inv_proof
         let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
@@ -50,10 +50,13 @@ let printAndWriteGeneratedProofsAndCheck () =
             |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
             |> Map.ofList
         printfn "Generating proof."
-        let proof = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+        let proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
         // let succedent = Imp (Imp (succedent, Bot), Bot)//Neg (Neg succedent)
-        printfn "Proof:\n%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
-        printfn "Checked? %b" ((check true (pred_fun_arities, antecedents, succedent, proof)) = ())
+        match proof_opt with
+        | Some proof ->
+            printfn "Proof:\n%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
+            printfn "Checked? %b" ((check true (pred_fun_arities, antecedents, succedent, proof)) = ())
+        | None -> failwithf "Could not find classical proof %s|-%s" (String.concat "," (List.map ppFormula (Map.toList antecedents |> List.map snd))) (ppFormula succedent)
         // let normalized = normalizeProof proof
         // printfn "Proof Normalized:\n%s" (makeBoxProof (pred_fun_arities, antecedents, succedent, normalized) |> ppBoxProof)
         // printfn "Normalized Checked? %b" ((check true (pred_fun_arities, antecedents, succedent, normalized)) = ())
