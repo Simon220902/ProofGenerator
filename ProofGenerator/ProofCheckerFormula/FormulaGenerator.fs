@@ -64,7 +64,7 @@ let genNValidMediumFormula = generateNValidFormulas generatorMediumFormula
 
 let genNValidSmallFormula = generateNValidFormulas generatorSmallFormula
 
-let generateAllValidPropositianalFormulas depth predicates =
+let generateAllSequents depth predicates =
     let rec fh depth =
         if depth < 1 then Map.empty
         elif depth = 1 then
@@ -110,18 +110,19 @@ let generateAllValidPropositianalFormulas depth predicates =
             Map.add depth (depth_formulas |> List.distinct) map
     let map = fh depth
     let formulas = Map.toList map |> List.collect snd |> List.distinct
-    let (invalid_formulas, valid_formulas) = 
-        List.foldBack (fun f (invalids, valids) ->
-            if validFormula f then
-                (invalids, f::valids)
-            else 
-                (f::invalids, valids)
-        ) formulas ([],[])
+    // let (invalid_formulas, valid_formulas) = 
+    //     List.foldBack (fun f (invalids, valids) ->
+    //         if validFormula f then
+    //             (invalids, f::valids)
+    //         else 
+    //             (f::invalids, valids)
+    //     ) formulas ([],[])
 
-    let formula_pairs = 
-        List.collect (fun f1 -> List.map (fun f2 -> ([f1], f2)) invalid_formulas) formulas
+    // let formula_pairs = 
+    //     List.collect (fun f1 -> List.map (fun f2 -> ([f1], f2)) formulas) formulas
 
-    (List.filter (fun (antecedent, succedent) ->
-        validProof antecedent succedent
-    ) formula_pairs)
-    @ List.map (fun elm -> ([], elm)) valid_formulas
+    // (List.filter (fun (antecedent, succedent) ->
+    //     validProof antecedent succedent
+    // ) formula_pairs)
+    // @ List.map (fun elm -> ([], elm)) valid_formulas
+    List.collect (fun f1 -> List.map (fun f2 -> ([f1], f2)) formulas) formulas

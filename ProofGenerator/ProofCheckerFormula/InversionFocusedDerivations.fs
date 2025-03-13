@@ -64,8 +64,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
     else
         let sequents_already_tried = Set.add ((delta, omega), (suc_tp, f)) sequents_already_tried
     // END OF SEQUENT BASED CUT-OFF HEURISTIC
-
-
         let seq = ((delta, omega), (suc_tp, f))
         let sp_pr = searchProcedureWithProof sequents_already_tried (depth-1) proof_refs
         let sp = searchProcedureWithProof sequents_already_tried (depth-1)
