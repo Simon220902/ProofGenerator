@@ -21,9 +21,10 @@ let testClassicalProvedIntuitionistically () =
             let omega =
                 Map.toList proof_refs
                 |> List.map fst
-            match searchProcedureWithProof Set.empty max_depth proof_refs (([], omega), (Active, succedent)) with
-            | Some proofs -> proofs
-            | None -> failwithf "COULD NOT FIND PROOF - %s" proof_and_sequent
+            match searchProcedureWithProof Map.empty max_depth proof_refs ((Set.empty, omega), (Active, succedent)) with
+            | Found proofs -> proofs
+            | CutOff -> failwithf "This can't be proven - %s" proof_and_sequent
+            | MaxDepth -> failwithf "This was not proven (hit max depth) - %s" proof_and_sequent
         // printfn "InvProof:\n%A" inv_proof
         let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
         
