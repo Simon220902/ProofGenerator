@@ -23,8 +23,8 @@ let rec ppLambdaTerm proof =
   | PBC   ((a, f), p) -> sprintf "(PBC %s.%s)" a (ppl p)
   | ExiE  (a, p1, (v, p2)) -> sprintf "let [%s, %s]=%s in %s" v a (ppl p1) (ppl p2)
   | ExiI  (f, p, t, v) -> sprintf "[%s, %s]" (ppTerm t) (ppl p)
-  | AllE  (p, t) -> sprintf "(%s %s)" (ppl p) (ppTerm t)
-  | AllI  ((v1, p), v2) -> sprintf "(\\%s.%s)" v2 (ppl p)
+  | AllE  (p, t) -> sprintf "(%s!%s)" (ppl p) (ppTerm t)
+  | AllI  ((v1, p), v2) -> sprintf "(?%s.%s)" v1 (ppl p)
   | EqI   t -> sprintf "(refl %s)" (ppTerm t)
   | EqE   ((f, v), p1, p2) -> sprintf "(subst %s %s %s)" v (ppl p1) (ppl p2) //THIS IS NOT QUITE RIGHT!
 
