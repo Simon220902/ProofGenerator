@@ -7,6 +7,8 @@
 (* This function call prints and checks some of the generated CNF proofs normalized *)
 // PrintCNFProofs.printNormalizedCNFProof ()
 
+PrintCNFProofs.printCNFProofsAndGeneratedProofs ()
+
 (* This function call writes boxprover syntax proofs to the file box_prover_proofs.elf *)
 // WriteBoxProverProof.writeBoxProverProof ()
 
@@ -28,7 +30,7 @@
 
 (* Trying to automatically prove automatically generated sequents *)
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff()
-PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel()
+// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel()
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent()
 
 (* JSON Experiment *)
