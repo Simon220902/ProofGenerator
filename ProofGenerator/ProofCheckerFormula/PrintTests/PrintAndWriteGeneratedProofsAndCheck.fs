@@ -264,6 +264,12 @@ let printAndWriteGeneratedProofsAndCheck () =
         let antecedents = Map.ofList [("Premise", Imp (Neg (Imp (S, R)), T)) ; ("Neg_Neg_Neg_T", Neg (Neg ( Neg (T)))) ; ("Neg_R", Neg R)]
         let succedent = Neg S
         generateAndCheckClassicalProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent)
+
+    // let invalid_seq = //(USES  CLASSICAL RULES)
+    //     let pred_fun_arities = Map.empty
+    //     let antecedents = Map.ofList [("Premise", Top)]
+    //     let succedent = Neg (Neg Bot)
+    //     generateAndCheckClassicalProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent)
         // let proof =
         //     let l1 = Assumption "Premise"
         //     let l2 = MT (Neg (Imp (S, R))) l1 (DblNegE (Neg T) (Assumption "Neg_Neg_Neg_T"))

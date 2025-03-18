@@ -211,6 +211,7 @@ let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSch
             | NegI ((a_name, f), p2) -> replaceAssumption a_name p' p2 |> np
             | neg_p' -> NegE  (p', neg_p')
         | NegI  ((a_name, f), p) -> NegI  ((a_name, f), np p)
+        | BotE  (bot_p, f) when f = Bot -> np bot_p
         | BotE  (bot_p, f) -> BotE  (np bot_p, f)
         | Cut (p1, (a_name, f, p2)) -> Cut (np p1, (a_name, f, np p2))
         // Classic Propositional Rules
