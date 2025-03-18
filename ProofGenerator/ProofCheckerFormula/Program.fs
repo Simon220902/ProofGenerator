@@ -26,10 +26,11 @@ PrintCNFProofs.printCNFProofsAndGeneratedProofs ()
 
 
 (* Trying out the Lambda pretty printer *)
-// PrintLambda.printProofsAsLambda ()
+PrintLambda.printProofsAsLambda ()
 
 (* Trying to automatically prove automatically generated sequents *)
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff()
+
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel()
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent()
 

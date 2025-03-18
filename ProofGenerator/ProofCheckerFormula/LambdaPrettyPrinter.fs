@@ -1,180 +1,267 @@
 module LambdaPrettyPrinter
 
 open ProofSyntax
-open Substitute
+
+
+// type MinimalLambda =
+//   | Hyp of AssumptionName
+//   | Tuple of Lambda * Lambda
+//   | Fst of Lambda
+//   | Snd of Lambda
+//   (*
+//     ??? Should Inl/Inr be parameterized with A? (As is done on p. 23)
+//     On p. 24 Inl and Inr have the annotation for the other element exactly as we have!!!
+//   *)
+//   | Inl of Lambda
+//   | Inr of Lambda
+//   | Case of Lambda * (AssumptionName * Formula * Lambda) * (AssumptionName * Formula * Lambda)
+//   | Mu of AssumptionName * Lambda // ??? This also needs the formula
+//   | Unit
+//   | NegApp of Lambda * Lambda * Formula //* on p. 23
+//   | Abort of Lambda // ??? I guess we also need the Formula here but I will wait to add it!
+//   | LambdaImp of AssumptionName * Lambda
+//   | ImpApp of Lambda * Lambda * Formula // Imp (A, B), we neeed A.
+//   | Let of Lambda * AssumpName * Formula * Lambda // ??? I guess we also need the formula
+//   | LambdaPBC of AssumpName * Lambda // ??? I guess we also need the formula here
+//   | LambdaAll of VarName * Lambda
+//   | AllApp of Lambda * Term
+//   | ExiIntro of Term * Lambda
+//   | ExiElim of VarName * AssumpName * Lambda * Formula * Lambda // THIS let [x, u] = E in I WOULD BE ExiElim (x, u, E, I)
+//   | Refl // ??? Should it be annotated with the term?
+//   | Subst of VarName * Formula * Lambda * (Term * Term) * Lambda // x', P, Gamma |- x = y, x, y, Gamma |- P[x/x'] (results in P[y/x'])
+
+
+// type Lambda =
+//   | Hyp of AssumptionName
+//   | Tuple of Lambda * Lambda
+//   | Fst of Lambda
+//   | Snd of Lambda
+//   (*
+//     ??? Should Inl/Inr be parameterized with A? (As is done on p. 23)
+//     On p. 24 Inl and Inr have the annotation for the other element exactly as we have!!!
+//   *)
+//   | Inl of Formula * Lambda
+//   | Inr of Formula * Lambda
+//   | Case of Lambda * (AssumptionName * Lambda) * (AssumptionName * Lambda)
+//   | Mu of AssumptionName * Lambda // ??? This also needs the formula
+//   | Unit
+//   | NegApp of Lambda * Lambda //* on p. 23
+//   | Abort of Lambda // ??? I guess we also need the Formula here but I will wait to add it!
+//   | LambdaImp of AssumptionName * Lambda
+//   | ImpApp of Lambda * Lambda
+//   | Let of Lambda * AssumpName * Lambda // ??? I guess we also need the formula
+//   | LambdaPBC of AssumpName * Lambda // ??? I guess we also need the formula here
+//   | LambdaAll of VarName * Lambda
+//   | AllApp of Lambda * Term
+//   | ExiIntro of Term * Lambda
+//   | ExiElim of VarName * AssumpName * Lambda * Lambda // THIS let [x, u] = E in I WOULD BE ExiElim (x, u, E, I)
+//   | Refl // ??? Should it be annotated with the term?
+//   | Subst of VarName * Formula * Lambda * Lambda // x', P, Gamma |- x = y, Gamma |- P[x/x'] (results in P[y/x'])
+
+// (*
+//   If we have the type of the assumptions always, is that then sufficient? (Then can we elide the second formula in DisI1/2?)
+// *)
+
+// (*
+//   Ok so it seems that in annotating it sufficiently to be able to do inference we end up with an equivalent syntax as we already have.
+//   I don't know if what we should possibly also try is to separate them into INTRO and ELIM rules?
+//   - What would this accomplish? hmm not sure?
+//   What outher avenues?
+//   - We could just pretty print with possible type annotations
+//   - - This would also require doing somehting equivalent to inference along the way, but would probably be nice?
+//   - - - And this would also require having the assumptions.
+//   - - If we made the syntax more sparse we would need to have some kind of ANYTHING type i.e. type variable, but then we would need to do unification, which Filinski said shouldn't be necessary?
+// *)
+
+
+// (*
+//   let proofToLambda proof : Lambda =
+//     let ptl = proofToLambda
+//     match proof with 
+//     | Assumption a -> Hyp a
+//     | ConE1 p -> Fst (ptl p)
+//     | ConE2 p -> snd (ptl p)
+//     | ConI  (p1, p2) -> Tuple (ptl p1, ptl p2)
+//     | DisE  (dis_p, (a1, p1), (a2, p2)) -> Case (ptl dis_p, (a1, ptl p1), (a2, ptl p2))
+//     | DisI1 (p1, f2) -> Inl (f2, ptl p1)
+//     | DisI2 (f1, p2) -> Inr (f1, ptl p2)
+//     | ImpE  (p1, p2) -> ImpApp (ptl p1, ptl p2)
+//     | ImpI  ((a, f), p) -> LambdaImp (a, ptl p)
+//     | NegE  (p1, p2) -> NegApp (ptl p1, ptl p2)
+//     | NegI  ((a, f), p) -> Mu (a, ptl p)
+//     | BotE  (p, f) -> Abort (ptl p)
+//     | TopI -> Unit
+//     | Cut   (p1, (a, f, p2)) -> Let (ptl p1, a, ptl p2)
+//     | PBC   ((a, f), p) -> LambdaPBC (a, ptl p)
+//     | ExiE  (a, exi_p, (v, p)) -> ExiElim (v, a, ptl exi_p, ptl p) // let [x, u] = E in I
+//     | ExiI  (f, p, t, v) -> 
+//     | AllE  (p, t) -> AllApp (ptl p, t)
+//     | AllI  ((v1, p), v2) -> LambdaAll (v1, ptl p)
+//     | EqI   t -> Refl
+//     | EqE   ((f, v), eq_p, p) -> Subst (v, f, ptl eq_p, ptl p)
+// *)
+
+// (*
+//   Do bi-directional type checking!
+
+
+//   let reportMistmatch term formula = failwith "There was a mismatch between formula %s and term %A" (ppFormula formula) term
+
+//   let check gamma term formula =
+//   let c = check gamma
+//   match (term, formula) with
+//   | (Hyp a, f) ->
+//     match Map.tryFind with
+//     | Some f' when f = f' -> true
+//     | Some f' ->
+//       printfn "Expected type of hypothesis %s did not match %s" (ppFormula f) (ppFormula f')
+//       false
+//   | (Tuple (l1, l2), Con (f1, f2)) -> (c l1 f1) && (c l2 f2)
+//   | (Fst l, f) ->
+//   | Snd of Lambda
+//   | Inl of Lambda // ??? Should Inl/Inr be parameterized with A? (As is done on p. 23)
+//   | Inr of Lambda
+//   | Case of Lambda * (AssumptionName * Lambda) * (AssumptionName * Lambda)
+//   | Mu of AssumptionName * Lambda
+//   | Unit
+//   | NegApp of Lambda * Lambda //* on p. 23
+//   | Abort of Lambda // ??? I guess we also need the Formula here but I will wait to add it!
+//   | LambdaImp of AssumptionName * Lambda
+//   | ImpApp of Lambda * Lambda
+//   | Let of Lambda * AssumpName * Lambda // ??? I guess we also need the formula
+//   | LambdaPBC of AssumpName * Lambda // ??? I guess we also need the formula here
+//   | LambdaAll of VarName * Lambda
+//   | AllApp of Lambda * Term
+//   | ExiIntro of Term * Lambda
+//   | ExiElim of VarName * AssumpName * Lambda * Lambda // THIS let [x, u] = E in I WOULD BE ExiElim (x, u, E, I)
+//   | Refl // ??? Should it be annotated with the term?
+//   | Subst of VarName * Formula * Lambda * Lambda // x', P, Gamma |- x = y, Gamma |- P[x/x'] (results in P[y/x'])
+// *)
+// let infer gamma term : Formula =
+//   let i = infer gamma
+//   match term with
+//   | Hyp a ->
+//     match Map.tryFind a gamma with
+//     | Some f -> f
+//     | None -> failwith "Hypothesis %s was not in antecedents" a
+//   | Tuple (l1, l2) -> Con (i l1, i l2)
+//   | Fst l ->
+//     match i l with
+//     | Con (f, _) -> f
+//     | f -> failwith "Term %A expected inner-term to be a conjunction but was %s" term (ppFormula f)
+//   | Snd l ->
+//     match i l with
+//     | Con (_, f) -> f
+//     | f -> failwith "Term %A expected inner-term to be a conjunction but was %s" term (ppFormula f)
+//   | Inl (f, l) -> Dis (f, i l)
+//   | Inr (f, l) -> Dis (i l, f)
+//   | Case (dis_l, (a1, l1), (a2, l2)) ->
+//     match i dis_l with
+//     | Dis (f1, f2) ->
+//       let gamma1 = Map.add a1 f1 gamma
+//       let gamma2 = Map.add a2 f2 gamma
+//       match (infer gamma1 l1, infer gamma2 l2) with
+//       | (f, f') when f = f' -> f
+//       | (f, f') -> failwith "The two subterms of %A expected to prove the same formula but proved %s and %s respectively" term (ppFormula f) (ppFormula f')
+//     | f -> failwith "Term %A expected to be a disjunction but was %s" dis_l (ppFormula f)
+//   | Mu (a, l) -> of AssumptionName * Lambda
+//   | Unit -> Top
+//   | NegApp of Lambda * Lambda //* on p. 23
+//   | Abort of Lambda // ??? I guess we also need the Formula here but I will wait to add it!
+//   | LambdaImp of AssumptionName * Lambda
+//   | ImpApp of Lambda * Lambda
+//   | Let of Lambda * AssumpName * Lambda // ??? I guess we also need the formula
+//   | LambdaPBC of AssumpName * Lambda // ??? I guess we also need the formula here
+//   | LambdaAll of VarName * Lambda
+//   | AllApp of Lambda * Term
+//   | ExiIntro of Term * Lambda
+//   | ExiElim of VarName * AssumpName * Lambda * Lambda // THIS let [x, u] = E in I WOULD BE ExiElim (x, u, E, I)
+//   | Refl // ??? Should it be annotated with the term?
+//   | Subst of VarName * Formula * Lambda * Lambda // x', P, Gamma |- x = y, Gamma |- P[x/x'] (results in P[y/x'])
+
+
+
+
+
+
+let rec ppLambdaTerm proof =
+  let ppl = ppLambdaTerm
+  match proof with
+  | Assumption a -> a
+  | ConE1 p -> sprintf "(fst %s)" (ppl p)
+  | ConE2 p -> sprintf "(snd %s)" (ppl p)
+  | ConI  (p1, p2) -> sprintf "(%s, %s)" (ppl p1) (ppl p2)
+  | DisE  (disp, (a1, p1), (a2, p2)) ->
+    sprintf "case(%s, %s.%s, %s.%s)" (ppl disp) a1 (ppl p1) a2 (ppl p2)
+  | DisI1 (p1, f2) -> sprintf "inl(%s)" (ppl p1)
+  | DisI2 (f1, p2) -> sprintf "inr(%s)" (ppl p2)
+  | ImpE  (p1, p2) -> sprintf "(%s %s)" (ppl p1) (ppl p2)
+  | ImpI  ((a, f), p) -> sprintf "(\\%s.%s)" a (ppl p)
+  | NegE  (p, negp) -> sprintf "(%s * %s)" (ppl negp) (ppl p)
+  | NegI  ((a, f), p) -> sprintf "(mu %s.%s)" a (ppl p)
+  | BotE  (p, f) -> sprintf "abort(%s, %s)" (ppl p) (ppFormula f)
+  | TopI -> "T"
+  | Cut   (pa, (a, fa, pb)) -> sprintf "let %s=%s in %s" a (ppl pa) (ppl pb)
+  | PBC   ((a, f), p) -> sprintf "(PBC %s.%s)" a (ppl p)
+  | ExiE  (a, p1, (v, p2)) -> sprintf "let [%s, %s]=%s in %s" v a (ppl p1) (ppl p2)
+  | ExiI  (f, p, t, v) -> sprintf "[%s, %s]" (ppTerm t) (ppl p)
+  | AllE  (p, t) -> sprintf "(%s!%s)" (ppl p) (ppTerm t)
+  | AllI  ((v1, p), v2) -> sprintf "(?%s.%s)" v1 (ppl p)
+  | EqI   t -> sprintf "(refl %s)" (ppTerm t)
+  | EqE   ((f, v), p1, p2) -> sprintf "(subst %s %s %s)" v (ppl p1) (ppl p2) //THIS IS NOT QUITE RIGHT!
+  // substitute x' in P via x = y for P[x/x'])
+
 
 (*
-Okay so what is my idea? I am going to make a type annotated thing?
-
-Then all overall Lambda "terms" are gonna have a type of Formula
-And then the variable in the lambda can be different?
-
+Things that are still a bit cursed:
+- Equality elimination! (Substitution variable doesn't really make sense?)
+- ForAll introduction! (the final variable is not present in the inner expression?)
 *)
 
-type LambdaType =
-    | F of Formula
-    | T
+// Trying to make fancy indentation
+// let rec ppLambdaTerm' max_width indent_level proof : (string * ColWidth * Multiline) =
+//   let indent_str = String.replicate indent_level "  "
+//   let ppl = ppLambdaTerm' max_width indent_level
+//   let ppli = ppLambdaTerm' max_width
+//   let (proof_str, proof_w, m) =
+//     match proof with
+//     | Assumption a -> (a, a.Length, false)
+//     | ConE1 p ->
+//       let (p, p_w, m) = ppl p
+//       (sprintf "(fst %s)" p, "(fst )".Length + p_w, m)
+//     | ConE2 p ->
+//       let (p, p_w, m) = ppl p
+//       (sprintf "(snd %s)" p, "(snd )".Length + p_w, m)
+//     | ConI  (p1, p2) ->
+//       let (p1_s, p1_w, m1) = ppl p1 // WE DO THIS MAYBE MULTIPLE TIMES
+//       let (p2_s, p2_w, m2) = ppl p2
+//       if (p1_w+"(,".Length + p2_w+")".Length) > max_width || m1 || m2 then
+//         let (p1_s, p1_w, m1) = ppli (indent_level+1) p1
+//         let (p1_s, p2_w, m2) = ppli (indent_level+1) p2
+//         (sprintf "(\n%s,\n%s\n%s)" p1 p2 indent_str, "(,".Length + (max p1_w p2_w), true)
+//       else (sprintf "(%s,%s)" p1 p2, "(,)".Length + p1_w + p2_w, false)
+//       // sprintf "(%s,%s)" (ppl p1) (ppl p2)
+//     // | DisE  (disp, (a1, p1), (a2, p2)) ->
+//     //   (sprintf "case(%s, %s.%s, %s.%s)" (ppl disp) a1 (ppl p1) a2 (ppl p2),
+//     // | DisI1 (p1, f2) -> sprintf "inl(%s)" (ppl p1)
+//     // | DisI2 (f1, p2) -> sprintf "inr(%s)" (ppl p2)
+//     // | ImpE  (p1, p2) -> sprintf "(%s %s)" (ppl p1) (ppl p2)
+//     // | ImpI  ((a, f), p) -> sprintf "(\\%s.%s)" a (ppl p)
+//     // | NegE  (p, negp) -> sprintf "(%s * %s)" (ppl negp) (ppl p)
+//     // | NegI  ((a, f), p) -> sprintf "(mu %s.%s)" a (ppl p)
+//     // | BotE  (p, f) -> sprintf "abort(%s, %s)" (ppl p) (ppFormula f)
+//     // | TopI -> "()"
+//     // | Cut   (pa, (a, fa, pb)) -> sprintf "let %s=%s in %s" a (ppl pa) (ppl pb)
+//     // | PBC   ((a, f), p) -> sprintf "(PBC %s.%s)" a (ppl p)
+//     // | ExiE  (a, p1, (v, p2)) -> sprintf "let [%s, %s]=%s in %s" v a (ppl p1) (ppl p2)
+//     // | ExiI  (f, p, t, v) -> sprintf "[%s, %s]" (ppTerm t) (ppl p)
+//     // | AllE  (p, t) -> sprintf "(%s %s)" (ppl p) (ppTerm t)
+//     // | AllI  ((v1, p), v2) -> sprintf "(\\%s.%s)" v2 (ppl p)
+//     // | EqI   t -> sprintf "(refl %s)" (ppTerm t)
+//     // | EqE   ((f, v), p1, p2) -> sprintf "(subst %s %s %s)" v (ppl p1) (ppl p2) //THIS IS NOT QUITE RIGHT!
+//     |_ -> sprintf "!NOT IMPLEMENTED YET!"
+//   (sprintf "%s%s" indent_str proof_str, proof_w, m)
 
-type LambdaTerm =
-  | V of string
-  | Lambda of (string * LambdaType) * LambdaTerm // Depending on the LambdaType of the variable it can be either implication or forall quantifier 
-  | App of LambdaTerm * LambdaTerm
-  | ConL of LambdaTerm  * LambdaTerm
-  | ExiTpl of (Term * string * LambdaTerm)
-  | Fst of LambdaTerm
-  | Snd of LambdaTerm
-  | Inl of LambdaTerm
-  | Inr of LambdaTerm
-  | Case of LambdaTerm * (string * LambdaTerm) * (string * LambdaTerm)
-  | Let of ((string * string) * LambdaTerm) * LambdaTerm // For ExiE let (x, u) = (t, M) in N
-  | LTop
-  | Abort // This might be a bit misunderstood?
-
-let rec negToImpBotFormula f =
-  let nibf = negToImpBotFormula
-  match f with
-  | Neg f' -> Imp (nibf f', Bot)
-  | Pred _ | Eq _ | Top | Bot -> f
-  | Con (f1, f2) -> Con (nibf f1, nibf f2)
-  | Dis (f1, f2) -> Dis (nibf f1, nibf f2)
-  | Imp (f1, f2) -> Imp (nibf f1, nibf f2)
-  | All (v, f) -> All (v, nibf f)
-  | Exi (v, f) -> Exi (v, nibf f)
-
-and negToImpBotProof proof =
-  let nibf = negToImpBotFormula
-  let nibp = negToImpBotProof
-  match proof with
-  | TopI
-  | EqI _
-  | Assumption _ -> proof
-  | ConE1 p -> ConE1 (nibp p)
-  | ConE2 p -> ConE2 (nibp p)
-  | AllE (p, t) -> AllE (nibp p, t)
-  | ConI  (p1, p2) -> ConI (nibp p1, nibp p2)
-  | ImpE  (p1, p2) -> ImpE (nibp p1, nibp p2)
-  | NegE  (p1, p2) -> NegE (nibp p1, nibp p2)
-  | DisI1 (p1, f2) -> DisI1 (nibp p1, nibf f2)
-  | DisI2 (f1, p2) -> DisI2 (nibf f1, nibp p2)
-  | BotE  (p, f) -> BotE (nibp p, nibf f)
-  | Cut (p1, (a, f, p2)) -> Cut (nibp p1, (a, nibf f, nibp p2))
-  | ImpI  ((a, f), p) -> ImpI ((a, nibf f), nibp p)
-  | NegI  ((a, f), p) -> NegI ((a, nibf f), nibp p)
-  | PBC   ((a, f), p) -> PBC ((a, nibf f), nibp p)
-  | DisE (p, (a1, p1), (a2, p2)) -> DisE (nibp p, (a1, nibp p1), (a2, nibp p2))
-  | ExiE (a, p1, (v, p2)) -> ExiE (a, nibp p1, (v, nibp p2))
-  | ExiI (f, p, t, v) -> ExiI (nibf f, nibp p, t, v)
-  | AllI ((v1, p), v2) -> AllI ((v1, nibp p), v2)
-  | EqE ((f, v), p1, p2) -> EqE ((nibf f, v), nibp p1, nibp p2)
-
-and negToImpBotPreprocessor antecedents proof =
-    (Map.map (fun _ f -> negToImpBotFormula f) antecedents, negToImpBotProof proof)
-
-let rec translateProofToLambda (antecedents : Map<string, Formula>) (proof : Proof) : (LambdaTerm * Formula) =
-  let tptl = translateProofToLambda antecedents
-  match proof with
-  | Assumption x ->
-    match Map.tryFind x antecedents with
-    // | Some (Neg f) -> (Lambda (("x", F f), LBot), Imp (f, Bot)) // Preprocessor should have done this.
-    | Some f -> (V x, f)
-    | None -> failwithf "Assumption %s was not active." x
-  | ConE1 p ->
-    let (lp, tp) = tptl p in
-        match tp with
-        | Con (f1, f2) ->
-            (Fst lp, f1)
-        | _ -> failwithf "Expected type of lambdaterm to be Con for ConE1 but was %s" (ppFormula tp) 
-  | ConE2 p ->
-      let (lp, tp) = tptl p in
-        match tp with
-        | Con (f1, f2) -> (Snd lp, f2)
-        | _ -> failwithf "Expected type of lambdaterm to be Con for ConE2 but was %s" (ppFormula tp) 
-  | ConI (p1, p2) ->
-    let ((lp1, tp1), (lp2, tp2)) = (tptl p1, tptl p2) in
-        (ConL (lp1, lp2), Con (tp1, tp2))
-  | DisE (p, (a1, p1), (a2, p2)) ->
-    let (lp, tp) = tptl p in
-      match tp with
-      | Dis (f1, f2) ->
-        let (lp1, tp1) = translateProofToLambda (Map.add a1 f1 antecedents) p1
-        let (lp2, tp2) = translateProofToLambda (Map.add a2 f2 antecedents) p2
-        if tp1 = tp2 then
-            (Case (lp, (a1, lp1), (a2, lp2)), tp1)
-        else failwithf "Expected the type of the two proofs in DisE to match but was %s <> %s" (ppFormula tp1) (ppFormula tp2)
-      | _ -> failwithf "Expected type of lambdaterm to be Dis for DisE but was %s" (ppFormula tp)
-  | DisI1 (p, f2) ->
-    let (lp, tp) = tptl p in
-    (Inl (lp), Dis (tp, f2))
-  | DisI2 (f1, p) ->
-    let (lp, tp) = tptl p in
-    (Inr (lp), Dis (f1, tp))
-  | ImpE (p1, p2) ->
-    let (lp_imp, tp_imp) = tptl p1
-    let (lp_lhs, tp_lhs) = tptl p2
-    match tp_imp with
-    | Imp (lhs, rhs) when lhs = tp_lhs ->
-        match lp_imp with
-        | Lambda ((_, F imp_tp_lhs), _) when imp_tp_lhs = tp_lhs -> (App (lp_imp, lp_lhs), rhs)
-        | _ -> failwithf "Expected lambdaterm to be Lambda with Formula variable but was %A" (lp_imp)
-    | _ -> failwithf "Expected p1 to be imp %s and p2 to be LHS of imp %s" (ppFormula tp_imp) (ppFormula tp_lhs)
-  | ImpI ((x, lhs_tp), p) ->
-    let (lp, rhs_tp) = translateProofToLambda (Map.add x lhs_tp antecedents) p
-    (Lambda ((x, F lhs_tp), lp), Imp (lhs_tp, rhs_tp))
-  | NegE (p1, p2) ->
-    printfn "NegE p1: %A p2 : %A" p1 p2
-    let (lp, tp) = tptl p1
-    let (lp_neg, tp_neg) = tptl p2
-    match (tp, tp_neg) with
-    | (f, Imp (f', Bot)) when f = f' -> // if it should somehow have been transformed to a imp already?
-        (App (Lambda (("x", F f'), Abort), lp), Bot)
-    | _ -> failwithf "For NegE we expect the one formula to be a negation of the other: %s and %s" (ppFormula tp) (ppFormula tp_neg)
-  | NegI ((x, f), p) ->
-    let (lp, rhs_tp) = translateProofToLambda (Map.add x f antecedents) p
-    match rhs_tp with
-    | Bot -> (Lambda ((x, F f), lp), Imp (f, Bot))
-    | _ -> failwithf "Expected RHS of NegI to be Bot but was %s" (ppFormula rhs_tp)
-  | BotE (p, f) ->
-    match tptl p with
-    | (Abort, Bot) -> (Abort, f)
-    | (lp, tp) -> failwithf "Expected BotE to get proof of Bot but got %s" (ppFormula tp)
-  | TopI -> (LTop, Top)
-  | PBC ((x, f), p) ->
-    // (AssumpName * Formula) * Proof
-    let (lp, tp) = translateProofToLambda (Map.add x (Imp (f, Bot)) antecedents) p
-    match tp with
-    | Bot -> (Lambda ((x, F (Imp (f, Bot))), lp), f)
-    | _ -> failwithf "Expected PBC to get proof of Bot but got %s" (ppFormula tp)
-    
-  | _ -> failwith "Rest not implemented yet"
-
-//   | ExiE (a, p1, (x, p2)) ->
-//   | ExiI (_, p, t, x) ->
-//   | AllE (p, t) ->
-//     let (lp, tp) = tptl p
-//     match (lp, tp) with
-//     | (Lambda ((x, T), all_lp), All (x', all_f))  ->
-//       (all_lp[t/x], substitute t x' all_f)
-//     | _ -> failwithf "LambdaTerm %A and universal formula %s" lp (ppFormula tp)
-//   | AllI ((x', p), x) -> // (VarName * Proof) * VarName
-//     let (lp, tp) = tptl p
-//     (all_lp[x/x], substitute t x' all_f)
-    
-    
-//   | _ -> failwith "Equal not implemented yet"
-//   | EqI t -> Abs ("x", Var "refl")
-//   | EqE ((_, x), p1, p2) -> 
-//       App (App (Var "eq_elim", translateProof p1), Abs (x, translateProof p2))
-
-
-// let rec ppLambdaTerm lt =
-//     let pplt = ppLambdaTerm
-//     match lt with
-//     | Var v -> v
-//     | Abs (x, M) -> sprintf "λ%s.(%s)" x (pplt M)       // λx. M 
-//     | App (lt1, lt2) -> sprintf "(%s %s)" (pplt lt1) (pplt lt2)   // M N
-//     | Pair (lt1, lt2) -> sprintf "(%s, %s)" (pplt lt1) (pplt lt2) // (M, N)
-//     | Fst lt -> sprintf "(fst %s)" (pplt lt)                // π₁ M
-//     | Snd lt -> sprintf "(snd %s)" (pplt lt)                // π₂ M
-//     | Inl lt -> sprintf "(inll %s)" (pplt lt)               // Left injection
-//     | Inr lt -> sprintf "(inlr %s)" (pplt lt)                // Right injection
-//     | Case (M, (nl, ltl), (nr, ltr)) -> sprintf "case(%s, %s.%s, %s.%s)" (pplt M) nl (pplt ltl) nr (pplt ltr)  // Case analysis
+// let ppLambdaTerm proof =
+//   let (s, _, _) = ppLambdaTerm 50 0 proof
+//   s
