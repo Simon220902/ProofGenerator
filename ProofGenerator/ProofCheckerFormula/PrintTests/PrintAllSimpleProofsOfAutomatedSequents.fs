@@ -101,11 +101,17 @@ let getShuffledFormulas formula_depth test_order predicates : Formula List * For
     else                     (formulas, shuffle formulas, shuffle formulas)// Shuffle formula list to get better time estimate
 
 let progressPrinter test_to_go sec_remaining =
-    let minute_string =
-        if sec_remaining >= 60 then sprintf "%i min" (sec_remaining / 60)
-        else sprintf "%i sec" sec_remaining
-    printf "\rTests to go: %-8d | Estimated time remaining %s " test_to_go minute_string
-
+    let minutes_remaining = sec_remaining / 60
+    let hours_remaining = minutes_remaining / 60
+    let days_remaining = hours_remaining / 24
+    let day_string = if days_remaining > 0 then sprintf "%i days " days_remaining else ""
+    let hour_string = if hours_remaining > 0 then sprintf "%2i hours " (hours_remaining - days_remaining * 24) else ""
+    let minutes_string = if minutes_remaining > 0 && days_remaining = 0 then sprintf "%2i min " (minutes_remaining - hours_remaining * 60) else ""
+    let seconds_string = 
+        if sec_remaining < 180 then
+            sprintf "%2i sec" (sec_remaining - minutes_remaining * 60)
+        else ""
+    printf "\rTests to go: %-8d | Estimated time remaining %s%s%s%s                                   " test_to_go day_string hour_string minutes_string seconds_string
 let printEndingText intuitionistic classical invalid sequent_num total_time =
     printfn "\rTests to go: %-8d | Estimated time remaining %i sec  " 0 0
     printfn "Finding all %d proofs took %f minutes" sequent_num total_time
