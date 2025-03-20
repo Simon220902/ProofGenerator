@@ -111,7 +111,8 @@ let progressPrinter test_to_go sec_remaining =
         if sec_remaining < 180 then
             sprintf "%2i sec" (sec_remaining - minutes_remaining * 60)
         else ""
-    printf "\rTests to go: %-8d | Estimated time remaining %s%s%s%s                                   " test_to_go day_string hour_string minutes_string seconds_string
+    let time_string = sprintf "%s%s%s%s" day_string hour_string minutes_string seconds_string
+    printf "\rTests to go: %-8d | Estimated time remaining %-17s" test_to_go time_string
 let printEndingText intuitionistic classical invalid sequent_num total_time =
     printfn "\rTests to go: %-8d | Estimated time remaining %i sec  " 0 0
     printfn "Finding all %d proofs took %f minutes" sequent_num total_time
