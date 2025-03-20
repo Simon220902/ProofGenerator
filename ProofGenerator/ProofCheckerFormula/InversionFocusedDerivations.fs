@@ -49,11 +49,11 @@ let pickFreeAssumptionNameInProofRefs proof_refs name =
     namePicker name
 
 let ppRuleSeq rule_str (((delta, omega), (suc_tp, f)) : FocusedSequent) =
-    // printfn "Trying to use rule %s on %s ; %s ==> %s" rule_str (if delta.Length > 0 then String.concat ", " (List.map ppFormula delta) else "*") (if omega.Length > 0 then String.concat ", " (List.map ppFormula omega) else "*") (sprintf (match suc_tp with Active -> "%s ; *" | Passive -> "* ; %s") (ppFormula f))
+    // printfn "Trying to use rule %s on %s ; %s ==> %s" rule_str (if (Set.count delta) > 0 then String.concat ", " (Set.map ppFormula delta) else "*") (if omega.Length > 0 then String.concat ", " (List.map ppFormula omega) else "*") (sprintf (match suc_tp with Active -> "%s ; *" | Passive -> "* ; %s") (ppFormula f))
     ()
 
 let ourprintfn s =
-    // printfn s
+    // printfn "%s" s
     ()
 
 type GeneratorResult = Found of (FocusedProof * Proof) | CutOff | MaxDepth
@@ -86,6 +86,60 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
             | ((prems, []), (Passive, R)) ->
                 // "Guess an inference rule to reduce the goal." p. 72
                 // tryRightSynchronous
+                let tryPrem prem =
+                    ourprintfn (sprintf "TRYING NEW PREM: %s" (ppFormula prem))
+                    match prem with
+                    | Neg A ->
+                        ppRuleSeq "NegL" seq    
+                        let subproofsA = sp_pr ((delta, []), (Active, A))
+                        match subproofsA with
+                        | Found (inv_proofA, proofA) ->
+                            let proofBot =
+                                match Map.tryFind (Neg A) proof_refs with
+                                | Some proof_neg_A -> NegE (proofA, proof_neg_A)
+                                | None -> failwithf "Proof of negation %s was not in proof_refs" (ppFormula prem)
+                            // Is bot already in delta?
+                            let subproofsR =
+                                if Map.containsKey Bot proof_refs then
+                                    ourprintfn "CUT-OFF HEURISTIC NegL"
+                                    CutOff // CUT-OFF HEURISTIC
+                                else sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
+                                // sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
+                            match subproofsR with
+                            | Found (inv_proofR, proofR) ->
+                                Found (NegL (inv_proofA, inv_proofR), proofR)
+                            | res -> res
+                        | res -> res
+
+                    | Imp (A, B) ->
+                        ppRuleSeq "ImpL" seq
+                        let subproofsA = sp_pr ((delta, []), (Active, A))
+                        match subproofsA with
+                        | Found (inv_proofA, proofA) ->
+                            let proofB =
+                                match Map.tryFind (Imp (A, B)) proof_refs with
+                                | Some proof_A_imp_B -> ImpE (proof_A_imp_B, proofA)
+                                | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
+                            // Is B already in delta?
+                            let subproofsR =
+                                if Map.containsKey B proof_refs then
+                                    ourprintfn "CUT-OFF HEURISTIC ImpL"
+                                    CutOff // CUT-OFF HEURISTIC
+                                else sp (Map.add B proofB proof_refs) ((delta, [B]), (Passive, R))
+                                // sp (Map.add B proofB proof_refs) ((delta, [B]), (Passive, R))
+                            match subproofsR with
+                            | Found (inv_proofR, proofR) ->
+                                Found (ImpL (inv_proofA, inv_proofR), proofR)
+                            | res -> res
+                        | res -> res
+                    | _ -> CutOff
+                let rec tryPrems hit_max_depth = function
+                    | [] -> if hit_max_depth then MaxDepth else CutOff
+                    | prem::prems ->
+                        match tryPrem prem with
+                        | Found res -> Found res
+                        | CutOff    -> tryPrems hit_max_depth prems
+                        | MaxDepth  -> tryPrems true prems
                 match R with
                 // Does one of the right synchronous ones match?
                 | Dis (A, B) ->
@@ -98,59 +152,8 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                         ppRuleSeq "DisR2" seq
                         match sp_pr ((delta, []), (Active, B)) with
                         | Found (inv_proof, proof) -> Found (DisR2 inv_proof, DisI2 (A, proof))
-                        | res2 -> if res1 = MaxDepth then MaxDepth else res2
+                        | res2 -> tryPrems (res1 = MaxDepth || res2 = MaxDepth) (prems|> Set.toList)// if res1 = MaxDepth then MaxDepth else res2
                 | _ -> // Here we are implementing the left synchronous rule. (Possibly slightly different form the notes) Where we check if any of the premises in Delta are implications and try to prove it from one of them.
-                    let tryPrem prem =
-                        match prem with
-                        | Neg A ->
-                            ppRuleSeq "NegL" seq
-                            let subproofsA = sp_pr ((delta, []), (Active, A))
-                            match subproofsA with
-                            | Found (inv_proofA, proofA) ->
-                                let proofBot =
-                                    match Map.tryFind (Neg A) proof_refs with
-                                    | Some proof_neg_A -> NegE (proofA, proof_neg_A)
-                                    | None -> failwithf "Proof of negation %s was not in proof_refs" (ppFormula prem)
-                                // Is bot already in delta?
-                                let subproofsR =
-                                    if Map.containsKey Bot proof_refs then
-                                        ourprintfn "CUT-OFF HEURISTIC NegL"
-                                        CutOff // CUT-OFF HEURISTIC
-                                    else sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
-                                match subproofsR with
-                                | Found (inv_proofR, proofR) ->
-                                    Found (NegL (inv_proofA, inv_proofR), proofR)
-                                | res -> res
-                            | res -> res
-
-                        | Imp (A, B) ->
-                            ppRuleSeq "ImpL" seq
-                            let subproofsA = sp_pr ((delta, []), (Active, A))
-                            match subproofsA with
-                            | Found (inv_proofA, proofA) ->
-                                let proofB =
-                                    match Map.tryFind (Imp (A, B)) proof_refs with
-                                    | Some proof_A_imp_B -> ImpE (proof_A_imp_B, proofA)
-                                    | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
-                                // Is B already in delta?
-                                let subproofsR =
-                                    if Map.containsKey B proof_refs then
-                                        ourprintfn "CUT-OFF HEURISTIC ImpL"
-                                        CutOff // CUT-OFF HEURISTIC
-                                    else sp (Map.add B proofB proof_refs) ((delta, [B]), (Passive, R))
-                                match subproofsR with
-                                | Found (inv_proofR, proofR) ->
-                                    Found (ImpL (inv_proofA, inv_proofR), proofR)
-                                | res -> res
-                            | res -> res
-                        | _ -> CutOff
-                    let rec tryPrems hit_max_depth = function
-                        | [] -> if hit_max_depth then MaxDepth else CutOff
-                        | prem::prems ->
-                            match tryPrem prem with
-                            | Found res -> Found res
-                            | CutOff    -> tryPrems hit_max_depth prems
-                            | MaxDepth  -> tryPrems true prems
                     tryPrems false (prems|> Set.toList)
             | ((_, _), (Active, _)) ->
                 // "Use the unique applicable active rule and solve each of the subgoals recursively applying the procedure." p. 72

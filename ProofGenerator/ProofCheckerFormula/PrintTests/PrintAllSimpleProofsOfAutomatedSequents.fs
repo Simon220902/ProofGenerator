@@ -9,45 +9,81 @@ open TruthTable
 open FSharp.Collections.ParallelSeq
 open System.Threading
 open BoxProofSyntax
+open IntuitionisticCounterModels
+open System
 
-type testCount = Intuitionistic | Classical | Valid_classical_failed | Invalid_classical_failed
-let formula_depth = 3
-let number_of_predicates = 2
-let predicate_names = [ for c in 'A' .. 'Z' -> string c ][.. number_of_predicates-1]
-let predicates = List.map (fun name -> Pred (name, [])) predicate_names
+type testCount = Intuitionistic | Classical | Invalid
+let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
 let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
-//let intial_depth = 30
-let intuitionistic_max_depth = 30
-let classical_max_depth = 30
-let testSequent premise succedent =
+let max_depth = 1000
+
+let testSequentMinimal premise succedent = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
+    // FOR INTUITIONISTIC COUNTER MODELS
+    let premise' = replaceNegationWithImplicationBot premise
+    let succedent' = replaceNegationWithImplicationBot succedent
+    let gamma = [premise']
+    let delta = [succedent']
+
+    let proof_refs =
+        Map.toList antecedents
+        |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
+        |> Map.ofList
+    if not (validProof prem_lst succedent) then Invalid
+    else
+        match iterativeDeepeningWithProof max_depth proof_refs succedent with
+        | Some proof -> 
+            check false (pred_fun_arities, antecedents, succedent, proof)
+            Intuitionistic
+        | None ->
+            let counter_model_opt = disprove (gamma, delta)
+            if Option.isNone counter_model_opt then 
+                failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
+            match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
+            | Some proof ->
+                check true (pred_fun_arities, antecedents, succedent, proof)
+                Classical
+            | None -> failwithf "Classically valid: Could not find classical proof for %s" (ppSequent antecedents succedent)
+
+let testSequentMaximal premise succedent = 
+    let prem_lst = [premise]
+    let antecedents = Map.ofList [("Prem", premise)]
+    // FOR INTUITIONISTIC COUNTER MODELS
+    let premise' = replaceNegationWithImplicationBot premise
+    let succedent' = replaceNegationWithImplicationBot succedent
+    let gamma = [premise']
+    let delta = [succedent']
+
     let proof_refs =
         Map.toList antecedents
         |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
         |> Map.ofList
 
-    // match iterativeDeepeningWithProof intial_depth proof_refs succedent with
-    // | Some proof -> 
-    //     // printfn "trying to prove %s \n%s" (ppSequent antecedents succedent) (makeBoxProof (pred_fun_arities,antecedents,succedent,proof) |> ppBoxProof)
-    //     check false (pred_fun_arities, antecedents, succedent, proof)
-    //     Intuitionistic
-    // | None -> 
-    if not (validProof prem_lst succedent) then 
-        Invalid_classical_failed
-    else
-        match iterativeDeepeningWithProof intuitionistic_max_depth proof_refs succedent with
-        | Some proof -> 
-            check false (pred_fun_arities, antecedents, succedent, proof)
-            Intuitionistic
-        | None -> 
-            match iterativeDeepeningWithProofClassical classical_max_depth proof_refs succedent with
-            | Some proof ->
-                check true (pred_fun_arities, antecedents, succedent, proof)
-                Classical
-            | None -> Valid_classical_failed
+    let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
+    let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+    let intuitionistic_counter_model_opt = disprove (gamma, delta)
+    let classic_counter_model = not (validProof prem_lst succedent)
 
-let getShuffledFormulas () : Formula List * Formula List * Formula List  =
+    match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model with
+    | Some intuitionistic_proof, Some classical_proof, false -> 
+        check false (pred_fun_arities, antecedents, succedent, intuitionistic_proof)
+        check true (pred_fun_arities, antecedents, succedent, classical_proof)
+        if Option.isNone intuitionistic_counter_model_opt then Intuitionistic
+        else failwithf "Intuitionistically Valid: Found counter model %A for %s" intuitionistic_counter_model_opt (ppSequent antecedents succedent)
+    | None, Some classical_proof, false ->
+        check true (pred_fun_arities, antecedents, succedent, classical_proof)
+        if Option.isSome intuitionistic_counter_model_opt then Classical
+        else failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
+    | None, None, true ->
+        if Option.isSome intuitionistic_counter_model_opt then Invalid
+        else failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
+    | Some intuitionistic_proof, None, _ -> failwithf "Found intuitionistic proof but not classical proof for %s" (ppSequent antecedents succedent)
+    | Some intuitionistic_proof, Some classical_proof, true -> failwithf "Classically invalid: But found intuitionistic and classical proof for %s" (ppSequent antecedents succedent)
+    | None, Some classical_proof, true -> failwithf "Classically invalid: But found classical proof for %s" (ppSequent antecedents succedent)
+    | None, None, false -> failwithf "Classically valid: Found no intuitionistic or classical proof for %s" (ppSequent antecedents succedent)
+      
+let getShuffledFormulas formula_depth test_order predicates : Formula List * Formula List * Formula List  =
     let shuffle lst =
         let rng = System.Random(2)
         let arr = lst |> List.toArray
@@ -60,7 +96,9 @@ let getShuffledFormulas () : Formula List * Formula List * Formula List  =
         arr |> Array.toList
 
     let formulas = generateAllFormulas formula_depth predicates
-    (formulas, shuffle formulas, shuffle formulas)
+    if test_order = 1   then (formulas,formulas,formulas)
+    elif test_order = 2 then (formulas, List.rev formulas, formulas)
+    else                     (formulas, shuffle formulas, shuffle formulas)// Shuffle formula list to get better time estimate
 
 let progressPrinter test_to_go sec_remaining =
     let minute_string =
@@ -68,26 +106,24 @@ let progressPrinter test_to_go sec_remaining =
         else sprintf "%i sec" sec_remaining
     printf "\rTests to go: %-8d | Estimated time remaining %s " test_to_go minute_string
 
-let printEndingText intuitionistic classical valid_classical_failed invalid_classical_failed sequent_num total_time =
+let printEndingText intuitionistic classical invalid sequent_num total_time =
     printfn "\rTests to go: %-8d | Estimated time remaining %i sec  " 0 0
     printfn "Finding all %d proofs took %f minutes" sequent_num total_time
     printfn "There were %i sequents which could be proven intuitionistically" intuitionistic
     printfn "There were %i sequents which could be only be proven classically" classical
-    if valid_classical_failed > 0 then
-        printfn "There were %i valid sequents which could not be be proven classically" valid_classical_failed
-    printfn "There were %i invalid sequents which could not be be proven classically" invalid_classical_failed
+    printfn "There were %i invalid sequents." invalid
     
-let proofTheStuff () =
+let proofTheStuff formula_depth (predicates : Formula list) testSequent test_order =
+    let number_of_predicates = predicates.Length
     printfn "\rFinding all formulas of depth %i and lower using %i or less predicates" formula_depth number_of_predicates
 
-    let (formulas, formulas_1, formulas_2) = getShuffledFormulas () // Shuffle formula list to get better time estimate
+    let (formulas, formulas_1, formulas_2) = getShuffledFormulas formula_depth test_order predicates // Shuffle formula list to get better time estimate
     let formulas_len = formulas.Length
     let sequent_num = formulas_len * formulas_len
     printfn "\rFound all %i formulas of depth %i and lower with %i or less predicates" formulas_len formula_depth number_of_predicates
     let mutable intuitionistic = 0
     let mutable classical = 0
-    let mutable valid_classical_failed = 0
-    let mutable invalid_classical_failed = 0
+    let mutable invalid = 0
 
     let mutable proof_stopwatch = Stopwatch.StartNew()
     let mutable latest_time = 0.0
@@ -102,17 +138,17 @@ let proofTheStuff () =
                 progressPrinter (sequent_num - index) ((sequent_num - index) / proof_per_speed)
             match testSequent premise succedent with
             | Intuitionistic           -> intuitionistic           <- intuitionistic + 1
-            | Classical                -> classical                <- classical + 1 
-            | Valid_classical_failed   -> valid_classical_failed   <- valid_classical_failed + 1
-            | Invalid_classical_failed -> invalid_classical_failed <- invalid_classical_failed + 1
+            | Classical                -> classical                <- classical + 1
+            | Invalid                  -> invalid                  <- invalid + 1
         ) formulas_2
     ) formulas_1
     proof_stopwatch.Stop()
-    printEndingText intuitionistic classical valid_classical_failed invalid_classical_failed sequent_num proof_stopwatch.Elapsed.TotalMinutes
+    printEndingText intuitionistic classical invalid sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
-let proofTheStuffParallel () =
+let proofTheStuffParallel formula_depth (predicates : Formula list) testSequent test_order =
+    let number_of_predicates = predicates.Length
     printf "\rFinding all formulas of depth %i and lower using %i or less predicates" formula_depth number_of_predicates
-    let (formulas, formulas_1, formulas_2) = getShuffledFormulas () // Shuffle formula list to get better time estimate
+    let (formulas, formulas_1, formulas_2) = getShuffledFormulas formula_depth test_order predicates
     let formulas_len = formulas.Length
     let sequent_num = formulas_len * formulas_len
 
@@ -121,8 +157,7 @@ let proofTheStuffParallel () =
 
     let intuitionistic = ref 0
     let classical = ref 0
-    let valid_classical_failed = ref 0
-    let invalid_classical_failed = ref 0
+    let invalid = ref 0
 
     let proof_stopwatch = Stopwatch.StartNew()
 
@@ -149,13 +184,63 @@ let proofTheStuffParallel () =
             match testSequent premise succedent with
             | Intuitionistic           -> Interlocked.Increment intuitionistic |> ignore
             | Classical                -> Interlocked.Increment classical |> ignore
-            | Valid_classical_failed   -> Interlocked.Increment valid_classical_failed |> ignore
-            | Invalid_classical_failed -> Interlocked.Increment invalid_classical_failed |> ignore
+            | Invalid                  -> Interlocked.Increment invalid |> ignore
         ) formulas_2
     ) formulas_1
 
     proof_stopwatch.Stop()
     outputDone := true  // Mark output as complete
     printerThread.Join()  // Ensure printer finishes
-    printEndingText !intuitionistic !classical !valid_classical_failed !invalid_classical_failed sequent_num proof_stopwatch.Elapsed.TotalMinutes
-    
+    printEndingText !intuitionistic !classical !invalid sequent_num proof_stopwatch.Elapsed.TotalMinutes
+
+let proofTheStuffUI () =
+    printfn "UI for selecting options.\nDefaults are given in parentheses if you want this simply press enter otherwise write the number of the option."
+    printf "Depth of formulas (Default=3): "
+    let depth = 
+        try
+            Console.ReadLine() |> int
+        with
+            |_-> 3
+    printf "Number of predicates (Default=2): "
+    let predicates =        
+        let num_preds =
+            try 
+                Console.ReadLine() |> int
+                    
+            with
+                |_-> 2
+                
+        List.map (fun name -> Pred (name, [])) predicate_names
+        |> List.take num_preds
+    printf "Run in parallel? [0=no, 1=yes](Default=yes): "
+    let do_in_parallel =
+        try
+            let int_inp = Console.ReadLine() |> int
+            if int_inp <> 0 || int_inp <> 1 then 1
+            else int_inp
+        with
+            |_-> 1
+    printf "Attempt all proofs/counter models: [0=no, 1=yes] (Default=no): " 
+    let testSequent =
+        let maximal_or_minimal =
+            try
+                let int_inp = Console.ReadLine() |> int
+                if int_inp <> 0 || int_inp <> 1 then 0
+                else int_inp
+            with
+                |_-> 0
+        if maximal_or_minimal = 0 then testSequentMinimal
+        else testSequentMaximal
+    printf "Order of sequents [0=random, 1=smallest first, 2=largest first] (Default=random): "
+    let test_order =
+        try
+            let int_inp = Console.ReadLine() |> int
+            if int_inp <> 0 || int_inp <> 1 || int_inp <> 2 then 0
+            else int_inp
+        with
+            |_-> 0
+    printfn "==================== Starting generation of proofs ===================="
+    if do_in_parallel = 1 then
+        proofTheStuffParallel depth predicates testSequent test_order
+    else
+        proofTheStuff depth predicates testSequent test_order

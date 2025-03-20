@@ -118,7 +118,6 @@ type Proof =
   //        G |- B
 
 
-
 type PredOrFun = PredType | FunType
 //                  antecedents |- succedent by proof
 type ProofSchema = Map<Name, PredOrFun * arity> * Map<AssumpName, Formula> * Formula * Proof
@@ -160,6 +159,17 @@ let extractPredFunArities formula =
       extractFromTerm m1 t2
   extractFromFormula Map.empty formula
 
+let rec replaceNegationWithImplicationBot f =
+  let rni = replaceNegationWithImplicationBot
+  match f with
+  | Top -> Imp (Bot, Bot) // JUST TESTING SOMETHING!!
+  | Bot | Pred _ | Eq  _ -> f
+  | Neg f' -> Imp(rni f', Bot)
+  | Con (f1, f2) -> Con (rni f1, rni f2)
+  | Dis (f1, f2) -> Dis (rni f1, rni f2)
+  | Imp (f1, f2) -> Imp (rni f1, rni f2)
+  | All (v, f) -> All (v, rni f)
+  | Exi (v, f) -> Exi (v, rni f)
 
 
 
