@@ -62,7 +62,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
     // SEQUENT BASED CUT-OFF HEURISTIC
     if depth <= 0 then MaxDepth
     else
-    //elif Set.contains ((delta, omega), (suc_tp, f)) sequents_already_tried then
         match Map.tryFind f sequents_already_tried with
         | Some a when Set.contains ((delta, omega), (suc_tp)) a ->
             ourprintfn "SEQUENT BASED CUT-OFF HEURISTIC"
@@ -72,7 +71,6 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                 match Map.tryFind f sequents_already_tried with
                 | Some a -> Map.add f (Set.add ((delta, omega), suc_tp) a) sequents_already_tried
                 | None   -> Map.add f (Set.singleton ((delta, omega), suc_tp)) sequents_already_tried
-            //let sequents_already_tried = Set.add ((delta, omega), (suc_tp, f)) sequents_already_tried
         // END OF SEQUENT BASED CUT-OFF HEURISTIC
             let seq = ((delta, omega), (suc_tp, f))
             let sp_pr = searchProcedureWithProof sequents_already_tried (depth-1) proof_refs
@@ -98,13 +96,11 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                                 match Map.tryFind (Neg A) proof_refs with
                                 | Some proof_neg_A -> NegE (proofA, proof_neg_A)
                                 | None -> failwithf "Proof of negation %s was not in proof_refs" (ppFormula prem)
-                            // Is bot already in delta?
                             let subproofsR =
                                 if Map.containsKey Bot proof_refs then
                                     ourprintfn "CUT-OFF HEURISTIC NegL"
                                     CutOff // CUT-OFF HEURISTIC
                                 else sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
-                                // sp (Map.add Bot proofBot proof_refs) ((delta, [Bot]), (Passive, R))
                             match subproofsR with
                             | Found (inv_proofR, proofR) ->
                                 Found (NegL (inv_proofA, inv_proofR), proofR)
@@ -120,13 +116,11 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                                 match Map.tryFind (Imp (A, B)) proof_refs with
                                 | Some proof_A_imp_B -> ImpE (proof_A_imp_B, proofA)
                                 | None -> failwithf "Proof of implication %s was not in proof_refs" (ppFormula prem)
-                            // Is B already in delta?
                             let subproofsR =
                                 if Map.containsKey B proof_refs then
                                     ourprintfn "CUT-OFF HEURISTIC ImpL"
                                     CutOff // CUT-OFF HEURISTIC
                                 else sp (Map.add B proofB proof_refs) ((delta, [B]), (Passive, R))
-                                // sp (Map.add B proofB proof_refs) ((delta, [B]), (Passive, R))
                             match subproofsR with
                             | Found (inv_proofR, proofR) ->
                                 Found (ImpL (inv_proofA, inv_proofR), proofR)
@@ -170,7 +164,7 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                 | Top ->
                     ppRuleSeq "TopR" seq
                     Found (TopR, TopI)
-                | Neg A -> //when not((Map.containsKey A proof_refs)) -> // NO CUT-OFF HEURISTIC?
+                | Neg A ->
                     ppRuleSeq "NegR" seq
                     let boti_assump_name = pickFreeAssumptionNameInProofRefs proof_refs "A_assump"
                     let Bot_subproofs = sp (Map.add A (Assumption boti_assump_name) proof_refs) ((delta, A::omega), (Active, Bot))
@@ -179,7 +173,7 @@ let rec searchProcedureWithProof sequents_already_tried depth proof_refs ((delta
                         Found (NegR inv_proofBot, NegI ((boti_assump_name, A), proofBot))
                     | res -> res
 
-                | Imp (A, B) -> // NO CUT-OFF HEURISTIC?
+                | Imp (A, B) ->
                     ppRuleSeq "ImpR" seq
                     let imp_assump_name = pickFreeAssumptionNameInProofRefs proof_refs "imp_assump"
                     let B_subproofs = sp (Map.add A (Assumption imp_assump_name) proof_refs) ((delta, A::omega), (Active, B))

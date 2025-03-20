@@ -69,7 +69,6 @@ let printAndWriteGeneratedProofsAndCheck () =
     let T = Pred ("T", [])
     let Q_pred x = Pred ("Q", [Var x])
     printfn "\nProofs from LICS Assignments:"
-    (*
     // LICS Assignment 1 
     //          (1.2.1(b))
     let check_1_2_1_b =
@@ -201,7 +200,7 @@ let printAndWriteGeneratedProofsAndCheck () =
         
         // generateAndCheckProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent) true
         generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent)
-    *)
+
     
     let intuitionistically_provable_sequent =
         //¬(⊤ → B) ⊢ (⊥ → ⊥) ∧ A ∨ (B → ⊥))
@@ -214,7 +213,7 @@ let printAndWriteGeneratedProofsAndCheck () =
         
         generateAndCheckProof "intuitionistically_provable_sequent" (pred_fun_arities, antecedents, succedent) true
 
-    (*
+
     // //Exercise 2.3.1(a) (USES FIRST ORDER RULES)
     // let check_2_3_1_a =
     //     let pred_fun_arities = Map.ofList [("0", (FunType, 0))]
@@ -289,5 +288,5 @@ let printAndWriteGeneratedProofsAndCheck () =
         //     let l3 = DblNegE (Imp (S, R)) l2
         //     MT S l3 (Assumption "Neg_R")
         // checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
-    *)
+
     ()
