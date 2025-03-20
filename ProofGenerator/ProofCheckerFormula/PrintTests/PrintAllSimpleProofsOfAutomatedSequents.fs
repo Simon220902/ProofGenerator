@@ -216,7 +216,7 @@ let proofTheStuffUI () =
     let do_in_parallel =
         try
             let int_inp = Console.ReadLine() |> int
-            if int_inp <> 0 || int_inp <> 1 then 1
+            if int_inp <> 0 && int_inp <> 1 then 1
             else int_inp
         with
             |_-> 1
@@ -225,7 +225,7 @@ let proofTheStuffUI () =
         let maximal_or_minimal =
             try
                 let int_inp = Console.ReadLine() |> int
-                if int_inp <> 0 || int_inp <> 1 then 0
+                if int_inp <> 0 && int_inp <> 1 then 0
                 else int_inp
             with
                 |_-> 0
@@ -235,7 +235,7 @@ let proofTheStuffUI () =
     let test_order =
         try
             let int_inp = Console.ReadLine() |> int
-            if int_inp <> 0 || int_inp <> 1 || int_inp <> 2 then 0
+            if int_inp <> 0 && int_inp <> 1 && int_inp <> 2 then 0
             else int_inp
         with
             |_-> 0
