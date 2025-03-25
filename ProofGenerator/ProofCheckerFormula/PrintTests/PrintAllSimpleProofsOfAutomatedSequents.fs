@@ -37,9 +37,17 @@ let testSequentMinimal premise succedent =
             check false (pred_fun_arities, antecedents, succedent, proof)
             Intuitionistic
         | None ->
-            let counter_model_opt = disprove (gamma, delta)
-            if Option.isNone counter_model_opt then 
+            let CRIP_opt = disprove (gamma, delta)
+            if Option.isNone CRIP_opt then 
                 failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
+            else
+                let kripkeCounterModel = makeCounterModel (Option.get CRIP_opt)
+                // Antecedents hold, but succedent does not in w1!
+                let antecedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel premise'
+                let succedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel succedent'
+                if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
+                then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
+
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
                 check true (pred_fun_arities, antecedents, succedent, proof)
@@ -62,7 +70,7 @@ let testSequentMaximal premise succedent =
 
     let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
-    let intuitionistic_counter_model_opt = disprove (gamma, delta)
+    let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
     let classic_counter_model = not (validProof prem_lst succedent)
 
     match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model with

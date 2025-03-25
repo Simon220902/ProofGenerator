@@ -1,4 +1,5 @@
-﻿(* This function call prints and checks some written proofs *)
+﻿open ProofSyntax
+(* This function call prints and checks some written proofs *)
 // PrintProofsAndCheck.printProofsAndCheck ()
 
 (* This function call prints and check some generated CNF proofs *)
@@ -29,10 +30,10 @@
 // PrintLambda.printProofsAsLambda ()
 
 (* Trying to automatically prove automatically generated sequents *)
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
+// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
+// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()
@@ -41,4 +42,4 @@ PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 // TestCutOffHeuristics.testClassicalProvedIntuitionistically()
 
 (* Intuitionistic Counter Models *)
-// PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
+PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
