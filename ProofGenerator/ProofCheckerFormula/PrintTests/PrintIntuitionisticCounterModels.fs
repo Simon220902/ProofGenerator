@@ -153,15 +153,15 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
         let gamma = [antecedent']
         let delta = [succedent']
         let disproof = (disprove (gamma, delta)) |> Option.get
-        let (first_w, worlds, relations) = makeCounterModel disproof
+        let relations = makeCounterModel disproof
         printfn "Disproof of %s: %A" name disproof
         printfn "Valid proof:%b" (validProof gamma succedent)
-        printfn "Models: %A" (first_w, worlds, relations)
-        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent) (checkFormulaInWorld (first_w, worlds, relations) succedent)
-        let proof = iterativeDeepeningWithProof 10000 (Map.ofList [antecedent', Assumption "prem"]) succedent'
-        match proof with
-        | Some p -> printfn "WE COULD FIND A PROOF!"
-        | None -> printfn "We could not find a proof?"
+        printfn "Models: %A" relations
+        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
+        // let proof = iterativeDeepeningWithProof 10000 (Map.ofList [antecedent', Assumption "prem"]) succedent'
+        // match proof with
+        // | Some p -> printfn "WE COULD FIND A PROOF!"
+        // | None -> printfn "We could not find a proof?"
 
 
     ()

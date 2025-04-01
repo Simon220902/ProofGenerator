@@ -4,7 +4,8 @@ open ProofSyntax
 
 type World = Set<PredName>
 //           First world * All worlds * Accessibility relation
-type KripkeModel = World * Set<World> * Map<World, Set<World>>
+type KripkeModel = Map<int, World*Set<int>>
+
 
 type CRIP =
   | Axiom of World
@@ -232,6 +233,7 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
     // OWN HEURISTIC: Gamma must not contain Bot
     // let gamma_contains_no_bot = List.fold (fun b f -> b && (if f = Bot then false else true)) true gamma
     // let gamma_no_bot = List.fold (fun b f -> match f with Bot -> false | _ -> b) true gamma
+    
     if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint && ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
       let cdb_imp_proofs_opt =
         List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
@@ -279,57 +281,56 @@ let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> 
     | None -> Map.add k vs m
   ) m1 m2
 
-let reflexiveClosure (worlds : Set<World>) (relations : Map<World, Set<World>>) : Map<World, Set<World>> =
-  Set.fold (fun m w ->
-    match Map.tryFind w m with
-    | Some ws -> Map.add w (Set.add w ws) m
-    | None -> Map.add w (Set.singleton w) m
-  ) relations worlds
+let reflexiveClosure (relations : KripkeModel) : KripkeModel =
+  Map.map (fun w_num (world, neighbors) -> (world, Set.add w_num neighbors))  relations
 
-let transitiveClosure (relations : Map<World, Set<World>>) : Map<World, Set<World>> =
+
+let transitiveClosure (relations : KripkeModel) : KripkeModel =
+
   let transitiveClosureStep relations =
-    Map.fold (fun m w ws ->
-      let ws' =
-        Set.fold (fun ws' w' ->
-          match Map.tryFind w' m with
-          | Some ws'' -> Set.union ws' ws''
-          | None -> ws'
-        ) Set.empty ws
-        |> Set.union ws
-      Map.add w ws' m
+    Map.fold (fun m w_num (w, neighbors) ->
+      let neighbors' =
+        Set.fold (fun neighbors' neighbor ->
+          match Map.tryFind neighbor m with
+          | Some (_, neighbors'') -> Set.union neighbors'' neighbors'
+          | None -> neighbors'
+        ) Set.empty neighbors
+        |> Set.union neighbors
+      Map.add w_num (w, neighbors') m
     ) relations relations
 
-  let rec helper (relations : Map<World, Set<World>>) : Map<World, Set<World>> =
+  let rec helper (relations : KripkeModel) : KripkeModel =
     let relations' = transitiveClosureStep relations
     if relations' = relations then relations
     else helper relations'
   helper relations
 
 let makeCounterModel (disproof : CRIP) : KripkeModel =
-  let rec makeCounterModelHelper (disproof : CRIP) worlds relations : KripkeModel = 
+  let mutable world_counter = 0
+  let newWorldNum () =
+    world_counter <- world_counter + 1
+    world_counter - 1
+  let rec makeCounterModelHelper (disproof : CRIP) relations : int*KripkeModel = 
     match disproof with
-    | Axiom w -> (w, Set.add w worlds, relations)
-    | R1 p | R2 p | R3 p | R4 p | R5 p | R6 p | R7 p | R8 p | R9 p | R10 p -> makeCounterModelHelper p worlds relations
+    | Axiom w ->
+      let w_num = newWorldNum ()
+      (w_num, (Map.add w_num (w, Set.empty) relations))
+    | R1 p | R2 p | R3 p | R4 p | R5 p | R6 p | R7 p | R8 p | R9 p | R10 p -> makeCounterModelHelper p relations
     | R11 (pKs, pK's, w) ->
-      let (worldsK_K', worlds', relations') =
-        List.fold (fun (ws, worlds, relations) p ->
-          let (w, worlds', relations') = makeCounterModelHelper p worlds relations
-          (Set.add w ws, worlds', mapUnion relations relations')
-        ) (Set.empty, worlds, relations) (pKs@pK's)
-      let final_worlds = Set.add w worlds'
-      let final_relations =
-        match Map.tryFind w relations' with
-        | Some vs -> Map.add w (Set.union vs worldsK_K') relations'
-        | None -> Map.add w worldsK_K' relations'
-      (w, final_worlds, final_relations)
-  let (w1, worlds, relations) = makeCounterModelHelper disproof Set.empty Map.empty
-  (w1, worlds, relations |> reflexiveClosure worlds |> transitiveClosure)
+      let w_num = newWorldNum ()
+      let (children, relations') =
+        List.fold (fun (children, relations) p ->
+          let (child_num, relations') = makeCounterModelHelper p relations
+          (Set.add child_num children, relations')
+        ) (Set.empty, relations) (pKs@pK's)
+      (w_num, Map.add w_num (w, children) relations')
+  let (w1, relations) = makeCounterModelHelper disproof Map.empty
+  relations |> reflexiveClosure |> transitiveClosure
 
-
-let checkFormulaInWorld ((w1, worlds, relations) : KripkeModel) (f : Formula) : bool =
+let checkFormulaInWorld (relations : KripkeModel) (f : Formula) : bool =
   // printfn "BEGINNING CHECKING: %s" (ppFormula f)
-  let rec checkFormulaInWorldHelper (w : World)  (f : Formula) : bool =
-    let cf = checkFormulaInWorldHelper w
+  let rec checkFormulaInWorldHelper (w_num : int)  (f : Formula) : bool =
+    let cf = checkFormulaInWorldHelper w_num
     let cfw = checkFormulaInWorldHelper
     match f with
     | Top ->
@@ -340,21 +341,22 @@ let checkFormulaInWorld ((w1, worlds, relations) : KripkeModel) (f : Formula) : 
       false
     | Pred (pn, _) ->
       // printfn "%s in %A : %b" pn w (Set.contains pn w)
+      let (w, _) = Map.find w_num relations
       Set.contains pn w
     | Con (f1, f2) -> (cf f1) && (cf f2)
     | Dis (f1, f2) -> (cf f1) || (cf f2)
     | Imp (f1, f2) ->
       // printfn "CHECKING IMP %s" (ppFormula f) 
-      let ws = Map.find w relations
-      Set.forall (fun u -> 
+      let (_, neighbors) = Map.find w_num relations
+      //let ws = Map.find w relations
+      Set.forall (fun u_num -> 
         // printfn "Doing world %A" u
-        ((not (cfw u f1)) || (cfw u f2))) ws
+        ((not (cfw u_num f1)) || (cfw u_num f2))) neighbors
     | Neg f ->
-      let ws = Map.find w relations
-      Set.forall (fun u -> not (cfw u f)) ws
+      let (_, neighbors) = Map.find w_num relations
+      Set.forall (fun u_num -> not (cfw u_num f)) neighbors
     | All _ | Exi _ | Eq _ -> failwith "Can't check first-order formulas!"
-  checkFormulaInWorldHelper w1 f
-
+  checkFormulaInWorldHelper 0 f
 
 (*
 Kripke semantics for propositional IL (cf. WP)
