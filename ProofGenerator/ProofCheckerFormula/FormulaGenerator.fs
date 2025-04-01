@@ -73,36 +73,15 @@ let generateAllFormulas depth predicates =
             let map = fh (depth - 1)
             let depth_minus_1_formulas = Map.find (depth - 1) map
             let all_formulas = Map.toList map |> List.collect snd
+            let connectors = [Con; Dis; Imp]
             let depth_formulas =
-                List.collect (fun formula1 -> 
-                    List.map (fun formula2 ->
-                        Con(formula1, formula2)
-                    ) all_formulas
-                    @
-                    List.map (fun formula2 ->
-                        Con(formula2, formula1)
-                    ) all_formulas
-                ) depth_minus_1_formulas
-                @
-                List.collect (fun formula1 -> 
-                    List.map (fun formula2 ->
-                        Dis(formula1, formula2)
-                    ) all_formulas
-                    @
-                    List.map (fun formula2 ->
-                        Dis(formula2, formula1)
-                    ) all_formulas
-                ) depth_minus_1_formulas
-                @
-                List.collect (fun formula1 -> 
-                    List.map (fun formula2 ->
-                        Imp(formula1, formula2)
-                    ) all_formulas
-                    @
-                    List.map (fun formula2 ->
-                        Imp(formula2, formula1)
-                    ) all_formulas
-                ) depth_minus_1_formulas
+                List.collect (fun connector -> 
+                    List.collect (fun f1 -> 
+                        List.collect (fun f2 -> 
+                            [connector(f1, f2);connector(f2, f1)]
+                        ) all_formulas
+                    ) depth_minus_1_formulas
+                ) connectors
                 @
                 List.map (fun formula1 -> 
                     Neg formula1
