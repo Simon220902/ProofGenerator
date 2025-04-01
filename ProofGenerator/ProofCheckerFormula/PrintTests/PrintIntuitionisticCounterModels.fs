@@ -3,9 +3,12 @@ module PrintIntuitionisticCounterModels
 open ProofSyntax
 open IntuitionisticCounterModels
 open TruthTable
+open InversionFocusedDerivations
 
 
 let printIntuitionisticCounterModels () =
+    let A = Pred ("A", [])
+    let B = Pred ("B", [])
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
     let R = Pred ("R", [])
@@ -37,19 +40,73 @@ let printIntuitionisticCounterModels () =
     //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent) (checkFormulaInWorld (first_w, worlds, relations) succedent)
 
 
-    let failing_formula_check2 =
-        //(A → ⊥) → ⊤ ∧ ⊥ ⊢ (A → B) → ⊤ ∧ A
-        let antecedent = replaceNegationWithImplicationBot (Imp (Imp (P, Bot), Con (Top, Bot)))
-        let succedent = replaceNegationWithImplicationBot (Imp (Imp (P, Q), Con (Top, P)))
-        let name = sprintf "Failing_formula_check2 (%s)" (ppSequent (Map.ofList [("", antecedent)]) succedent)
-        let gamma = [antecedent]
-        let delta = [succedent]
-        let disproof = (disprove (gamma, delta)) |> Option.get
-        let (first_w, worlds, relations) = makeCounterModel disproof
-        printfn "Disproof of %s: %A" name disproof
-        printfn "Valid proof:%b" (validProof gamma succedent)
-        printfn "Models: %A" (first_w, worlds, relations)
-        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent) (checkFormulaInWorld (first_w, worlds, relations) succedent)
+    // let failing_formula_check2 =
+    //     //(A → ⊥) → ⊤ ∧ ⊥ ⊢ (A → B) → ⊤ ∧ A
+    //     let antecedent = Imp (Imp (A, Bot), Con (Top, Bot))
+    //     let succedent = Imp (Imp (A, B), Con (Top, A))-
+    //     let antecedent' = replaceNegationWithImplicationBot antecedent
+    //     let succedent' = replaceNegationWithImplicationBot succedent
+    //     let name = sprintf "Failing_formula_check2 (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent)]) succedent) antecedent succedent
+    //     let gamma = [antecedent]
+    //     let delta = [succedent]
+    //     let disproof = (disprove (gamma, delta)) |> Option.get
+    //     let (first_w, worlds, relations) = makeCounterModel disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "Valid proof:%b" (validProof gamma succedent)
+    //     printfn "Models: %A" (first_w, worlds, relations)
+    //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent) (checkFormulaInWorld (first_w, worlds, relations) succedent)
+    
+    // let failing_formula_check2_simplified =
+    //     //(A → ⊥) → ⊤ ∧ ⊥ ⊢ (A → B) → ⊤ ∧ A
+    //     // ~~A |- (A -> B) -> A
+    //     // ~~A |- ~(~A \/ B) \/ A = (~~A /\ ~B) \/ A
+    //     let antecedent = replaceNegationWithImplicationBot (Neg (Neg A))
+    //     let succedent = replaceNegationWithImplicationBot (Dis (Con (Neg (Neg A), Neg B), A))
+    //     let name = sprintf "Failing_formula_check2_simplified (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent)]) succedent) antecedent succedent
+    //     let gamma = [antecedent]
+    //     let delta = [succedent]
+    //     let disproof = (disprove (gamma, delta)) |> Option.get
+    //     let (first_w, worlds, relations) = makeCounterModel disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "Valid proof:%b" (validProof gamma succedent)
+    //     printfn "Models: %A" (first_w, worlds, relations)
+    //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent) (checkFormulaInWorld (first_w, worlds, relations) succedent)
+        // printfn "========= Checking the other formula whether they hold in this counter model ========="
+        // let antecedent' = Imp (Imp (A, Bot), Con (Top, Bot))
+        // let succedent' = Imp (Imp (A, B), Con (Top, A))
+        // printfn "Holds in counter-model: Antecedent'=%b | Succedent'=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent') (checkFormulaInWorld (first_w, worlds, relations) succedent')
+    (*
+    NON_SIMPLIFIED:
+R11
+  ([Axiom (set ["P"])], [R3 (R11 ([R7 (Axiom (set ["P"; "Q"]))], [], set []))],
+   set [])
+Valid proof:true
+Models: (set [], set [set []; set ["P"]; set ["P"; "Q"]],
+ map
+   [(set [], set [set []; set ["P"]; set ["P"; "Q"]]);
+    (set ["P"], set [set ["P"]]); 
+    (set ["P"; "Q"], set [set ["P"; "Q"]])])
+Holds in counter-model: Antecedent=true | Succedent=true
+
+    SIMPLIFIED:
+R6
+  (R3
+     (R11
+        ([Axiom (set ["A"])], [R11 ([Axiom (set ["A"; "B"])], [], set ["B"])],
+         set [])))
+Valid proof:true
+Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
+ map
+   [(set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]]);
+    (set ["A"], set [set ["A"]]); 
+    (set ["A"; "B"], set [set ["A"; "B"]]);
+    (set ["B"], set [set ["A"; "B"]; set ["B"]])])
+
+    
+    
+    *)
+
+
     // let failing_formula_check3 =
     //     //(A → ⊥) → ⊤ ∧ ⊥ ⊢ (A → B) → ⊤ ∧ A
     //     //~~A ⊢ (A → B) → ⊤ ∧ A
@@ -86,6 +143,27 @@ let printIntuitionisticCounterModels () =
     //     let delta = [succedent]
     //     printfn "Disproof of %s: %A" name (disprove (gamma, delta))
     
+    let failing_formula_check2_simplified =
+        // ¬B → ⊤ → A ⊢ (B → A) → ⊤ ∧ A
+        let antecedent = Imp (Neg B, Imp (Top, A))
+        let succedent = Imp (Imp (B, A), Con (Top, A))
+        let antecedent' = replaceNegationWithImplicationBot antecedent
+        let succedent' = replaceNegationWithImplicationBot succedent
+        let name = sprintf "Failing_formula_check2_simplified (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+        let gamma = [antecedent']
+        let delta = [succedent']
+        let disproof = (disprove (gamma, delta)) |> Option.get
+        let (first_w, worlds, relations) = makeCounterModel disproof
+        printfn "Disproof of %s: %A" name disproof
+        printfn "Valid proof:%b" (validProof gamma succedent)
+        printfn "Models: %A" (first_w, worlds, relations)
+        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld (first_w, worlds, relations) antecedent) (checkFormulaInWorld (first_w, worlds, relations) succedent)
+        let proof = iterativeDeepeningWithProof 10000 (Map.ofList [antecedent', Assumption "prem"]) succedent'
+        match proof with
+        | Some p -> printfn "WE COULD FIND A PROOF!"
+        | None -> printfn "We could not find a proof?"
+
+
     ()
 (*
 System.AggregateException: One or more errors occurred.

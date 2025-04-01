@@ -92,3 +92,37 @@ let generateAllFormulas depth predicates =
 let generateAllSequents depth predicates =
     let formulas = generateAllFormulas depth predicates
     List.collect (fun f1 -> List.map (fun f2 -> ([f1], f2)) formulas) formulas
+
+type FormulaSize = int
+let generateAllFormulasOfSize size predicates =
+    // m assumes that all size-1 formulas are already generated
+    let makeConFormulas m size (con : Formula * Formula -> Formula) : Formula list = 
+        List.collect (fun i ->
+            let f1_size = (size-2)-i
+            let f2_size = i+1
+            List.collect (fun f1 ->
+                List.map (fun f2 -> con (f1, f2)) (Map.find f2_size m)
+            ) (Map.find f1_size m)
+        ) (List.init (size-2) id)
+    
+    let rec generateAllFormulasHelper m size predicates : Map<FormulaSize,(Formula list)> =
+        if size = 1 then Map.add 1 (Top::Bot::predicates) m
+        else
+            let m' = generateAllFormulasHelper m (size-1) predicates
+            let formulas_of_size =
+                // ~
+                List.map Neg (Map.find (size-1) m')
+                @ if size > 2 then
+                // \/
+                    makeConFormulas m' size Con
+                    // /\
+                    @ makeConFormulas m' size Dis
+                    // ->
+                    @ makeConFormulas m' size Imp
+                    else []
+            Map.add size formulas_of_size m'
+    generateAllFormulasHelper Map.empty size predicates |> Map.toList |> List.collect snd
+
+let generateAllSequentsOfSize size predicates =
+    let formulas = generateAllFormulasOfSize size predicates
+    List.collect (fun f1 -> List.map (fun f2 -> ([f1], f2)) formulas) formulas

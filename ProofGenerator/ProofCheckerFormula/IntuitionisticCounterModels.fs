@@ -22,13 +22,12 @@ type CRIP =
 
 type CRIPSequent = (Formula list) * (Formula list)
 
-
 let isDisjoint gamma delta = (Set.intersect (Set.ofList gamma) (Set.ofList delta)) = Set.empty
 
 let isAtom (f : Formula) : bool =
   match f with
   // | Top | Bot | Pred _ -> true
-  | Top | Bot | Pred _ -> true
+  | Bot | Pred _ -> true
   | _ -> false
 
 let isAtomicImplication (f : Formula) : bool =
@@ -40,12 +39,6 @@ let isNestedImplication (f : Formula) : bool =
   match f with
   | Imp (Imp (C, D), B) -> true
   | _ -> false
-//let rec negFreeFormula =
-// let listNoneFold folder_fun gamma delta =
-//   List.fold (fun res_opt (i, f) ->
-//     if Option.isNone res_opt then folder_fun f gamma delta i
-//     else res_opt
-//   ) None (List.indexed lst)
 
 let applyAxiom ((gamma, delta) : CRIPSequent) : (Formula list) option =
   let delta_only_atoms = List.fold (fun b f -> b && (isAtom f)) true delta
@@ -152,11 +145,6 @@ let tryRule9 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
   ) None (List.indexed gamma)
 
 let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
-  // let folder f gamma delta i = 
-  //   match f with
-  //   | Imp(Imp(C, D), B) -> Some ((B::(List.removeAt i gamma)), delta)
-  //   | _ -> None
-  // listNoneFold f gamma delta
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
       match f with
@@ -240,17 +228,18 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
 
     // Gamma and Delta are disjoint
     let isDeltaGammaDisjoint = isDisjoint gamma delta
-    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint && ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then
+
+    // OWN HEURISTIC: Gamma must not contain Bot
+    // let gamma_contains_no_bot = List.fold (fun b f -> b && (if f = Bot then false else true)) true gamma
+    // let gamma_no_bot = List.fold (fun b f -> match f with Bot -> false | _ -> b) true gamma
+    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint && ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
       let cdb_imp_proofs_opt =
         List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
           match res_opt_list with
           | Some p_lst ->
-            let gammai = List.removeAt i gamma'
+            let gammai = List.removeAt i gamma' 
             disprove ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
             |> Option.map (fun p -> p::p_lst) 
-            // match disprove ((Imp (Di, Bi))::(Ci)::gammi, [Di]) with
-            // | Some p -> Some (p::p_lst)
-            // | None -> None
           | None -> None
         ) (Some []) gamma_nested_implications
       let res =
@@ -283,40 +272,12 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
     elif Option.isSome r10 then r10 |> Option.get |> disprove |> Option.map R10
     else None
 
-// let makeCounterModel ((gamma, delta) : CRIPSequent) (disproof : CRIP) : KripkeModel =
-//   let rec makeCounterModelHelper ((gamma, delta) : CRIPSequent) (disproof : CRIP) worlds relations last_world : KripkeModel =
-//     match disproof with
-//     | Axiom ->
-//       let gamma = List.filter isAtom gamma
-//       let w = Set.ofList gamma
-//       (w, Set.add w worlds, relations)
-//     | R1 _ | R2 _ | R3 _ | R4 _ | R5 _ | R6 _ | R7 _ | R8 _ | R9 _ | R10 _ ->
-//      // MAKE ONE FOR EACH
-//     | R11 (_, _) ->
-//       let worldKs =
-
-//       let worldK's =
-//         let gamma' = gamma
-//         let (e_fs, delta) =
-//           List.fold (fun (e_fs, delta) f ->
-//             match f with
-//             | Imp e_f -> (e_f::e_fs, delta)
-//             | f -> (e_fs, f::delta)
-//           ) ([], []) delta
-
-//       let worldKsAndK's = Set.union worldKs worldK's
-//       let w = List.filter isAtom gamma |> Set.ofList
-//       let new_worlds = Set.add w worlds |> Set.union worldKsAndK's
-//       let new_relations = Map.add w worldKsAndK's relations
-//       (w, new_worlds, new_relations)
-
 let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> =
   Map.fold (fun m k vs ->
     match Map.tryFind k m with
     | Some vs' -> Map.add k (Set.union vs vs') m
     | None -> Map.add k vs m
   ) m1 m2
-
 
 let reflexiveClosure (worlds : Set<World>) (relations : Map<World, Set<World>>) : Map<World, Set<World>> =
   Set.fold (fun m w ->
@@ -344,8 +305,6 @@ let transitiveClosure (relations : Map<World, Set<World>>) : Map<World, Set<Worl
     else helper relations'
   helper relations
 
-
-
 let makeCounterModel (disproof : CRIP) : KripkeModel =
   let rec makeCounterModelHelper (disproof : CRIP) worlds relations : KripkeModel = 
     match disproof with
@@ -355,7 +314,6 @@ let makeCounterModel (disproof : CRIP) : KripkeModel =
       let (worldsK_K', worlds', relations') =
         List.fold (fun (ws, worlds, relations) p ->
           let (w, worlds', relations') = makeCounterModelHelper p worlds relations
-          
           (Set.add w ws, worlds', mapUnion relations relations')
         ) (Set.empty, worlds, relations) (pKs@pK's)
       let final_worlds = Set.add w worlds'
@@ -391,11 +349,9 @@ let checkFormulaInWorld ((w1, worlds, relations) : KripkeModel) (f : Formula) : 
       Set.forall (fun u -> 
         // printfn "Doing world %A" u
         ((not (cfw u f1)) || (cfw u f2))) ws
-      //(not (cf f1)) || (cf f2)
     | Neg f ->
       let ws = Map.find w relations
       Set.forall (fun u -> not (cfw u f)) ws
-      // not (cf f)
     | All _ | Exi _ | Eq _ -> failwith "Can't check first-order formulas!"
   checkFormulaInWorldHelper w1 f
 

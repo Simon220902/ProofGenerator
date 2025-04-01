@@ -91,7 +91,7 @@ let testSequentMaximal premise succedent =
     | None, Some classical_proof, true -> failwithf "Classically invalid: But found classical proof for %s" (ppSequent antecedents succedent)
     | None, None, false -> failwithf "Classically valid: Found no intuitionistic or classical proof for %s" (ppSequent antecedents succedent)
       
-let getShuffledFormulas formula_depth test_order predicates : Formula List * Formula List * Formula List  =
+let getShuffledFormulas formulas test_order : Formula List * Formula List  =
     let shuffle lst =
         let rng = System.Random(2)
         let arr = lst |> List.toArray
@@ -103,10 +103,9 @@ let getShuffledFormulas formula_depth test_order predicates : Formula List * For
             arr.[index] <- temp
         arr |> Array.toList
 
-    let formulas = generateAllFormulas formula_depth predicates
-    if test_order = 1   then (formulas,formulas,formulas)
-    elif test_order = 2 then (formulas, List.rev formulas, formulas)
-    else                     (formulas, shuffle formulas, shuffle formulas)// Shuffle formula list to get better time estimate
+    if test_order = 1   then (formulas,formulas)
+    elif test_order = 2 then (List.rev formulas, formulas)
+    else                     (shuffle formulas, shuffle formulas)// Shuffle formula list to get better time estimate
 
 let progressPrinter test_to_go sec_remaining =
     let minutes_remaining = sec_remaining / 60
@@ -128,14 +127,10 @@ let printEndingText intuitionistic classical invalid sequent_num total_time =
     printfn "There were %i sequents which could be only be proven classically" classical
     printfn "There were %i invalid sequents." invalid
     
-let proofTheStuff formula_depth (predicates : Formula list) testSequent test_order =
-    let number_of_predicates = predicates.Length
-    printfn "\rFinding all formulas of depth %i and lower using %i or less predicates" formula_depth number_of_predicates
-
-    let (formulas, formulas_1, formulas_2) = getShuffledFormulas formula_depth test_order predicates // Shuffle formula list to get better time estimate
+let proofTheStuff formulas testSequent test_order =
+    let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len = formulas.Length
     let sequent_num = formulas_len * formulas_len
-    printfn "\rFound all %i formulas of depth %i and lower with %i or less predicates" formulas_len formula_depth number_of_predicates
     let mutable intuitionistic = 0
     let mutable classical = 0
     let mutable invalid = 0
@@ -160,15 +155,10 @@ let proofTheStuff formula_depth (predicates : Formula list) testSequent test_ord
     proof_stopwatch.Stop()
     printEndingText intuitionistic classical invalid sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
-let proofTheStuffParallel formula_depth (predicates : Formula list) testSequent test_order =
-    let number_of_predicates = predicates.Length
-    printf "\rFinding all formulas of depth %i and lower using %i or less predicates" formula_depth number_of_predicates
-    let (formulas, formulas_1, formulas_2) = getShuffledFormulas formula_depth test_order predicates
+let proofTheStuffParallel formulas testSequent test_order =
+    let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len = formulas.Length
     let sequent_num = formulas_len * formulas_len
-
-    printfn "\rFound all %i formulas of depth %i and lower with %i or less predicates" formulas_len formula_depth number_of_predicates
-
 
     let intuitionistic = ref 0
     let classical = ref 0
@@ -210,12 +200,29 @@ let proofTheStuffParallel formula_depth (predicates : Formula list) testSequent 
 
 let proofTheStuffUI () =
     printfn "UI for selecting options.\nDefaults are given in parentheses if you want this simply press enter otherwise write the number of the option."
-    printf "Depth of formulas (Default=3): "
-    let depth = 
-        try
-            Console.ReadLine() |> int
-        with
-            |_-> 3
+    printf "Do you want formulas generated based on size or depth [0=size, 1=depth](Default=depth): "
+    let (by_depth_or_size, n) =
+        let by_depth_or_size =
+            try
+                let int_inp = Console.ReadLine() |> int
+                if int_inp = 0 then false
+                else true
+            with
+                |_-> true
+        let n =
+            if by_depth_or_size then
+                printf "Depth of formulas (Default=3): "
+                try
+                    Console.ReadLine() |> int
+                with
+                    |_-> 3
+            else
+                printf "Size of formulas (Default=5): "
+                try
+                    Console.ReadLine() |> int
+                with
+                    |_-> 5
+        (by_depth_or_size, n)
     printf "Number of predicates (Default=2): "
     let predicates =        
         let num_preds =
@@ -255,7 +262,18 @@ let proofTheStuffUI () =
         with
             |_-> 0
     printfn "==================== Starting generation of proofs ===================="
+    let formulas =
+        if by_depth_or_size then 
+            printf "\rFinding all formulas of depth %i and lower using %i or less predicates" n predicates.Length
+            let formulas = generateAllFormulas n predicates
+            printfn "\rFound all %i formulas of depth %i and lower with %i or less predicates" formulas.Length n predicates.Length
+            formulas
+        else
+            printf "\rFinding all formulas of size %i and lower using %i or less predicates" n predicates.Length
+            let formulas = generateAllFormulasOfSize n predicates
+            printfn "\rFound all %i formulas of size %i and lower with %i or less predicates" formulas.Length n predicates.Length
+            formulas
     if do_in_parallel = 1 then
-        proofTheStuffParallel depth predicates testSequent test_order
+        proofTheStuffParallel formulas testSequent test_order
     else
-        proofTheStuff depth predicates testSequent test_order
+        proofTheStuff formulas testSequent test_order
