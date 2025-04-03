@@ -158,11 +158,6 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
         printfn "Valid proof:%b" (validProof gamma succedent)
         printfn "Models: %A" relations
         printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
-        // let proof = iterativeDeepeningWithProof 10000 (Map.ofList [antecedent', Assumption "prem"]) succedent'
-        // match proof with
-        // | Some p -> printfn "WE COULD FIND A PROOF!"
-        // | None -> printfn "We could not find a proof?"
-
 
     ()
 (*
