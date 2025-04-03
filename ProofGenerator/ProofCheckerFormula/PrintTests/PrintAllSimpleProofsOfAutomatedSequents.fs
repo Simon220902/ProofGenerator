@@ -17,7 +17,7 @@ let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
 let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
 let max_depth = 1000
 
-let testSequentMinimal premise succedent = 
+let testSequentMinimal premise succedent : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
@@ -30,31 +30,43 @@ let testSequentMinimal premise succedent =
         Map.toList antecedents
         |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
         |> Map.ofList
-    if not (validProof prem_lst succedent) then Invalid
+    if not (validProof prem_lst succedent) then
+        let CRIP_opt = disprove_alternative (gamma, delta)
+        if Option.isNone CRIP_opt then 
+            failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
+        let kripkeCounterModel = makeCounterModel (Option.get CRIP_opt)
+        // Antecedents hold, but succedent does not in w1!
+        let antecedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel premise'
+        let succedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel succedent'
+        if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
+        then failwithf "Classically invalid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
+        let world_count = kripkeCounterModel.Count
+        Invalid, world_count, -1
     else
         match iterativeDeepeningWithProof max_depth proof_refs succedent with
         | Some proof -> 
             check false (pred_fun_arities, antecedents, succedent, proof)
-            Intuitionistic
+            let proof_depth = getProofDepth proof
+            Intuitionistic, -1, proof_depth
         | None ->
-            let CRIP_opt = disprove (gamma, delta)
+            let CRIP_opt = disprove_alternative (gamma, delta)
             if Option.isNone CRIP_opt then 
                 failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
-            else
-                let kripkeCounterModel = makeCounterModel (Option.get CRIP_opt)
-                // Antecedents hold, but succedent does not in w1!
-                let antecedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel premise'
-                let succedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel succedent'
-                if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
-                then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
-
+            let kripkeCounterModel = makeCounterModel (Option.get CRIP_opt)
+            // Antecedents hold, but succedent does not in w1!
+            let antecedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel premise'
+            let succedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel succedent'
+            if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
+            then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
+            let world_count = kripkeCounterModel.Count
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
                 check true (pred_fun_arities, antecedents, succedent, proof)
-                Classical
+                let proof_depth = getProofDepth proof
+                Classical, world_count, proof_depth
             | None -> failwithf "Classically valid: Could not find classical proof for %s" (ppSequent antecedents succedent)
 
-let testSequentMaximal premise succedent = 
+let testSequentMaximal premise succedent : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
@@ -77,14 +89,20 @@ let testSequentMaximal premise succedent =
     | Some intuitionistic_proof, Some classical_proof, false -> 
         check false (pred_fun_arities, antecedents, succedent, intuitionistic_proof)
         check true (pred_fun_arities, antecedents, succedent, classical_proof)
-        if Option.isNone intuitionistic_counter_model_opt then Intuitionistic
+        let proof_depth = getProofDepth intuitionistic_proof
+        if Option.isNone intuitionistic_counter_model_opt then Intuitionistic, -1, proof_depth
         else failwithf "Intuitionistically Valid: Found counter model %A for %s" intuitionistic_counter_model_opt (ppSequent antecedents succedent)
     | None, Some classical_proof, false ->
         check true (pred_fun_arities, antecedents, succedent, classical_proof)
-        if Option.isSome intuitionistic_counter_model_opt then Classical
+        let proof_depth = getProofDepth classical_proof
+        if Option.isSome intuitionistic_counter_model_opt then
+            let world_count = intuitionistic_counter_model_opt |> Option.get |> Map.count 
+            Classical, world_count, proof_depth
         else failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
     | None, None, true ->
-        if Option.isSome intuitionistic_counter_model_opt then Invalid
+        if Option.isSome intuitionistic_counter_model_opt then 
+            let world_count = intuitionistic_counter_model_opt |> Option.get |> Map.count 
+            Invalid, world_count, -1
         else failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
     | Some intuitionistic_proof, None, _ -> failwithf "Found intuitionistic proof but not classical proof for %s" (ppSequent antecedents succedent)
     | Some intuitionistic_proof, Some classical_proof, true -> failwithf "Classically invalid: But found intuitionistic and classical proof for %s" (ppSequent antecedents succedent)
@@ -120,12 +138,20 @@ let progressPrinter test_to_go sec_remaining =
         else ""
     let time_string = sprintf "%s%s%s%s" day_string hour_string minutes_string seconds_string
     printf "\rTests to go: %-8d | Estimated time remaining %-17s" test_to_go time_string
-let printEndingText intuitionistic classical invalid sequent_num total_time =
+let printEndingText counters sequent_num total_time =
+    let intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count = counters
     printfn "\rTests to go: %-8d | Estimated time remaining %i sec  " 0 0
     printfn "Finding all %d proofs took %f minutes" sequent_num total_time
     printfn "There were %i sequents which could be proven intuitionistically" intuitionistic
+    if intuitionistic > 0 then
+        printfn "The intuitionistic proofs had an average depth of %i and maximum depth of %i" (sum_intui_proof_depth / intuitionistic) max_intui_proof_depth
     printfn "There were %i sequents which could be only be proven classically" classical
+    if classical > 0 then
+        printfn "The classical proofs had an average depth of %i and maximum depth of %i" (sum_classic_proof_depth / classical) max_classic_proof_depth
     printfn "There were %i invalid sequents." invalid
+    printfn "This means a counter model was found for %i of the sequents." (classical + invalid)
+    if classical + invalid > 0 then
+        printfn "The counter models had on average %i worlds per counter model and the largest counter model had %i worlds" (sum_world_count / (classical + invalid)) max_world_count
     
 let proofTheStuff formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
@@ -134,6 +160,15 @@ let proofTheStuff formulas testSequent test_order =
     let mutable intuitionistic = 0
     let mutable classical = 0
     let mutable invalid = 0
+
+    let mutable sum_intui_proof_depth = 0
+    let mutable max_intui_proof_depth = 0
+
+    let mutable sum_classic_proof_depth = 0
+    let mutable max_classic_proof_depth = 0
+
+    let mutable sum_world_count = 0
+    let mutable max_world_count = 0
 
     let mutable proof_stopwatch = Stopwatch.StartNew()
     let mutable latest_time = 0.0
@@ -147,13 +182,28 @@ let proofTheStuff formulas testSequent test_order =
                 let proof_per_speed = ((float index) / proof_stopwatch.Elapsed.TotalSeconds) |> int
                 progressPrinter (sequent_num - index) ((sequent_num - index) / proof_per_speed)
             match testSequent premise succedent with
-            | Intuitionistic           -> intuitionistic           <- intuitionistic + 1
-            | Classical                -> classical                <- classical + 1
-            | Invalid                  -> invalid                  <- invalid + 1
+            | Intuitionistic, _, proof_depth -> 
+                sum_intui_proof_depth <- sum_intui_proof_depth + proof_depth
+                if max_intui_proof_depth < proof_depth then max_intui_proof_depth <- proof_depth
+                intuitionistic <- intuitionistic + 1
+            | Classical, world_count, proof_depth      -> 
+                sum_classic_proof_depth <- sum_classic_proof_depth + proof_depth
+                if max_classic_proof_depth < proof_depth then max_classic_proof_depth <- proof_depth
+
+                sum_world_count <- sum_world_count + world_count
+                if max_world_count < world_count then max_world_count <- world_count
+
+                classical      <- classical + 1
+            | Invalid, world_count, _        -> 
+                sum_world_count <- sum_world_count + world_count
+                if max_world_count < world_count then max_world_count <- world_count
+
+                invalid        <- invalid + 1
         ) formulas_2
     ) formulas_1
     proof_stopwatch.Stop()
-    printEndingText intuitionistic classical invalid sequent_num proof_stopwatch.Elapsed.TotalMinutes
+    let counters = (intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count)
+    printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
 let proofTheStuffParallel formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
@@ -163,6 +213,15 @@ let proofTheStuffParallel formulas testSequent test_order =
     let intuitionistic = ref 0
     let classical = ref 0
     let invalid = ref 0
+
+    let sum_intui_proof_depth = ref 0
+    let max_intui_proof_depth = ref 0
+
+    let sum_classic_proof_depth = ref 0
+    let max_classic_proof_depth = ref 0
+
+    let sum_world_count = ref 0
+    let max_world_count = ref 0
 
     let proof_stopwatch = Stopwatch.StartNew()
 
@@ -187,16 +246,32 @@ let proofTheStuffParallel formulas testSequent test_order =
         PSeq.iteri (fun j succedent ->
             Interlocked.Decrement(remainingTests) |> ignore  // Thread-safe decrement
             match testSequent premise succedent with
-            | Intuitionistic           -> Interlocked.Increment intuitionistic |> ignore
-            | Classical                -> Interlocked.Increment classical |> ignore
-            | Invalid                  -> Interlocked.Increment invalid |> ignore
+            | Intuitionistic, _, proof_depth -> 
+                Interlocked.Add(sum_intui_proof_depth, proof_depth) |> ignore
+                if !max_intui_proof_depth < proof_depth then Interlocked.Exchange(max_intui_proof_depth, proof_depth) |> ignore
+
+                Interlocked.Increment intuitionistic |> ignore
+            | Classical, world_count, proof_depth      -> 
+                Interlocked.Add(sum_classic_proof_depth, proof_depth) |> ignore
+                if !max_classic_proof_depth < proof_depth then Interlocked.Exchange(max_classic_proof_depth, proof_depth) |> ignore
+
+                Interlocked.Add(sum_world_count, world_count) |> ignore
+                if !max_world_count < world_count then Interlocked.Exchange(max_world_count, world_count) |> ignore
+
+                Interlocked.Increment classical |> ignore
+            | Invalid, world_count, _        ->
+                Interlocked.Add(sum_world_count, world_count) |> ignore
+                if !max_world_count < world_count then Interlocked.Exchange(max_world_count, world_count) |> ignore
+
+                Interlocked.Increment invalid |> ignore
         ) formulas_2
     ) formulas_1
 
     proof_stopwatch.Stop()
     outputDone := true  // Mark output as complete
     printerThread.Join()  // Ensure printer finishes
-    printEndingText !intuitionistic !classical !invalid sequent_num proof_stopwatch.Elapsed.TotalMinutes
+    let counters = (!intuitionistic, !classical, !invalid, !sum_intui_proof_depth, !max_intui_proof_depth, !sum_classic_proof_depth, !max_classic_proof_depth, !sum_world_count, !max_world_count)
+    printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
 let proofTheStuffUI () =
     printfn "UI for selecting options.\nDefaults are given in parentheses if you want this simply press enter otherwise write the number of the option."

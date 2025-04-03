@@ -20,6 +20,7 @@ type CRIP =
   | R9 of CRIP
   | R10 of CRIP
   | R11 of (CRIP list) * (CRIP list) * World
+  | R11' of CRIP
 
 type CRIPSequent = (Formula list) * (Formula list)
 
@@ -154,6 +155,14 @@ let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opt
     else res_opt
   ) None (List.indexed gamma)
 
+let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
+  List.fold (fun res_opt (i, f) ->
+    if Option.isNone res_opt then
+      match f with
+      | Imp(A,B) -> Some ((A::gamma), B :: List.removeAt i delta)
+      | _ -> None
+    else res_opt
+  ) None (List.indexed delta)
 let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
   let axiom = applyAxiom (gamma, delta)
   let r1 = tryRule1 (gamma, delta)
@@ -274,6 +283,106 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
     elif Option.isSome r10 then r10 |> Option.get |> disprove |> Option.map R10
     else None
 
+let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
+  
+  let try_else_next (try_rule : CRIPSequent -> CRIP option) (crip_opt: CRIP Option) =
+    match crip_opt with
+    | Some _ -> crip_opt
+    | None -> try_rule (gamma, delta)
+
+  let tryAxiom ((gamma, delta) : CRIPSequent) : CRIP option =
+    applyAxiom (gamma, delta)
+    |> 
+    Option.map (fun gamma' -> 
+      gamma'
+      |> List.filter (fun f -> match f with Pred _ -> true | _ -> false)
+      |> List.map (fun f -> match f with Pred (pn,_) -> pn | _ -> failwithf "All none predicate formula should be filted out before this.")
+      |> Set.ofList
+      |> Axiom
+    )
+
+  let simple_try_rule (rule: CRIP -> CRIP) try_rule (gamma, delta) =
+    try_rule (gamma, delta)
+    |> Option.map disprove
+    |> Option.flatten
+    |> Option.map rule
+
+  let tryRule11 (gamma, delta) =
+    let delta_implications_LHS_RHS, delta =
+      List.fold (fun (di, d) f ->
+        match f with
+        | Imp (A, B) -> ((A, B)::di, d)
+        | _ -> (di, f::d)
+      ) ([],[]) delta
+    let gamma' = gamma
+    let gamma_nested_implications, gamma =
+      List.fold (fun (ni, g) (i, f) ->
+        match f with
+        | Imp (Imp (C, D), B) -> ((i, (C, D, B))::ni, g)
+        | _ -> (ni, f::g)
+      ) ([], []) (List.indexed gamma')
+    // Every formula in Gamma is either atomic or an atomic implication and
+    let gamma_either_atomic_implication_or_atom = List.fold (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
+    let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
+    let gamma_atoms = List.filter (fun f -> isAtom f) gamma
+    let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
+    // none of the antecedents of the atomic implications are equal to any of the atomic formulae
+    let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
+    
+    // Delta contains only atomic formula
+    let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
+
+    // Gamma and Delta are disjoint
+    let isDeltaGammaDisjoint = isDisjoint gamma delta
+
+    // OWN HEURISTIC: Gamma must not contain Bot
+    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+      let cdb_imp_proofs_opt =
+        List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
+          match res_opt_list with
+          | Some p_lst ->
+            let gammai = List.removeAt i gamma' 
+            disprove ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
+            |> Option.map (fun p -> p::p_lst) 
+          | None -> None
+        ) (Some []) gamma_nested_implications
+      match cdb_imp_proofs_opt with
+      | Some cdb_imp_proofs ->
+        let ef_imp_proofs_opt =
+          List.fold (fun res_opt_list (E, F) ->
+            match res_opt_list with
+            | Some p_lst ->
+              disprove (E::gamma', [F])
+              |> Option.map (fun p -> p::p_lst) 
+            | None -> None
+          ) (Some []) delta_implications_LHS_RHS
+        match ef_imp_proofs_opt with
+        | Some ef_imp_proofs ->
+          let w =
+            gamma_atoms
+            |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
+            |> List.filter Option.isSome
+            |> List.map Option.get
+            |> Set.ofList
+          Some (R11 (cdb_imp_proofs, ef_imp_proofs, w))
+        | None -> None
+      | None -> None
+    else None
+
+  tryAxiom (gamma, delta)
+  |> try_else_next (simple_try_rule R1   tryRule1)
+  |> try_else_next (simple_try_rule R2   tryRule2)
+  |> try_else_next (simple_try_rule R3   tryRule3)
+  |> try_else_next (simple_try_rule R4   tryRule4)
+  |> try_else_next (simple_try_rule R5   tryRule5)
+  |> try_else_next (simple_try_rule R6   tryRule6)
+  |> try_else_next (simple_try_rule R7   tryRule7)
+  |> try_else_next (simple_try_rule R8   tryRule8)
+  |> try_else_next (simple_try_rule R9   tryRule9)
+  |> try_else_next (simple_try_rule R10  tryRule10)
+  |> try_else_next (simple_try_rule R11' tryRule11')
+  |> try_else_next tryRule11
+
 let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> =
   Map.fold (fun m k vs ->
     match Map.tryFind k m with
@@ -315,7 +424,7 @@ let makeCounterModel (disproof : CRIP) : KripkeModel =
     | Axiom w ->
       let w_num = newWorldNum ()
       (w_num, (Map.add w_num (w, Set.empty) relations))
-    | R1 p | R2 p | R3 p | R4 p | R5 p | R6 p | R7 p | R8 p | R9 p | R10 p -> makeCounterModelHelper p relations
+    | R1 p | R2 p | R3 p | R4 p | R5 p | R6 p | R7 p | R8 p | R9 p | R10 p | R11' p -> makeCounterModelHelper p relations
     | R11 (pKs, pK's, w) ->
       let w_num = newWorldNum ()
       let (children, relations') =

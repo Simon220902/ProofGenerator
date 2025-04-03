@@ -304,3 +304,29 @@ let impBotToNeg phi phi_imp_bot_proof = // returns neg_phi
 let negToImpBot phi neg_phi_proof =
   let phi_assump = pickFreeAssumptionName [neg_phi_proof] "phi_assump"
   ImpI ((phi_assump, phi), NegE (Assumption phi_assump, neg_phi_proof))
+
+let rec getProofDepth proof =
+  match proof with 
+  | TopI
+  | EqI _
+  | Assumption _ -> 1
+  | DisI1 (p, _) 
+  | DisI2 (_, p)
+  | ImpI  (_, p) 
+  | NegI  (_, p) 
+  | BotE  (p, _)  
+  | PBC   (_, p)
+  | ExiI  (_, p, _, _) 
+  | AllE  (p, _) 
+  | AllI  ((_, p), _)
+  | ConE1 p 
+  | ConE2 p -> 1 + getProofDepth p
+  | ConI  (p1, p2) 
+  | ImpE  (p1, p2) 
+  | NegE  (p1, p2) 
+  | Cut   (p1, (_, _, p2)) 
+  | ExiE  (_, p1, (_, p2)) 
+  | EqE  (_, p1, p2) ->
+    1 + max (getProofDepth p1)  (getProofDepth p2)
+  | DisE  (p1, (_, p2), (_, p3)) ->
+    1 + max (getProofDepth p1) (max (getProofDepth p2) (getProofDepth p3))
