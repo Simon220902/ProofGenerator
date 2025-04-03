@@ -380,7 +380,7 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
   |> try_else_next (simple_try_rule R8   tryRule8)
   |> try_else_next (simple_try_rule R9   tryRule9)
   |> try_else_next (simple_try_rule R10  tryRule10)
-  |> try_else_next (simple_try_rule R11' tryRule11')
+  // |> try_else_next (simple_try_rule R11' tryRule11')
   |> try_else_next tryRule11
 
 let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> =

@@ -125,7 +125,7 @@ let getShuffledFormulas formulas test_order : Formula List * Formula List  =
     elif test_order = 2 then (List.rev formulas, formulas)
     else                     (shuffle formulas, shuffle formulas)// Shuffle formula list to get better time estimate
 
-let progressPrinter test_to_go sec_remaining =
+let progressPrinter (test_to_go : int64) sec_remaining =
     let minutes_remaining = sec_remaining / 60
     let hours_remaining = minutes_remaining / 60
     let days_remaining = hours_remaining / 24
@@ -155,8 +155,8 @@ let printEndingText counters sequent_num total_time =
     
 let proofTheStuff formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
-    let formulas_len = formulas.Length
-    let sequent_num = formulas_len * formulas_len
+    let formulas_len : int64= formulas.Length
+    let sequent_num : int64 = formulas_len * formulas_len
     let mutable intuitionistic = 0
     let mutable classical = 0
     let mutable invalid = 0
@@ -176,11 +176,11 @@ let proofTheStuff formulas testSequent test_order =
     printfn "Begining proof generation for all %i sequents:" sequent_num
     List.iteri (fun i premise ->
         List.iteri (fun j succedent ->
-            let index = formulas_len * i + j
+            let index : int64 = formulas_len * ((int64) i) + ((int64) j)
             if latest_time + 0.02 < proof_stopwatch.Elapsed.TotalSeconds then
                 latest_time <- proof_stopwatch.Elapsed.TotalSeconds
-                let proof_per_speed = ((float index) / proof_stopwatch.Elapsed.TotalSeconds) |> int
-                progressPrinter (sequent_num - index) ((sequent_num - index) / proof_per_speed)
+                let proof_per_speed : int64 = ((float index) / proof_stopwatch.Elapsed.TotalSeconds) |> (int64)
+                progressPrinter (sequent_num - index) ( int ((sequent_num - index) / proof_per_speed))
             match testSequent premise succedent with
             | Intuitionistic, _, proof_depth -> 
                 sum_intui_proof_depth <- sum_intui_proof_depth + proof_depth
@@ -207,8 +207,8 @@ let proofTheStuff formulas testSequent test_order =
 
 let proofTheStuffParallel formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
-    let formulas_len = formulas.Length
-    let sequent_num = formulas_len * formulas_len
+    let formulas_len : int64 = formulas.Length
+    let sequent_num : int64 = formulas_len * formulas_len
 
     let intuitionistic = ref 0
     let classical = ref 0
@@ -237,8 +237,8 @@ let proofTheStuffParallel formulas testSequent test_order =
                 Thread.Sleep(40)  // Update every 40ms
                 let currentTime = proof_stopwatch.Elapsed.TotalSeconds
                 let completed = sequent_num - !remainingTests
-                let proofsPerSec = System.Math.Round (float completed / currentTime) |> int
-                progressPrinter !remainingTests (!remainingTests / proofsPerSec)
+                let proofsPerSec : int64 = System.Math.Round (float completed / currentTime) |> int64
+                progressPrinter !remainingTests ( int (!remainingTests / proofsPerSec))
         ))
     printerThread.Start()
 
