@@ -1,3 +1,5 @@
+% Code from "Implementation of a loop-free method for construction of counter-models for intuitionistic propositional logic" by Roy Dyckhoff & Luis Pinto
+
 
 % syntax.pl %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%% % SYNTAX
 :-op(500,xfy,[&,#]).

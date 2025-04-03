@@ -2,13 +2,16 @@ module PrintLambda
 
 open LambdaPrettyPrinter
 open ProofSyntax
+open ProofChecker
 open BoxProofSyntax
 
 let lambdaPPHelper proof_name (pred_fun_arities, antecedents, succedent, proof) =
-    let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
     printfn "\n%s: %s" proof_name (ppSequent antecedents succedent)
-    printfn "LAMBDA:\n%s\n" (ppLambdaTerm proof)
-    printfn "BOXPROOF:\n%s\n" (makeBoxProof (pred_fun_arities, antecedents, succedent, proof) |> ppBoxProof)
+    let active_variables = getActiveVariables antecedents
+    let introTerm = proofToIntro pred_fun_arities active_variables antecedents proof
+    let elimTerm = proofToElim pred_fun_arities active_variables antecedents proof
+    printfn "LAMBDA INTRO:\n%s\n" (ppLambdaIntro introTerm)
+    printfn "LAMBDA ELIM:\n%s\n" (ppLambdaElim elimTerm)
 
 let printProofsAsLambda () = 
     printfn "\n============ Lambda Pretty Printer ============"
