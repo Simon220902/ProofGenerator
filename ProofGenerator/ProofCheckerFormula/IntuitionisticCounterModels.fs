@@ -303,7 +303,7 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
 
   let simple_try_rule (rule: CRIP -> CRIP) try_rule (gamma, delta) =
     try_rule (gamma, delta)
-    |> Option.map disprove
+    |> Option.map disprove_alternative
     |> Option.flatten
     |> Option.map rule
 
@@ -328,7 +328,7 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
     let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
     // none of the antecedents of the atomic implications are equal to any of the atomic formulae
     let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
-    
+    let gamma_contains_no_bot = List.fold (fun acc f -> match f with Bot -> acc && false | _ -> acc ) true gamma_atoms
     // Delta contains only atomic formula
     let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
 
@@ -336,13 +336,13 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
     let isDeltaGammaDisjoint = isDisjoint gamma delta
 
     // OWN HEURISTIC: Gamma must not contain Bot
-    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint && gamma_contains_no_bot then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
       let cdb_imp_proofs_opt =
         List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
           match res_opt_list with
           | Some p_lst ->
             let gammai = List.removeAt i gamma' 
-            disprove ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
+            disprove_alternative ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
             |> Option.map (fun p -> p::p_lst) 
           | None -> None
         ) (Some []) gamma_nested_implications
@@ -352,7 +352,7 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
           List.fold (fun res_opt_list (E, F) ->
             match res_opt_list with
             | Some p_lst ->
-              disprove (E::gamma', [F])
+              disprove_alternative (E::gamma', [F])
               |> Option.map (fun p -> p::p_lst) 
             | None -> None
           ) (Some []) delta_implications_LHS_RHS
