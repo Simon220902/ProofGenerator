@@ -6,6 +6,9 @@ type World = Set<PredName>
 //           First world * All worlds * Accessibility relation
 type KripkeModel = Map<int, World*Set<int>>
 
+type WorldID = int
+type Transition = Set<PredName> * WorldID
+type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
 
 type CRIP =
   | Axiom of World
@@ -109,7 +112,6 @@ let tryRule3' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) lis
   |> List.filter Option.isSome
   |> List.map Option.get
 
-
 let tryRule4 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -145,7 +147,6 @@ let tryRule5' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) lis
   ) gamma
   |> List.filter Option.isSome
   |> List.map Option.get
-
 
 let tryRule6 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
@@ -229,7 +230,6 @@ let tryRule9' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) lis
   |> List.filter Option.isSome
   |> List.map Option.get
 
-
 let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -256,8 +256,7 @@ let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) op
       | _ -> None
     else res_opt
   ) None (List.indexed delta)
-  
-  
+
 // let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
 //   let axiom = applyAxiom (gamma, delta)
 //   let r1 = tryRule1 (gamma, delta)
@@ -509,9 +508,15 @@ let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> 
     | None -> Map.add k vs m
   ) m1 m2
 
+// let mapUnion2 (m1 : Map<'A, (Set<'B>> * 'C)) (m2 : Map<'A, (Set<'B>> * 'C)) : Map<'A, (Set<'B> * 'C)> =
+//   Map.fold (fun m k vs ->
+//     match Map.tryFind k m with
+//     | Some vs' -> Map.add k (Set.union vs vs') m
+//     | None -> Map.add k vs m
+//   ) m1 m2
+
 let reflexiveClosure (relations : KripkeModel) : KripkeModel =
   Map.map (fun w_num (world, neighbors) -> (world, Set.add w_num neighbors))  relations
-
 
 let transitiveClosure (relations : KripkeModel) : KripkeModel =
 
@@ -555,6 +560,61 @@ let makeCounterModel (disproof : CRIP) : KripkeModel =
   let (w1, relations) = makeCounterModelHelper disproof Map.empty
   relations |> reflexiveClosure |> transitiveClosure
 
+// type WorldID = int
+// type Transition = Set<PredName> * WorldID
+// type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
+
+//------------------------------------------------------------------------------------------------------------------------
+// let makeCounterModel' (disproof : CRIP) : KripkeModel' =
+//   let mutable world_counter = 0
+//   let newWorldNum () =
+//     world_counter <- world_counter + 1
+//     world_counter - 1
+  
+//   let makeCounterModelHelper' from_world atoms disproof : Map<WorldID, Set<Transition>> =
+//     match disproof with
+//     | Axiom w ->
+//       let w_num = newWorldNum ()
+//       Map.singleton from_world (Set.singleton (w_num, Set.difference w atoms))
+//     | R1 p | R2 p | R3 p | R4 p | R5 p | R6 p | R7 p | R8 p | R9 p | R10 p | R11' p -> makeCounterModelHelper' from_world atoms p
+//     | R11 (pKs, pK's, w) ->
+//       let w_num = newWorldNum ()
+//       let atoms' = ...
+//       let transitions =
+//         List.fold (fun transitions p ->
+//           let transitions' = makeCounterModelHelper' w_num atoms' p
+//           match Map.tryFind 
+//           Set.union transitions transitions'
+//         ) (Set.empty) (pKs@pK's)
+//       (w_num, Map.add w_num (w, children) relations')
+//------------------------------------------------------------------------------------------------------------------------  
+
+let makeCounterModel' (disproof : CRIP) : KripkeModel' * int =
+  let mutable world_counter = 0
+  let newWorldNum () =
+    world_counter <- world_counter + 1
+    world_counter - 1
+  
+  let rec makeCounterModelHelper' cur_world atoms relations disproof : KripkeModel' =
+    match disproof with
+    | Axiom w -> ((cur_world, Set.union w atoms), relations)
+    | R1 p | R2 p | R3 p | R4 p | R5 p | R6 p | R7 p | R8 p | R9 p | R10 p | R11' p -> makeCounterModelHelper' cur_world atoms relations p
+    | R11 (pKs, pK's, w) -> // (CRIP list) * (CRIP list) * World
+      let atoms' = Set.union w atoms
+      let relations' =
+        List.fold (fun relations p ->
+          let wp = newWorldNum ()
+          let ((_, w_atoms), relations') = makeCounterModelHelper' wp atoms' relations p
+          let transitions =
+            match Map.tryFind cur_world relations' with
+            | Some trans -> trans
+            | None -> Set.empty
+          Map.add cur_world (Set.add (w_atoms-atoms', wp) transitions) relations'
+        ) relations (pKs@pK's)
+      ((cur_world, atoms'), relations')
+  let w0 = newWorldNum ()
+  (makeCounterModelHelper' w0 Set.empty Map.empty disproof, world_counter)
+
 let checkFormulaInWorld (relations : KripkeModel) (f : Formula) : bool =
   // printfn "BEGINNING CHECKING: %s" (ppFormula f)
   let rec checkFormulaInWorldHelper (w_num : int)  (f : Formula) : bool =
@@ -586,6 +646,42 @@ let checkFormulaInWorld (relations : KripkeModel) (f : Formula) : bool =
     | All _ | Exi _ | Eq _ -> failwith "Can't check first-order formulas!"
   checkFormulaInWorldHelper 0 f
 
+
+// type WorldID = int
+// type Transition = Set<PredName> * WorldID
+// type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
+
+let rec checkFormulaInModel (((cur_world, atoms), relations) : KripkeModel')  (f : Formula) : bool =
+  let cf = checkFormulaInModel ((cur_world, atoms), relations)
+  match f with
+  | Top -> true
+  | Bot -> false
+  | Pred (pn, _) -> Set.contains pn atoms
+  | Con (f1, f2) -> (cf f1) && (cf f2)
+  | Dis (f1, f2) -> (cf f1) || (cf f2)
+  | Imp (f1, f2) ->
+    ((not (cf f1)) || (cf f2))
+    &&
+    ( // For all > part
+      match Map.tryFind cur_world relations with
+      | Some trans ->
+        Set.fold (fun b (new_atoms, next_world) ->
+          b && (checkFormulaInModel ((next_world, Set.union atoms new_atoms), relations) f)
+        ) true trans
+      | None -> true
+    )
+  | Neg f' ->
+    (not (cf f'))
+    &&
+    ( // For all > part
+      match Map.tryFind cur_world relations with
+      | Some trans ->
+        Set.fold (fun b (new_atoms, next_world) ->
+          b && (checkFormulaInModel ((next_world, Set.union atoms new_atoms), relations) f)
+        ) true trans
+      | None -> true
+    )
+  | All _ | Exi _ | Eq  _ -> failwith "Can't check first-order formulas!"
 (*
 Kripke semantics for propositional IL (cf. WP)
   - Set of worlds W, pre-ordered by <=. (Think of a tree)

@@ -52,13 +52,13 @@ let testSequentMinimal premise succedent : testCount * int * int =
             let CRIP_opt = disprove_alternative (gamma, delta)
             if Option.isNone CRIP_opt then 
                 failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
-            let kripkeCounterModel = makeCounterModel (Option.get CRIP_opt)
+            let (kripkeCounterModel, world_count) = makeCounterModel' (Option.get CRIP_opt) //makeCounterModel (Option.get CRIP_opt)
             // Antecedents hold, but succedent does not in w1!
-            let antecedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel premise'
-            let succedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel succedent'
+            let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise //checkFormulaInWorld kripkeCounterModel premise'
+            let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent //checkFormulaInWorld kripkeCounterModel succedent
             if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
             then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
-            let world_count = kripkeCounterModel.Count
+            // let world_count = kripkeCounterModel.Count
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
                 check true (pred_fun_arities, antecedents, succedent, proof)
@@ -139,7 +139,7 @@ let progressPrinter (test_to_go : int64) sec_remaining =
     let time_string = sprintf "%s%s%s%s" day_string hour_string minutes_string seconds_string
     printf "\rTests to go: %-8d | Estimated time remaining %-17s" test_to_go time_string
 let printEndingText counters sequent_num total_time =
-    let intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count = counters
+    let intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count, max_world_count_seq = counters
     printfn "\rTests to go: %-8d | Estimated time remaining %i sec  " 0 0
     printfn "Finding all %d proofs took %f minutes" sequent_num total_time
     printfn "There were %i sequents which could be proven intuitionistically" intuitionistic
@@ -152,7 +152,8 @@ let printEndingText counters sequent_num total_time =
     printfn "This means a counter model was found for %i of the sequents." (classical + invalid)
     if classical + invalid > 0 then
         printfn "The counter models had on average %i worlds per counter model and the largest counter model had %i worlds" (sum_world_count / (classical + invalid)) max_world_count
-    
+        let (premise, succedent) = Option.get max_world_count_seq
+        printfn "The largest counter model was for the sequent: %s" (ppSequent (Map.ofList [("premise", premise)]) succedent)
 let proofTheStuff formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len : int64= formulas.Length
@@ -169,6 +170,7 @@ let proofTheStuff formulas testSequent test_order =
 
     let mutable sum_world_count = 0
     let mutable max_world_count = 0
+    let mutable max_world_count_seq = None
 
     let mutable proof_stopwatch = Stopwatch.StartNew()
     let mutable latest_time = 0.0
@@ -191,18 +193,22 @@ let proofTheStuff formulas testSequent test_order =
                 if max_classic_proof_depth < proof_depth then max_classic_proof_depth <- proof_depth
 
                 sum_world_count <- sum_world_count + world_count
-                if max_world_count < world_count then max_world_count <- world_count
+                if max_world_count < world_count then 
+                    max_world_count <- world_count
+                    max_world_count_seq <- Some (premise, succedent)
 
                 classical      <- classical + 1
             | Invalid, world_count, _        -> 
                 sum_world_count <- sum_world_count + world_count
-                if max_world_count < world_count then max_world_count <- world_count
+                if max_world_count < world_count then 
+                    max_world_count <- world_count
+                    max_world_count_seq <- Some (premise, succedent)
 
                 invalid        <- invalid + 1
         ) formulas_2
     ) formulas_1
     proof_stopwatch.Stop()
-    let counters = (intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count)
+    let counters = (intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count, max_world_count_seq)
     printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
 let proofTheStuffParallel formulas testSequent test_order =
@@ -222,6 +228,7 @@ let proofTheStuffParallel formulas testSequent test_order =
 
     let sum_world_count = ref 0
     let max_world_count = ref 0
+    let max_world_count_seq = ref None
 
     let proof_stopwatch = Stopwatch.StartNew()
 
@@ -256,12 +263,16 @@ let proofTheStuffParallel formulas testSequent test_order =
                 if !max_classic_proof_depth < proof_depth then Interlocked.Exchange(max_classic_proof_depth, proof_depth) |> ignore
 
                 Interlocked.Add(sum_world_count, world_count) |> ignore
-                if !max_world_count < world_count then Interlocked.Exchange(max_world_count, world_count) |> ignore
+                if !max_world_count < world_count then 
+                    Interlocked.Exchange(max_world_count, world_count) |> ignore
+                    Interlocked.Exchange(max_world_count_seq, Some (premise, succedent)) |> ignore
 
                 Interlocked.Increment classical |> ignore
             | Invalid, world_count, _        ->
                 Interlocked.Add(sum_world_count, world_count) |> ignore
-                if !max_world_count < world_count then Interlocked.Exchange(max_world_count, world_count) |> ignore
+                if !max_world_count < world_count then 
+                    Interlocked.Exchange(max_world_count, world_count) |> ignore
+                    Interlocked.Exchange(max_world_count_seq, Some (premise, succedent)) |> ignore
 
                 Interlocked.Increment invalid |> ignore
         ) formulas_2
@@ -270,7 +281,7 @@ let proofTheStuffParallel formulas testSequent test_order =
     proof_stopwatch.Stop()
     outputDone := true  // Mark output as complete
     printerThread.Join()  // Ensure printer finishes
-    let counters = (!intuitionistic, !classical, !invalid, !sum_intui_proof_depth, !max_intui_proof_depth, !sum_classic_proof_depth, !max_classic_proof_depth, !sum_world_count, !max_world_count)
+    let counters = (!intuitionistic, !classical, !invalid, !sum_intui_proof_depth, !max_intui_proof_depth, !sum_classic_proof_depth, !max_classic_proof_depth, !sum_world_count, !max_world_count, !max_world_count_seq)
     printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
 let proofTheStuffUI () =
