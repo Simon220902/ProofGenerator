@@ -133,3 +133,80 @@ and ppLambdaElim (lE : LambdaElim) : string =
   | Let (x, f, li, le) -> sprintf "let %s : %s = %s in %s" x (ppFormula f) (pplI li) (pplE le)
   | Subst ((x, f), le, li) ->
     sprintf "subst{%s.%s}(%s, %s)" x (ppFormula f) (pplE le) (pplI li)
+
+(*
+Theorem 3.4 (Bi-Directional Type-Checking)
+1. Given Γ↓, I, and A. Then either Γ↓ ⊢+ I :A⇑ or not.
+2. GivenΓ↓ andE. TheneitherthereisauniqueAsuchthatΓ↓ ⊢+ E:A↓ or there is no such A.
+*)
+(*
+let rec infer antecedents (lE : LambdaElim) : Formula option =
+
+and check antecedents (lI : LambdaIntro) (res : Formula) : bool =
+  match lI with
+  | Hyp h ->
+    match Map.tryFind h antecedents with
+    | Some f -> f = res
+    | None ->
+      printfn "Could not find antecedent %s that should have formula %s." h (ppFormula res)
+      false
+  | AppImp (le, li) ->
+      match infer antecedents le with
+      | Some (Imp (f1, f2)) ->
+        if check antecedents li f1 then
+          if f2 = res then true
+          else
+            printfn "RHS of AppImp %s did not match expected result %s." (ppFormula f2) (ppFormula res)
+            false
+        else
+          printfn "LHS %s and argument did not match %s." (ppFormula f1) (ppLambdaIntro li)
+          false
+      | Some f ->
+        printfn "LHS of AppImp %s did not result in a term with type implication but instead %s." (ppLambdaElim le) (ppFormula f)
+        false
+      | None ->
+        printfn "LHS of AppImp %s did not result in a formula." (ppLambdaElim le)
+        false
+  | AppNeg (le, li) ->
+      match infer antecedents le with
+      | Some f -> check antecedents li (Neg f)
+      | None ->
+        printfn "Non-negated proof of AppNeg %s did not result in a formula." (ppLambdaElim le)
+        false
+  | AppAll (le, t) ->
+    match infer antecedents le with
+    | All (x, f) ->
+      let f' = substitute t x f
+      if f' = res then true
+      else printfn "Formula for AppAll did not match extected resulting formula"
+  | Fst le ->
+    match infer antecedents le with
+    | Con (f1, _) when f1 = res -> true
+    | Con _ ->
+      printfn "Subproof of Fst resulted in a conjunction but did not prove the correct formula."
+      false
+    | f -> 
+      printfn "Subproof of Fst resulted in %s not a conjunction." (ppFormula f)
+      false
+  | Snd le ->
+    match infer antecedents le with
+    | Con (_, f2) when f2 = res -> true
+    | Con _ ->
+      printfn "Subproof of Snd resulted in a conjunction but did not prove the correct formula."
+      false
+    | f -> 
+      printfn "Subproof of Snd resulted in %s not a conjunction." (ppFormula f)
+      false
+  | Let (a, f, li, le) ->
+    if check antecedents li f then
+      let f' = infer (Map.add a f antecedents) le
+      if f' = res then true
+      else
+        printfn "Let body (%s) had the type %s but expected %s" (ppLambdaElim le) (ppFormula f') (ppFormula res)
+        false
+    else
+      printfn "Let proof being bound (%s) did not have the correct type %s" (ppLambdaIntro li) (ppFormula f)
+      false
+  | Subst of (VarName * Formula) * LambdaElim * LambdaIntro // Subst ((x, A), LambdaElim{is a proof of s=t}, LambdaIntro{is a proof of [s/x]A} ==> [t/x]A
+
+*)

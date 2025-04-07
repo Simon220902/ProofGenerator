@@ -3,6 +3,7 @@ module Substitute
 open ProofSyntax
 open OccursFreeIn
 
+// Returns [term/var]f
 let rec substitute (term : Term) (var : VarName) (f : Formula) : Formula =
   let rec pickFreeName (v : VarName) (term : Term) (formula : Formula) : VarName =
     if occursFreeInTerm v term || occursFreeIn v formula then pickFreeName (v+"'") term formula

@@ -27,13 +27,13 @@
 
 
 (* Trying out the Lambda pretty printer *)
-PrintLambda.printProofsAsLambda ()
+// PrintLambda.printProofsAsLambda ()
 
 (* Trying to automatically prove automatically generated sequents *)
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
+PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()

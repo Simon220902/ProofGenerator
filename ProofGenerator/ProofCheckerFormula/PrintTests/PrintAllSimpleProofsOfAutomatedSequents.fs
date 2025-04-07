@@ -82,7 +82,7 @@ let testSequentMaximal premise succedent : testCount * int * int =
 
     let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
-    let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
+    let intuitionistic_counter_model_opt = disprove_alternative (gamma, delta) |> Option.map makeCounterModel
     let classic_counter_model = not (validProof prem_lst succedent)
 
     match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model with

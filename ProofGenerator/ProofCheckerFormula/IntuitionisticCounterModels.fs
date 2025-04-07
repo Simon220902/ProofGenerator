@@ -64,6 +64,15 @@ let tryRule1 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
     else res_opt
   ) None (List.indexed gamma)
 
+let tryRule1' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Con (A, B) -> Some ((A::B::(List.removeAt i gamma)), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
 let tryRule2 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -73,6 +82,15 @@ let tryRule2 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
     else res_opt
   ) None (List.indexed delta)
 
+let tryRule2' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Con (A, B) -> Some (gamma,  (A::(List.removeAt i delta)))
+    | _ -> None
+  ) delta
+  |> List.filter Option.isSome
+  |> List.map Option.get
+  
 let tryRule3 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -81,6 +99,16 @@ let tryRule3 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
       | _ -> None
     else res_opt
   ) None (List.indexed delta)
+
+let tryRule3' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Con (A, B) -> Some (gamma,  (B::(List.removeAt i delta)))
+    | _ -> None
+  ) delta
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
 
 let tryRule4 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
@@ -91,6 +119,15 @@ let tryRule4 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
     else res_opt
   ) None (List.indexed gamma)
 
+let tryRule4' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Dis (A, B) -> Some ((A::(List.removeAt i gamma)), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
 let tryRule5 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -100,6 +137,16 @@ let tryRule5 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
     else res_opt
   ) None (List.indexed gamma)
 
+let tryRule5' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Dis (A, B) -> Some ((B::(List.removeAt i gamma)), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
+
 let tryRule6 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -108,6 +155,15 @@ let tryRule6 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
       | _ -> None
     else res_opt
   ) None (List.indexed delta)
+
+let tryRule6' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Dis (A, B) -> Some (gamma, (A::B::(List.removeAt i delta)))
+    | _ -> None
+  ) delta
+  |> List.filter Option.isSome
+  |> List.map Option.get
 
 let tryRule7 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   let (atoms, atomic_implications, gamma') =
@@ -128,6 +184,15 @@ let tryRule7 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
     else res_opt
   ) None atoms
 
+let tryRule7' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Imp (p, B) when (isAtom p) && List.contains p gamma -> Some (B::(List.removeAt i gamma), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
 let tryRule8 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -136,6 +201,15 @@ let tryRule8 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
       | _ -> None
     else res_opt
   ) None (List.indexed gamma)
+
+let tryRule8' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Imp (Dis (C, D), B) -> Some (((Imp (C, B))::(Imp (D, B))::(List.removeAt i gamma)), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
 
 let tryRule9 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
@@ -146,6 +220,16 @@ let tryRule9 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opti
     else res_opt
   ) None (List.indexed gamma)
 
+let tryRule9' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Imp (Con (C, D), B) -> Some ((Imp(C, Imp(D, B))::(List.removeAt i gamma)), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
+
 let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -155,6 +239,15 @@ let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) opt
     else res_opt
   ) None (List.indexed gamma)
 
+let tryRule10' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) list =
+  List.mapi (fun i f ->
+    match f with
+    | Imp(Imp(C, D), B) -> Some ((B::(List.removeAt i gamma)), delta)
+    | _ -> None
+  ) gamma
+  |> List.filter Option.isSome
+  |> List.map Option.get
+
 let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
   List.fold (fun res_opt (i, f) ->
     if Option.isNone res_opt then
@@ -163,125 +256,127 @@ let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) op
       | _ -> None
     else res_opt
   ) None (List.indexed delta)
-let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
-  let axiom = applyAxiom (gamma, delta)
-  let r1 = tryRule1 (gamma, delta)
-  let r2 = tryRule2 (gamma, delta)
-  let r3 = tryRule3 (gamma, delta)
-  let r4 = tryRule4 (gamma, delta)
-  let r5 = tryRule5 (gamma, delta)
-  let r6 = tryRule6 (gamma, delta)
-  let r7 = tryRule7 (gamma, delta)
-  let r8 = tryRule8 (gamma, delta)
-  let r9 = tryRule9 (gamma, delta)
-  let r10 = tryRule10 (gamma, delta)
+  
+  
+// let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
+//   let axiom = applyAxiom (gamma, delta)
+//   let r1 = tryRule1 (gamma, delta)
+//   let r2 = tryRule2 (gamma, delta)
+//   let r3 = tryRule3 (gamma, delta)
+//   let r4 = tryRule4 (gamma, delta)
+//   let r5 = tryRule5 (gamma, delta)
+//   let r6 = tryRule6 (gamma, delta)
+//   let r7 = tryRule7 (gamma, delta)
+//   let r8 = tryRule8 (gamma, delta)
+//   let r9 = tryRule9 (gamma, delta)
+//   let r10 = tryRule10 (gamma, delta)
 
-  if Option.isSome axiom then
-    let w =
-      Option.get axiom
-      |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
-      |> List.filter Option.isSome
-      |> List.map Option.get
-      |> Set.ofList
-    Some (Axiom w)
-    // Some Axiom
-  elif Option.isSome r1 then
-    // let (gamma', delta') = Option.get r1
-    // disprove (gamma', delta') |> Option.map R1
-    r1 |> Option.get |> disprove |> Option.map R1
-  elif Option.isSome r2 then
-    // let (gamma', delta') = Option.get r2
-    match r2 |> Option.get |> disprove |> Option.map R2 with
-    | None -> r3 |> Option.get |> disprove |> Option.map R3
-      // let (gamma', delta') = Option.get r3
-      // disprove (gamma', delta') |> Option.map R3
-    | ret -> ret
-    // R2 (disprove (gamma', delta'))
-  elif Option.isSome r4 then
-    // let (gamma', delta') = Option.get r4
-    match r4 |> Option.get |> disprove |> Option.map R4 with
-    | None -> r5 |> Option.get |> disprove |> Option.map R5
-    | ret  -> ret
-  elif Option.isSome r6 then
-    r6 |> Option.get |> disprove |> Option.map R6
-  elif Option.isSome r7 then
-    r7 |> Option.get |> disprove |> Option.map R7
-  elif Option.isSome r8 then
-    r8 |> Option.get |> disprove |> Option.map R8
-  elif Option.isSome r9 then
-    r9 |> Option.get |> disprove |> Option.map R9
-  else
-    //R11
-    let (delta_implications_LHS_RHS, delta) =
-      List.fold (fun (di, d) f ->
-        match f with
-        | Imp (A, B) -> ((A, B)::di, d)
-        | _ -> (di, f::d)
-      ) ([],[]) delta
-    let gamma' = gamma
-    let (gamma_nested_implications, gamma) =
-      List.fold (fun (ni, g) (i, f) ->
-        match f with
-        | Imp (Imp (C, D), B) -> ((i, (C, D, B))::ni, g)
-        | _ -> (ni, f::g)
-      ) ([], []) (List.indexed gamma')
-    // Every formula in Gamma is either atomic or an atomic implication and
-    let gamma_either_atomic_implication_or_atom = List.fold (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
-    let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
-    let gamma_atoms = List.filter (fun f -> isAtom f) gamma
-    let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
-    // none of the antecedents of the atomic implications are equal to any of the atomic formulae
-    let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
+//   if Option.isSome axiom then
+//     let w =
+//       Option.get axiom
+//       |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
+//       |> List.filter Option.isSome
+//       |> List.map Option.get
+//       |> Set.ofList
+//     Some (Axiom w)
+//     // Some Axiom
+//   elif Option.isSome r1 then
+//     // let (gamma', delta') = Option.get r1
+//     // disprove (gamma', delta') |> Option.map R1
+//     r1 |> Option.get |> disprove |> Option.map R1
+//   elif Option.isSome r2 then
+//     // let (gamma', delta') = Option.get r2
+//     match r2 |> Option.get |> disprove |> Option.map R2 with
+//     | None -> r3 |> Option.get |> disprove |> Option.map R3
+//       // let (gamma', delta') = Option.get r3
+//       // disprove (gamma', delta') |> Option.map R3
+//     | ret -> ret
+//     // R2 (disprove (gamma', delta'))
+//   elif Option.isSome r4 then
+//     // let (gamma', delta') = Option.get r4
+//     match r4 |> Option.get |> disprove |> Option.map R4 with
+//     | None -> r5 |> Option.get |> disprove |> Option.map R5
+//     | ret  -> ret
+//   elif Option.isSome r6 then
+//     r6 |> Option.get |> disprove |> Option.map R6
+//   elif Option.isSome r7 then
+//     r7 |> Option.get |> disprove |> Option.map R7
+//   elif Option.isSome r8 then
+//     r8 |> Option.get |> disprove |> Option.map R8
+//   elif Option.isSome r9 then
+//     r9 |> Option.get |> disprove |> Option.map R9
+//   else
+//     //R11
+//     let (delta_implications_LHS_RHS, delta) =
+//       List.fold (fun (di, d) f ->
+//         match f with
+//         | Imp (A, B) -> ((A, B)::di, d)
+//         | _ -> (di, f::d)
+//       ) ([],[]) delta
+//     let gamma' = gamma
+//     let (gamma_nested_implications, gamma) =
+//       List.fold (fun (ni, g) (i, f) ->
+//         match f with
+//         | Imp (Imp (C, D), B) -> ((i, (C, D, B))::ni, g)
+//         | _ -> (ni, f::g)
+//       ) ([], []) (List.indexed gamma')
+//     // Every formula in Gamma is either atomic or an atomic implication and
+//     let gamma_either_atomic_implication_or_atom = List.fold (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
+//     let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
+//     let gamma_atoms = List.filter (fun f -> isAtom f) gamma
+//     let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
+//     // none of the antecedents of the atomic implications are equal to any of the atomic formulae
+//     let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
     
-    // Delta contains only atomic formula
-    let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
+//     // Delta contains only atomic formula
+//     let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
 
-    // Gamma and Delta are disjoint
-    let isDeltaGammaDisjoint = isDisjoint gamma delta
+//     // Gamma and Delta are disjoint
+//     let isDeltaGammaDisjoint = isDisjoint gamma delta
 
-    // OWN HEURISTIC: Gamma must not contain Bot
-    // let gamma_contains_no_bot = List.fold (fun b f -> b && (if f = Bot then false else true)) true gamma
-    // let gamma_no_bot = List.fold (fun b f -> match f with Bot -> false | _ -> b) true gamma
+//     // OWN HEURISTIC: Gamma must not contain Bot
+//     // let gamma_contains_no_bot = List.fold (fun b f -> b && (if f = Bot then false else true)) true gamma
+//     // let gamma_no_bot = List.fold (fun b f -> match f with Bot -> false | _ -> b) true gamma
     
-    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint && ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
-      let cdb_imp_proofs_opt =
-        List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
-          match res_opt_list with
-          | Some p_lst ->
-            let gammai = List.removeAt i gamma' 
-            disprove ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
-            |> Option.map (fun p -> p::p_lst) 
-          | None -> None
-        ) (Some []) gamma_nested_implications
-      let res =
-        match cdb_imp_proofs_opt with
-        | Some cdb_imp_proofs ->
-          let ef_imp_proofs_opt =
-            List.fold (fun res_opt_list (E, F) ->
-              match res_opt_list with
-              | Some p_lst ->
-                disprove (E::gamma', [F])
-                |> Option.map (fun p -> p::p_lst) 
-              | None -> None
-            ) (Some []) delta_implications_LHS_RHS
-          match ef_imp_proofs_opt with
-          | Some ef_imp_proofs ->
-            let w =
-              gamma_atoms
-              |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
-              |> List.filter Option.isSome
-              |> List.map Option.get
-              |> Set.ofList
-            Some (R11 (cdb_imp_proofs, ef_imp_proofs, w))
-          | None -> None
-        | None -> None
-      match res with
-      | None ->
-        if Option.isSome r10 then r10 |> Option.get |> disprove |> Option.map R10
-        else None
-      | _ -> res
-    elif Option.isSome r10 then r10 |> Option.get |> disprove |> Option.map R10
-    else None
+//     if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint && ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+//       let cdb_imp_proofs_opt =
+//         List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
+//           match res_opt_list with
+//           | Some p_lst ->
+//             let gammai = List.removeAt i gamma' 
+//             disprove ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
+//             |> Option.map (fun p -> p::p_lst) 
+//           | None -> None
+//         ) (Some []) gamma_nested_implications
+//       let res =
+//         match cdb_imp_proofs_opt with
+//         | Some cdb_imp_proofs ->
+//           let ef_imp_proofs_opt =
+//             List.fold (fun res_opt_list (E, F) ->
+//               match res_opt_list with
+//               | Some p_lst ->
+//                 disprove (E::gamma', [F])
+//                 |> Option.map (fun p -> p::p_lst) 
+//               | None -> None
+//             ) (Some []) delta_implications_LHS_RHS
+//           match ef_imp_proofs_opt with
+//           | Some ef_imp_proofs ->
+//             let w =
+//               gamma_atoms
+//               |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
+//               |> List.filter Option.isSome
+//               |> List.map Option.get
+//               |> Set.ofList
+//             Some (R11 (cdb_imp_proofs, ef_imp_proofs, w))
+//           | None -> None
+//         | None -> None
+//       match res with
+//       | None ->
+//         if Option.isSome r10 then r10 |> Option.get |> disprove |> Option.map R10
+//         else None
+//       | _ -> res
+//     elif Option.isSome r10 then r10 |> Option.get |> disprove |> Option.map R10
+//     else None
 
 let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
   
@@ -305,6 +400,16 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
     try_rule (gamma, delta)
     |> Option.map disprove_alternative
     |> Option.flatten
+    |> Option.map rule
+
+  let simple_try_rule' (rule: CRIP -> CRIP) try_rule (gamma, delta) =
+    try_rule (gamma, delta)
+    |> 
+      List.fold (fun result (delta, gamma) ->
+        match result with
+        | Some _ -> result
+        | None -> disprove_alternative (delta, gamma)
+      ) None
     |> Option.map rule
 
   let tryRule11 (gamma, delta) =
@@ -369,17 +474,31 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
       | None -> None
     else None
 
+  // tryAxiom (gamma, delta)
+  // |> try_else_next (simple_try_rule R1   tryRule1)
+  // |> try_else_next (simple_try_rule R2   tryRule2)
+  // |> try_else_next (simple_try_rule R3   tryRule3)
+  // |> try_else_next (simple_try_rule R4   tryRule4)
+  // |> try_else_next (simple_try_rule R5   tryRule5)
+  // |> try_else_next (simple_try_rule R6   tryRule6)
+  // |> try_else_next (simple_try_rule R7   tryRule7)
+  // |> try_else_next (simple_try_rule R8   tryRule8)
+  // |> try_else_next (simple_try_rule R9   tryRule9)
+  // |> try_else_next (simple_try_rule R10  tryRule10)
+  // // |> try_else_next (simple_try_rule R11' tryRule11')
+  // |> try_else_next tryRule11
+  
   tryAxiom (gamma, delta)
-  |> try_else_next (simple_try_rule R1   tryRule1)
-  |> try_else_next (simple_try_rule R2   tryRule2)
-  |> try_else_next (simple_try_rule R3   tryRule3)
-  |> try_else_next (simple_try_rule R4   tryRule4)
-  |> try_else_next (simple_try_rule R5   tryRule5)
-  |> try_else_next (simple_try_rule R6   tryRule6)
-  |> try_else_next (simple_try_rule R7   tryRule7)
-  |> try_else_next (simple_try_rule R8   tryRule8)
-  |> try_else_next (simple_try_rule R9   tryRule9)
-  |> try_else_next (simple_try_rule R10  tryRule10)
+  |> try_else_next (simple_try_rule' R1   tryRule1')
+  |> try_else_next (simple_try_rule' R2   tryRule2')
+  |> try_else_next (simple_try_rule' R3   tryRule3')
+  |> try_else_next (simple_try_rule' R4   tryRule4')
+  |> try_else_next (simple_try_rule' R5   tryRule5')
+  |> try_else_next (simple_try_rule' R6   tryRule6')
+  |> try_else_next (simple_try_rule' R7   tryRule7')
+  |> try_else_next (simple_try_rule' R8   tryRule8')
+  |> try_else_next (simple_try_rule' R9   tryRule9')
+  |> try_else_next (simple_try_rule' R10  tryRule10')
   // |> try_else_next (simple_try_rule R11' tryRule11')
   |> try_else_next tryRule11
 
