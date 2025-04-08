@@ -9,6 +9,8 @@ open InversionFocusedDerivations
 let printIntuitionisticCounterModels () =
     let A = Pred ("A", [])
     let B = Pred ("B", [])
+    let C = Pred ("C", [])
+    let D = Pred ("D", [])
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
     let R = Pred ("R", [])
@@ -243,6 +245,26 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
         let (relations', _) = makeCounterModel' disproof
         printfn "New Model: %A" relations'
         printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+    
+    let infinite_example_from_Korn_and_Kreitz =
+        // (((A => B) => C) /\ ((D => C) => B)) => C
+        let antecedent = Top
+        let succedent = Imp (Con (Imp (Imp (A, B), C), Imp (Imp (D, C), B)), C)
+        let antecedent' = replaceNegationWithImplicationBot antecedent
+        let succedent' = replaceNegationWithImplicationBot succedent
+        let name = sprintf "infinite_example_from_Korn_and_Kreitz (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+        let gamma = [antecedent']
+        let delta = [succedent']
+        let disproof = (disprove_alternative (gamma, delta)) |> Option.get
+        let relations = makeCounterModel disproof
+        printfn "Disproof of %s: %A" name disproof
+        printfn "Valid proof:%b" (validProof gamma succedent)
+        printfn "Models: %A" relations
+        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
+        let (relations', _) = makeCounterModel' disproof
+        printfn "New Model: %A" relations'
+        printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+
     ()
 
 (*

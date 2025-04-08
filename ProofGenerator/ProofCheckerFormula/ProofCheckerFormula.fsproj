@@ -32,6 +32,7 @@
     <Compile Include="PrintTests/JSONFormula.fs" />
     <Compile Include="PrintTests/TestCutOffHeuristics.fs" />
     <Compile Include="PrintTests/PrintIntuitionisticCounterModels.fs" />
+    <Compile Include="PrintTests/PrintAllModels.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

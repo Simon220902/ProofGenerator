@@ -682,24 +682,108 @@ let rec checkFormulaInModel (((cur_world, atoms), relations) : KripkeModel')  (f
       | None -> true
     )
   | All _ | Exi _ | Eq  _ -> failwith "Can't check first-order formulas!"
-(*
-Kripke semantics for propositional IL (cf. WP)
-  - Set of worlds W, pre-ordered by <=. (Think of a tree)
-  - In each world w, an atomic propositon may or may not hold, written w ||- p.
-  - If p holds in w, it must also hold in all future worlds:
-    if w ||- p and u >= w, then u ||- p (monotonicity)
-  - Generalize ||- to formulas, by induction on syntax:
-    - w ||- ⊤       always
-    - w ||- ⊥       never
-    - w ||- A ∧ B   iff  (w ||- A) ∧ (w ||- B)
-    - w ||- A ∨ B   iff  (w ||- A) ∨ (w ||- B)
-    - w ||- A -> B  iff  forall u >= w. (u ||- A) -> (u ||- B)
-    - w ||- ~A      iff  forall u >= w. ~(u ||- A)
-  - If W contains exactly one world, this coincides with truth-table semantics
-  - Theorem: if w ||- A and u >= w then u ||- A
-     (ie. monotonicity principle generalizes to formulas)
-  - Theorem: (|-IL A) iff w ||- A in all finite Kripke models.
-    - For a finite set of atomic propositions, there can only
-      be finitely many distnict models, because once a proposition
-      becomes true, it must remain true.
-*)
+
+
+// Brute force
+type WorldTree = B of Set<PredName> * Set<WorldTree>
+
+let powerset (s : Set<'A>) : Set<Set<'A>> =
+  Set.fold (fun acc elem ->
+    Set.union (Set.map (fun subset -> Set.add elem subset) acc) acc
+  ) (Set.singleton Set.empty) s
+
+// let rec helperFun1 (all_children : Set<WorldTree>) (n : int) : Set<Set<WorldTree>> =
+//   if n = 1 then Set.map Set.singleton all_children
+//   let minus1 = helperFun1 all_children (n-1)
+//   Set.fold (fun (all: Set<Set<WorldTree>>) (child : WorldTree) ->
+//     Set.fold (fun (all: Set<Set<WorldTree>>) (child_Set_minus_1 : Set<WorldTree>) -> 
+//       if Set.contains child child_Set_minus_1 then all
+//       else Set.add (Set.add child child_Set_minus_1) all
+//     ) all minus1
+//   ) Set.empty all_children
+
+let rec helperFun2 (kombi : List<Set<WorldTree>>) : Set<Set<WorldTree>> = 
+  match kombi with
+  | [] -> Set.empty
+  | elm::[] -> Set.singleton elm
+  | elm::rst -> 
+    let rst_handled = helperFun2 rst
+    Set.fold (fun acc world_tree ->
+      Set.fold (fun acc world_tree_set ->
+        if Set.contains world_tree world_tree_set then acc
+        else Set.add (Set.add world_tree world_tree_set) acc
+      ) acc rst_handled
+    ) Set.empty elm
+
+
+
+
+// This will make all models with PRECISELY #num_worlds number of worlds!
+let rec makePrecAllModels atoms num_worlds : Set<WorldTree> =
+  // What can this world's possibel predicates be P(atoms).
+  let possible_world_atoms = powerset atoms
+  Set.fold (fun world_tree_set world_atoms ->
+    let possible_children_atoms = atoms - world_atoms
+    List.fold (fun world_tree_set num_branches ->
+      // Handle case 0 and 1 separately
+      if num_branches = 0 && num_worlds = 1 then Set.add (B (world_atoms, Set.empty)) world_tree_set
+      elif num_branches = 0 then world_tree_set
+      elif num_branches = 1 then
+        let all_children = makePrecAllModels possible_children_atoms (num_worlds - 1)
+        Set.fold (fun wt_set child_world_tree ->
+          let (B (child_atoms, _)) = child_world_tree
+          if child_atoms = world_atoms then wt_set //In the case where both the world atoms and child atoms is empty we don't want to do it!
+          else Set.add (B (world_atoms, Set.singleton child_world_tree)) wt_set
+        ) world_tree_set all_children
+      else
+        let all_children : Set<WorldTree> = makePrecAllModels possible_children_atoms (num_worlds - num_branches) // set of all models with n - m worlds
+        
+        let all_children_map = 
+          List.fold (fun map size ->
+            let a_c = makePrecAllModels possible_children_atoms (size + 1)
+            Map.add (size + 1) a_c map
+          ) Map.empty (List.init (num_worlds-num_branches) id)
+        
+        //CHATGBT-start
+        /// Generate all multisets of i positive integers summing to n
+        let rec multisetsSumToNoZero n i =
+          if i = 0 then
+            if n = 0 then Set.singleton [] else Set.empty
+          else
+            // All elements must be at least 1
+            [1..(n - i + 1)]
+            |> List.collect (fun x ->
+                multisetsSumToNoZero (n - x) (i - 1)
+                |> Set.toList
+                |> List.map (fun tail -> x :: tail)
+            )
+            |> Set.ofList
+        //CHATGBT-end
+        let kombis = multisetsSumToNoZero num_branches (num_worlds-1) //Alle kombinationer
+
+        Set.fold (fun world_tree_set kombi_list ->
+          let kombi' = List.map (fun i -> Map.find i all_children_map) kombi_list
+          Set.fold (fun world_tree_set children_set -> 
+            Set.add (B (world_atoms, children_set)) world_tree_set
+          ) world_tree_set (helperFun2 kombi')
+        ) world_tree_set kombis 
+
+        // let all_children_set : Set<Set<WorldTree>> = helperFun1 all_children num_branches
+        // Set.fold (fun world_tree_set' children_set' ->
+        //   Set.add (B (world_atoms, children_set')) world_tree_set'
+        // ) world_tree_set all_children_set
+        
+    ) world_tree_set (List.init num_worlds id) // Iterate over the number of outgoing edges: 0...num_worlds-1
+  ) Set.empty possible_world_atoms
+
+
+// let makeAllModels atoms max_worlds =
+//   let makeAllModelsHelper available_atoms worlds :
+  
+let rec makeAllModels atoms num_worlds : Set<WorldTree> =
+  List.fold (fun acc num_worlds' -> Set.union acc (makePrecAllModels atoms num_worlds')) Set.empty (List.init (num_worlds+1) id)
+
+
+
+
+
