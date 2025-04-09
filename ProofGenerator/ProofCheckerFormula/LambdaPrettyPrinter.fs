@@ -39,6 +39,8 @@ and LambdaElim =
   | Let of AssumpName * Formula * LambdaIntro * LambdaElim // We are unsure whether the last proof should be an intro or elim
   // This comes from ATP p. 129
   | Subst of (VarName * Formula) * LambdaElim * LambdaIntro // Subst ((x, A), LambdaElim{is a proof of s=t}, LambdaIntro{is a proof of [s/x]A} ==> [t/x]A
+  // Necessary for normalized 
+  | Subst' of (VarName * Formula) * LambdaElim * LambdaIntro // Subst ((x, A), LambdaElim{is a proof of s=t}, LambdaIntro{is a proof of [t/x]A} ==> [s/x]A
 
 let rec proofToIntro pred_fun_arities active_variables (antecedents : Map<AssumpName, Formula>) proof : LambdaIntro =
   let ptI = proofToIntro pred_fun_arities active_variables antecedents
@@ -86,7 +88,7 @@ and proofToElim pred_fun_arities active_variables (antecedents : Map<AssumpName,
   match proof with
   | Assumption assump_name -> Hyp assump_name
   | ImpE (p1, p2) -> AppImp (ptE p1, ptI p2)
-  | NegE (p1, p2) -> AppNeg (ptE p1, ptI p2)
+  | NegE (p1, p2) -> AppNeg (ptE p2, ptI p1)
   | ConE1 p -> Fst (ptE p)
   | ConE2 p -> Snd (ptE p)
   | AllE (p, t) -> AppAll (ptE p, t)
@@ -133,80 +135,231 @@ and ppLambdaElim (lE : LambdaElim) : string =
   | Let (x, f, li, le) -> sprintf "let %s : %s = %s in %s" x (ppFormula f) (pplI li) (pplE le)
   | Subst ((x, f), le, li) ->
     sprintf "subst{%s.%s}(%s, %s)" x (ppFormula f) (pplE le) (pplI li)
+  | Subst' ((x, f), le, li) ->
+    sprintf "subst'{%s.%s}(%s, %s)" x (ppFormula f) (pplE le) (pplI li)
 
 (*
 Theorem 3.4 (Bi-Directional Type-Checking)
 1. Given Γ↓, I, and A. Then either Γ↓ ⊢+ I :A⇑ or not.
 2. GivenΓ↓ andE. TheneitherthereisauniqueAsuchthatΓ↓ ⊢+ E:A↓ or there is no such A.
 *)
-(*
-let rec infer antecedents (lE : LambdaElim) : Formula option =
 
-and check antecedents (lI : LambdaIntro) (res : Formula) : bool =
-  match lI with
+// WE DON'T CHECK FOR CONSISTENCY OF VARIABLES :O
+
+let rec infer antecedents (lE : LambdaElim) : Formula option =
+  match lE with
   | Hyp h ->
     match Map.tryFind h antecedents with
-    | Some f -> f = res
+    | Some f -> Some f
     | None ->
-      printfn "Could not find antecedent %s that should have formula %s." h (ppFormula res)
-      false
+      printfn "Could not find antecedent %s." h
+      None
   | AppImp (le, li) ->
       match infer antecedents le with
       | Some (Imp (f1, f2)) ->
-        if check antecedents li f1 then
-          if f2 = res then true
-          else
-            printfn "RHS of AppImp %s did not match expected result %s." (ppFormula f2) (ppFormula res)
-            false
+        if check antecedents li f1 then Some f2
         else
-          printfn "LHS %s and argument did not match %s." (ppFormula f1) (ppLambdaIntro li)
-          false
+          printfn "RHS of AppImp %s did not have the correct type." (ppFormula f2)
+          None
       | Some f ->
         printfn "LHS of AppImp %s did not result in a term with type implication but instead %s." (ppLambdaElim le) (ppFormula f)
-        false
+        None
       | None ->
         printfn "LHS of AppImp %s did not result in a formula." (ppLambdaElim le)
-        false
+        None
   | AppNeg (le, li) ->
       match infer antecedents le with
-      | Some f -> check antecedents li (Neg f)
+      | Some (Neg f) ->
+        if check antecedents li f then Some Bot
+        else
+          printfn "Proof of non-negated term %s was not %s." (ppLambdaIntro li) (ppFormula f)
+          None
+      | Some f ->
+        printfn "Proof of negated term was not a negated formula but %s." (ppFormula f)
+        None
       | None ->
-        printfn "Non-negated proof of AppNeg %s did not result in a formula." (ppLambdaElim le)
-        false
+        printfn "Proof of AppNeg %s did not result in a formula." (ppLambdaElim le)
+        None
   | AppAll (le, t) ->
     match infer antecedents le with
-    | All (x, f) ->
-      let f' = substitute t x f
-      if f' = res then true
-      else printfn "Formula for AppAll did not match extected resulting formula"
+    | Some (All (x, f)) -> Some (substitute t x f)
+    | Some f ->
+      printfn "ForAll term in AppAll was not a universal quantifier but was %s" (ppFormula f)
+      None
+    | None ->
+      printfn "Could not find type of ForAll term in AppAll (%s)" (ppLambdaElim le)
+      None
   | Fst le ->
     match infer antecedents le with
-    | Con (f1, _) when f1 = res -> true
-    | Con _ ->
-      printfn "Subproof of Fst resulted in a conjunction but did not prove the correct formula."
-      false
-    | f -> 
+    | Some (Con (f1, _)) -> Some f1
+    | Some f -> 
       printfn "Subproof of Fst resulted in %s not a conjunction." (ppFormula f)
-      false
+      None
+    | None ->
+      printfn "Could not find type of term (%s) of Fst." (ppLambdaElim le)
+      None
   | Snd le ->
     match infer antecedents le with
-    | Con (_, f2) when f2 = res -> true
-    | Con _ ->
-      printfn "Subproof of Snd resulted in a conjunction but did not prove the correct formula."
-      false
-    | f -> 
+    | Some (Con (_, f2)) -> Some f2
+    | Some f -> 
       printfn "Subproof of Snd resulted in %s not a conjunction." (ppFormula f)
-      false
+      None
+    | None ->
+      printfn "Could not find type of term (%s) of Snd." (ppLambdaElim le)
+      None
   | Let (a, f, li, le) ->
-    if check antecedents li f then
-      let f' = infer (Map.add a f antecedents) le
-      if f' = res then true
-      else
-        printfn "Let body (%s) had the type %s but expected %s" (ppLambdaElim le) (ppFormula f') (ppFormula res)
-        false
+    if check antecedents li f then infer (Map.add a f antecedents) le
     else
       printfn "Let proof being bound (%s) did not have the correct type %s" (ppLambdaIntro li) (ppFormula f)
-      false
-  | Subst of (VarName * Formula) * LambdaElim * LambdaIntro // Subst ((x, A), LambdaElim{is a proof of s=t}, LambdaIntro{is a proof of [s/x]A} ==> [t/x]A
+      None
+  | Subst ((x, f), le, li) ->
+    match infer antecedents le with
+    | Some (Eq (s,t)) ->
+      let f1 = substitute s x f
+      if check antecedents li f1 then Some (substitute t x f)
+      else
+        printfn "Second term of subst (%s) did not have type %s" (ppLambdaIntro li) (ppFormula f1)
+        None
+    | Some f' ->
+      printfn "First term of subst was expected to be equality but had type %s" (ppFormula f')
+      None
+    | None ->
+      printfn "First term of subst did not result in a formula."
+      None
+  | Subst' ((x, f), le, li) ->
+    match infer antecedents le with
+    | Some (Eq (s,t)) ->
+      let f1 = substitute t x f
+      if check antecedents li f1 then Some (substitute s x f)
+      else
+        printfn "Second term of subst' (%s) did not have type %s" (ppLambdaIntro li) (ppFormula f1)
+        None
+    | Some f' ->
+      printfn "First term of subst' was expected to be equality but had type %s" (ppFormula f')
+      None
+    | None ->
+      printfn "First term of subst' did not result in a formula."
+      None
 
-*)
+and check antecedents (lI : LambdaIntro) (res : Formula) : bool =
+  match lI with
+  | Tuple (li1, li2) ->
+    match res with
+    | Con (f1, f2) ->
+      if check antecedents li1 f1 then
+        if check antecedents li2 f2 then true
+        else
+          printfn "Second term of tuple (%s) did not have type %s" (ppLambdaIntro li2) (ppFormula f2)
+          false
+      else
+        printfn "First term of tuple (%s) did not have type %s" (ppLambdaIntro li1) (ppFormula f1)
+        false
+    | _ ->
+      printfn "IntroTerm was Tuple but expected formula was %s" (ppFormula res)
+      false
+  | ExiTuple (t, li) ->
+    match res with
+    | Exi (x, f) -> check antecedents li (substitute t x f)
+    | _ ->
+      printfn "IntroTerm was ExiTuple but expected formula was %s" (ppFormula res)
+      false
+  | ExiElim (x, a, le, li) ->
+    match infer antecedents le with
+    | Some (Exi (x', f)) ->
+      // A bit unsure about this one?
+      let f' = (substitute (Var x) x' f)
+      check (Map.add a f' antecedents) li res
+    | Some f ->
+      printfn "ExiElim expects ElimTerm to be an existential quantifier but was %s" (ppFormula f)
+      false
+    | None ->
+      printfn "Type of first term of ExiElim (%s) could not be found" (ppLambdaElim le)
+      false
+  | LambdaImp (a, li) ->
+    match res with
+    | Imp (f1, f2) ->
+      check (Map.add a f1 antecedents) li f2
+    | _ ->
+      printfn "IntroTerm was LambdaImp but expected formula was %s" (ppFormula res)
+      false
+  | LambdaNeg (a, li) ->
+    match res with
+    | Neg f ->
+      check (Map.add a f antecedents) li Bot
+    | _ ->
+      printfn "IntroTerm was LambdaNeg but expected formula was %s" (ppFormula res)
+      false
+  | LambdaPBC (a, li) -> check (Map.add a (Neg res) antecedents) li Bot
+  | LambdaAll (x, li) ->
+    match res with
+    | All (x', f) ->
+      check antecedents li (substitute (Var x) x' f)
+    | _ ->
+      printfn "IntroTerm was LambdaAll but expected formula was %s" (ppFormula res)
+      false
+  | Inl li ->
+    match res with
+    | Dis (f, _) -> check antecedents li f
+    | _ ->
+      printfn "IntroTerm was Inl but expected formula was %s" (ppFormula res)
+      false
+  | Inr li ->
+    match res with
+    | Dis (_, f) -> check antecedents li f
+    | _ ->
+      printfn "IntroTerm was Inr but expected formula was %s" (ppFormula res)
+      false
+  | Case (le, (a1, li1), (a2, li2)) ->
+    match infer antecedents le with
+    | Some (Dis (f1, f2)) ->
+      if check (Map.add a1 f1 antecedents) li1 res then
+        if check (Map.add a2 f2 antecedents) li2 res then true
+        else
+          printfn "Case second disjunct term (%s) did not have type %s" (ppLambdaIntro li2) (ppFormula res)
+          false
+      else
+        printfn "Case first disjunct term (%s) did not have type %s" (ppLambdaIntro li1) (ppFormula res)
+        false
+    | Some f ->
+      printfn "Case expects ElimTerm to be a disjunction but was %s" (ppFormula f)
+      false
+    | None ->
+      printfn "Type of first term of Case (%s) could not be found" (ppLambdaElim le)
+      false
+  | Unit ->
+    match res with
+    | Top -> true
+    | _ ->
+      printfn "IntroTerm was Unit but expected formula was %s" (ppFormula res)
+      false
+  | Abort le ->
+    match infer antecedents le with
+    | Some Bot -> true
+    | Some f ->
+      printfn "Abort expects ElimTerm to be Bot but was %s" (ppFormula f)
+      false
+    | None ->
+      printfn "Type of ElimTerm of Abort (%s) could not be found" (ppLambdaElim le)
+      false
+  | ElimTerm le ->
+    match infer antecedents le with
+    | Some f ->
+      if res = f then true
+      else
+        printfn "Case expects ElimTerm to be %s but was %s" (ppFormula res) (ppFormula f)
+        false
+    | None ->
+      printfn "Type of term of ElimTerm (%s) could not be found" (ppLambdaElim le)
+      false
+  | Refl ->
+    match res with
+    | Eq (t1, t2) ->
+      if t1 = t2 then true
+      else
+        printfn "IntroTerm was Refl but the two terms of equality were not the same %s" (ppFormula res)
+        false
+    | _ ->
+      printfn "IntroTerm was Refl but expected formula was %s" (ppFormula res)
+      false
+
+
