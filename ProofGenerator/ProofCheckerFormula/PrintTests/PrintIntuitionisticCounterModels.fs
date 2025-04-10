@@ -4,6 +4,7 @@ open ProofSyntax
 open IntuitionisticCounterModels
 open TruthTable
 open InversionFocusedDerivations
+open DrawIntuitionisticCounterModels
 
 
 let printIntuitionisticCounterModels () =
@@ -162,24 +163,24 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
 
 
-    let failing_formula_check2_simplified =
-        // ¬B → ⊤ → A ⊢ (B → A) → ⊤ ∧ A
-        let antecedent = Imp (Neg B, Imp (Top, A))
-        let succedent = Imp (Imp (B, A), Con (Top, A))
-        let antecedent' = replaceNegationWithImplicationBot antecedent
-        let succedent' = replaceNegationWithImplicationBot succedent
-        let name = sprintf "Failing_formula_check2_simplified (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
-        let gamma = [antecedent']
-        let delta = [succedent']
-        let disproof = (disprove_alternative (gamma, delta)) |> Option.get
-        let relations = makeCounterModel disproof
-        printfn "Disproof of %s: %A" name disproof
-        printfn "Valid proof:%b" (validProof gamma succedent)
-        printfn "Models: %A" relations
-        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
-        let (relations', _) = makeCounterModel' disproof
-        printfn "New Model: %A" relations'
-        printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+    // let failing_formula_check2_simplified =
+    //     // ¬B → ⊤ → A ⊢ (B → A) → ⊤ ∧ A
+    //     let antecedent = Imp (Neg B, Imp (Top, A))
+    //     let succedent = Imp (Imp (B, A), Con (Top, A))
+    //     let antecedent' = replaceNegationWithImplicationBot antecedent
+    //     let succedent' = replaceNegationWithImplicationBot succedent
+    //     let name = sprintf "Failing_formula_check2_simplified (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+    //     let gamma = [antecedent']
+    //     let delta = [succedent']
+    //     let disproof = (disprove_alternative (gamma, delta)) |> Option.get
+    //     let relations = makeCounterModel disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "Valid proof:%b" (validProof gamma succedent)
+    //     printfn "Models: %A" relations
+    //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
+    //     let (relations', _) = makeCounterModel' disproof
+    //     printfn "New Model: %A" relations'
+    //     printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
 
     
 
@@ -227,13 +228,32 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     // The counter models had on average 1 worlds per counter model and the largest counter model had 21 worlds
     // The largest counter model was for the sequent: ¬(B → ¬B) ⊢ ¬¬A → ⊥
     // ~(~B \/ ~B) = ~~B /\ ~~B = B
-    let many_worlds =
-        // ¬(B → ¬B) ⊢ ¬¬A → ⊥
-        let antecedent = Neg (Imp (B, Neg B))
-        let succedent = Imp (Neg (Neg A), Bot)
+    // let many_worlds =
+    //     // ¬(B → ¬B) ⊢ ¬¬A → ⊥
+    //     let antecedent = Neg (Imp (B, Neg B))
+    //     let succedent = Imp (Neg (Neg A), Bot)
+    //     let antecedent' = replaceNegationWithImplicationBot antecedent
+    //     let succedent' = replaceNegationWithImplicationBot succedent
+    //     let name = sprintf "many_worlds (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+    //     let gamma = [antecedent']
+    //     let delta = [succedent']
+    //     let disproof = (disprove_alternative (gamma, delta)) |> Option.get
+    //     let relations = makeCounterModel disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "Valid proof:%b" (validProof gamma succedent)
+    //     printfn "Models: %A" relations
+    //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
+    //     let (relations', _) = makeCounterModel' disproof
+    //     printfn "New Model: %A" relations'
+    //     printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+
+    let most_worlds_for_size_6_preds_2 =
+        //¬(⊤ → ¬¬A) ⊢ ¬¬(B → ¬B)
+        let antecedent = Neg (Imp (Top, Neg (Neg A)))
+        let succedent = Neg (Neg (Imp (B, Neg B)))
         let antecedent' = replaceNegationWithImplicationBot antecedent
         let succedent' = replaceNegationWithImplicationBot succedent
-        let name = sprintf "many_worlds (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+        let name = sprintf "most_worlds_for_size_6_preds_2 (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
         let gamma = [antecedent']
         let delta = [succedent']
         let disproof = (disprove_alternative (gamma, delta)) |> Option.get
@@ -264,6 +284,7 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
         let (relations', _) = makeCounterModel' disproof
         printfn "New Model: %A" relations'
         printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+        printfn "DOT TEXT:\n%s" (makeDotForKripkeModel relations')
 
     ()
 

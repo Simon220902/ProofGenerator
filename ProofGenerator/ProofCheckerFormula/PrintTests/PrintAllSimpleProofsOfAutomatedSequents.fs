@@ -10,6 +10,7 @@ open FSharp.Collections.ParallelSeq
 open System.Threading
 open BoxProofSyntax
 open IntuitionisticCounterModels
+open DrawIntuitionisticCounterModels
 open System
 
 type testCount = Intuitionistic | Classical | Invalid
@@ -50,6 +51,7 @@ let testSequentMinimal premise succedent all_counter_models : testCount * int * 
                 | _ -> (opt, len1)
             ) (None, 0) all_counter_models
         if Option.isNone fitting_counter_model_opt then 
+            printfn "DOT TEXT:\n%s" (makeDotForKripkeModel kripkeCounterModel)
             failwithf "No pre-generated counter model fit for %s" (ppSequent antecedents succedent)
         Invalid, world_count, -1
     else
@@ -79,6 +81,7 @@ let testSequentMinimal premise succedent all_counter_models : testCount * int * 
                     | _ -> (opt, len1)
                 ) (None, 0) all_counter_models
             if Option.isNone fitting_counter_model_opt then 
+                printfn "DOT TEXT:\n%s" (makeDotForKripkeModel kripkeCounterModel)
                 failwithf "No pre-generated counter model fit for %s" (ppSequent antecedents succedent)
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
@@ -382,7 +385,7 @@ let proofTheStuffUI () =
             formulas
     let all_counter_models = 
         let pred_names = (predicates |> List.map (function Pred(name, _) -> name | _ -> failwith "Expected predicate but wasn't")) |> Set.ofList
-        makeAllModelsForAtoms pred_names
+        makeAllModels pred_names 12
         |> Set.map translateWorldTreeToCounterModel
     if do_in_parallel = 1 then
         proofTheStuffParallel formulas testSequent test_order all_counter_models

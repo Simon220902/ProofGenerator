@@ -484,7 +484,7 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
   // |> try_else_next (simple_try_rule R8   tryRule8)
   // |> try_else_next (simple_try_rule R9   tryRule9)
   // |> try_else_next (simple_try_rule R10  tryRule10)
-  // // |> try_else_next (simple_try_rule R11' tryRule11')
+  // // |> try_else_next (simple_try_rule R11' tryRule11)
   // |> try_else_next tryRule11
   
   tryAxiom (gamma, delta)
@@ -497,8 +497,8 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
   |> try_else_next (simple_try_rule R7   tryRule7)
   |> try_else_next (simple_try_rule R8   tryRule8)
   |> try_else_next (simple_try_rule R9   tryRule9)
-  |> try_else_next (simple_try_rule' R10  tryRule10')
-  // |> try_else_next (simple_try_rule R11' tryRule11')
+  |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
+  |> try_else_next (simple_try_rule R11' tryRule11')
   |> try_else_next tryRule11
 
 let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> =
@@ -716,6 +716,17 @@ let rec helperFun2 (kombi : List<Set<WorldTree>>) : Set<Set<WorldTree>> =
     ) Set.empty elm
 
 
+let listToMultiset (lst : 'A list) : Map<'A, int> =
+  List.fold (fun m i ->
+    match Map.tryFind i m with
+    | Some num -> Map.add i (num+1) m
+    | None -> Map.add i 1 m
+  ) Map.empty lst
+
+let addElemToMultiset (elem : 'A) (multi_set : Map<'A, int>) : Map<'A, int> =
+  match Map.tryFind elem multi_set with
+  | Some num -> Map.add elem (num+1) multi_set
+  | None -> Map.add elem 1 multi_set
 
 
 // This will make all models with PRECISELY #num_worlds number of worlds!
@@ -736,42 +747,52 @@ let rec makePrecAllModels atoms num_worlds : Set<WorldTree> =
           else Set.add (B (world_atoms, Set.singleton child_world_tree)) wt_set
         ) world_tree_set all_children
       else
-        let all_children : Set<WorldTree> = makePrecAllModels possible_children_atoms (num_worlds - num_branches) // set of all models with n - m worlds
-        
         let all_children_map = 
           List.fold (fun map size ->
-            let a_c = makePrecAllModels possible_children_atoms (size + 1)
-            Map.add (size + 1) a_c map
-          ) Map.empty (List.init (num_worlds-num_branches) id)
+            let a_c = 
+              let all = makePrecAllModels possible_children_atoms size
+              if (Set.count world_atoms) = 0 then
+                Set.filter (fun wt ->
+                  match wt with
+                  | B (atoms, _) when (Set.count atoms) = 0 -> false
+                  | _ -> true
+                ) all
+              else all
+            Map.add size a_c map
+          ) Map.empty (List.init (num_worlds-num_branches) (fun i -> i + 1))
         
         //CHATGBT-start
         /// Generate all multisets of i positive integers summing to n
         let rec multisetsSumToNoZero n i =
           if i = 0 then
-            if n = 0 then Set.singleton [] else Set.empty
+            if n = 0 then Set.singleton Map.empty else Set.empty
           else
             // All elements must be at least 1
             [1..(n - i + 1)]
             |> List.collect (fun x ->
                 multisetsSumToNoZero (n - x) (i - 1)
                 |> Set.toList
-                |> List.map (fun tail -> x :: tail)
+                |> List.map (fun multi_set -> addElemToMultiset x multi_set) // (fun tail -> x :: tail)
             )
             |> Set.ofList
+            // |> Set.map listToMultiset
         //CHATGBT-end
-        let kombis = multisetsSumToNoZero num_branches (num_worlds-1) //Alle kombinationer
+        let kombis = multisetsSumToNoZero (num_worlds-1) num_branches //Alle kombinationer
 
-        Set.fold (fun world_tree_set kombi_list ->
-          let kombi' = List.map (fun i -> Map.find i all_children_map) kombi_list
+        Set.fold (fun world_tree_set kombi_multi_set ->
+          let kombi' =
+            Map.fold (fun kombi' num_world_in_child k ->
+              let all_children_with_num_worlds = Map.find num_world_in_child all_children_map
+              List.init k (fun _ -> all_children_with_num_worlds) @ kombi'
+            ) [] kombi_multi_set //List.map (fun i -> Map.find i all_children_map) kombi_list
+          let kombi_len = Map.fold (fun cnt num_world_in_child number -> cnt + num_world_in_child * number) 0 kombi_multi_set
+          if not (kombi_len = (num_worlds-1)) then failwith "kombi_len not equal (num_worlds-1)"
+          //find all sets of sets of Worldtrees containing num_branches of world_trees
+          
           Set.fold (fun world_tree_set children_set -> 
             Set.add (B (world_atoms, children_set)) world_tree_set
-          ) world_tree_set (helperFun2 kombi')
-        ) world_tree_set kombis 
-
-        // let all_children_set : Set<Set<WorldTree>> = helperFun1 all_children num_branches
-        // Set.fold (fun world_tree_set' children_set' ->
-        //   Set.add (B (world_atoms, children_set')) world_tree_set'
-        // ) world_tree_set all_children_set
+          ) world_tree_set (helperFun2 kombi')        
+        ) world_tree_set kombis
         
     ) world_tree_set (List.init num_worlds id) // Iterate over the number of outgoing edges: 0...num_worlds-1
   ) Set.empty possible_world_atoms
@@ -781,7 +802,7 @@ let rec makePrecAllModels atoms num_worlds : Set<WorldTree> =
 //   let makeAllModelsHelper available_atoms worlds :
   
 let rec makeAllModels atoms num_worlds : Set<WorldTree> =
-  List.fold (fun acc num_worlds' -> Set.union acc (makePrecAllModels atoms num_worlds')) Set.empty (List.init (num_worlds+1) id)
+  List.fold (fun acc num_worlds' -> Set.union acc (makePrecAllModels atoms num_worlds')) Set.empty (List.init (num_worlds) (fun i -> i + 1))
 
 let makeAllModelsForAtoms atoms =
   let rec makeAllModelsForAtoms_helper num_worlds =
@@ -816,6 +837,5 @@ let translateWorldTreeToCounterModel world_tree : int * KripkeModel' =
         helper new_wid transition_map' world_tree_set) transition_map world_tree_set
   
   (world_counter, (intial_world, helper root_wid Map.empty children))
-
 
 
