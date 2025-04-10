@@ -16,8 +16,7 @@ type testCount = Intuitionistic | Classical | Invalid
 let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
 let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
 let max_depth = 1000
-
-let testSequentMinimal premise succedent : testCount * int * int = 
+let testSequentMinimal premise succedent all_counter_models : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
@@ -34,13 +33,24 @@ let testSequentMinimal premise succedent : testCount * int * int =
         let CRIP_opt = disprove_alternative (gamma, delta)
         if Option.isNone CRIP_opt then 
             failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
-        let kripkeCounterModel = makeCounterModel (Option.get CRIP_opt)
+        let (kripkeCounterModel,world_count) = makeCounterModel' (Option.get CRIP_opt)
         // Antecedents hold, but succedent does not in w1!
-        let antecedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel premise'
-        let succedent_forced_in_w1 = checkFormulaInWorld kripkeCounterModel succedent'
+        let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise'
+        let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent'
         if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
         then failwithf "Classically invalid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
-        let world_count = kripkeCounterModel.Count
+        let (fitting_counter_model_opt, size) = 
+            Set.fold (fun (opt, len1) (len2, kripke_counter_model) ->
+                match opt with
+                | None ->
+                    let antecedent_forced_in_w1 = checkFormulaInModel kripke_counter_model premise'
+                    let succedent_forced_in_w1 = checkFormulaInModel kripke_counter_model succedent'
+                    if antecedent_forced_in_w1 &&  not succedent_forced_in_w1 then (Some kripke_counter_model, len2)
+                    else (opt, len1)
+                | _ -> (opt, len1)
+            ) (None, 0) all_counter_models
+        if Option.isNone fitting_counter_model_opt then 
+            failwithf "No pre-generated counter model fit for %s" (ppSequent antecedents succedent)
         Invalid, world_count, -1
     else
         match iterativeDeepeningWithProof max_depth proof_refs succedent with
@@ -58,7 +68,18 @@ let testSequentMinimal premise succedent : testCount * int * int =
             let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent //checkFormulaInWorld kripkeCounterModel succedent
             if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
             then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
-            // let world_count = kripkeCounterModel.Count
+            let (fitting_counter_model_opt, size) = 
+                Set.fold (fun (opt, len1) (len2, kripke_counter_model) ->
+                    match opt with
+                    | None ->
+                        let antecedent_forced_in_w1 = checkFormulaInModel kripke_counter_model premise'
+                        let succedent_forced_in_w1 = checkFormulaInModel kripke_counter_model succedent'
+                        if antecedent_forced_in_w1 &&  not succedent_forced_in_w1 then (Some kripke_counter_model, len2)
+                        else (opt, len1)
+                    | _ -> (opt, len1)
+                ) (None, 0) all_counter_models
+            if Option.isNone fitting_counter_model_opt then 
+                failwithf "No pre-generated counter model fit for %s" (ppSequent antecedents succedent)
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
                 check true (pred_fun_arities, antecedents, succedent, proof)
@@ -66,7 +87,7 @@ let testSequentMinimal premise succedent : testCount * int * int =
                 Classical, world_count, proof_depth
             | None -> failwithf "Classically valid: Could not find classical proof for %s" (ppSequent antecedents succedent)
 
-let testSequentMaximal premise succedent : testCount * int * int = 
+let testSequentMaximal premise succedent all_counter_models : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
@@ -154,7 +175,7 @@ let printEndingText counters sequent_num total_time =
         printfn "The counter models had on average %i worlds per counter model and the largest counter model had %i worlds" (sum_world_count / (classical + invalid)) max_world_count
         let (premise, succedent) = Option.get max_world_count_seq
         printfn "The largest counter model was for the sequent: %s" (ppSequent (Map.ofList [("premise", premise)]) succedent)
-let proofTheStuff formulas testSequent test_order =
+let proofTheStuff formulas testSequent test_order all_counter_models =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len : int64= formulas.Length
     let sequent_num : int64 = formulas_len * formulas_len
@@ -183,7 +204,7 @@ let proofTheStuff formulas testSequent test_order =
                 latest_time <- proof_stopwatch.Elapsed.TotalSeconds
                 let proof_per_speed : int64 = ((float index) / proof_stopwatch.Elapsed.TotalSeconds) |> (int64)
                 progressPrinter (sequent_num - index) ( int ((sequent_num - index) / proof_per_speed))
-            match testSequent premise succedent with
+            match testSequent premise succedent all_counter_models with
             | Intuitionistic, _, proof_depth -> 
                 sum_intui_proof_depth <- sum_intui_proof_depth + proof_depth
                 if max_intui_proof_depth < proof_depth then max_intui_proof_depth <- proof_depth
@@ -211,7 +232,7 @@ let proofTheStuff formulas testSequent test_order =
     let counters = (intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count, max_world_count_seq)
     printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
-let proofTheStuffParallel formulas testSequent test_order =
+let proofTheStuffParallel formulas testSequent test_order all_counter_models =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len : int64 = formulas.Length
     let sequent_num : int64 = formulas_len * formulas_len
@@ -252,7 +273,7 @@ let proofTheStuffParallel formulas testSequent test_order =
     List.iteri (fun i premise ->
         PSeq.iteri (fun j succedent ->
             Interlocked.Decrement(remainingTests) |> ignore  // Thread-safe decrement
-            match testSequent premise succedent with
+            match testSequent premise succedent all_counter_models with
             | Intuitionistic, _, proof_depth -> 
                 Interlocked.Add(sum_intui_proof_depth, proof_depth) |> ignore
                 if !max_intui_proof_depth < proof_depth then Interlocked.Exchange(max_intui_proof_depth, proof_depth) |> ignore
@@ -359,7 +380,11 @@ let proofTheStuffUI () =
             let formulas = generateAllFormulasOfSize n predicates
             printfn "\rFound all %i formulas of size %i and lower with %i or less predicates" formulas.Length n predicates.Length
             formulas
+    let all_counter_models = 
+        let pred_names = (predicates |> List.map (function Pred(name, _) -> name | _ -> failwith "Expected predicate but wasn't")) |> Set.ofList
+        makeAllModelsForAtoms pred_names
+        |> Set.map translateWorldTreeToCounterModel
     if do_in_parallel = 1 then
-        proofTheStuffParallel formulas testSequent test_order
+        proofTheStuffParallel formulas testSequent test_order all_counter_models
     else
-        proofTheStuff formulas testSequent test_order
+        proofTheStuff formulas testSequent test_order all_counter_models

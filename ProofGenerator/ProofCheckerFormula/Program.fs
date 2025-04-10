@@ -33,7 +33,7 @@
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
+PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()
@@ -45,4 +45,4 @@
 // PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
 
 (* Brute force kripke models *)
-PrintAllModels.printAllModels ()
+// PrintAllModels.printAllModels ()

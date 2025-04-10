@@ -783,7 +783,39 @@ let rec makePrecAllModels atoms num_worlds : Set<WorldTree> =
 let rec makeAllModels atoms num_worlds : Set<WorldTree> =
   List.fold (fun acc num_worlds' -> Set.union acc (makePrecAllModels atoms num_worlds')) Set.empty (List.init (num_worlds+1) id)
 
-
+let makeAllModelsForAtoms atoms =
+  let rec makeAllModelsForAtoms_helper num_worlds =
+    let models_for_num_worlds = makePrecAllModels atoms num_worlds
+    if models_for_num_worlds = Set.empty then Set.empty
+    else Set.union models_for_num_worlds (makeAllModelsForAtoms_helper (num_worlds + 1))
+  makeAllModelsForAtoms_helper 1
+let translateWorldTreeToCounterModel world_tree : int * KripkeModel' =
+  //type WorldTree = B of Set<PredName> * Set<WorldTree>
+  //type Transition = Set<PredName> * WorldID
+  //type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
+  let mutable world_counter = 0
+  let newWorldNum () =
+    world_counter <- world_counter + 1
+    world_counter - 1
+  let root_wid = newWorldNum()
+  let intial_preds, children = 
+    match world_tree with
+    | B (preds, world_tree_set) -> preds, world_tree_set
+  let intial_world = (root_wid, intial_preds)
+  let rec helper (from_id : int) (transition_map: Map<WorldID, Set<Transition>>) (world_tree_set : Set<WorldTree>) =
+    Set.fold (fun transition_map' world_tree ->
+      match world_tree with
+      | B (preds, world_tree_set) ->
+        let new_wid = newWorldNum ()
+        let transition_map' =
+          match Map.tryFind from_id transition_map' with
+          | Some transitions ->
+            Map.add from_id (Set.add (preds, new_wid) transitions) transition_map'
+          | None ->
+            Map.add from_id (Set.singleton (preds, new_wid)) transition_map'
+        helper new_wid transition_map' world_tree_set) transition_map world_tree_set
+  
+  (world_counter, (intial_world, helper root_wid Map.empty children))
 
 
 
