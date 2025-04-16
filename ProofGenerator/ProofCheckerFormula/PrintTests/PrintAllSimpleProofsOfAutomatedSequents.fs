@@ -178,6 +178,7 @@ let printEndingText counters sequent_num total_time =
         printfn "The counter models had on average %i worlds per counter model and the largest counter model had %i worlds" (sum_world_count / (classical + invalid)) max_world_count
         let (premise, succedent) = Option.get max_world_count_seq
         printfn "The largest counter model was for the sequent: %s" (ppSequent (Map.ofList [("premise", premise)]) succedent)
+
 let proofTheStuff formulas testSequent test_order all_counter_models =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len : int64= formulas.Length
@@ -383,10 +384,81 @@ let proofTheStuffUI () =
             let formulas = generateAllFormulasOfSize n predicates
             printfn "\rFound all %i formulas of size %i and lower with %i or less predicates" formulas.Length n predicates.Length
             formulas
-    let all_counter_models = 
-        let pred_names = (predicates |> List.map (function Pred(name, _) -> name | _ -> failwith "Expected predicate but wasn't")) |> Set.ofList
-        makeAllModels pred_names 12
-        |> Set.map translateWorldTreeToCounterModel
+    let all_counter_models =
+        if predicates.Length = 1 then
+            let p =
+                match predicates[0] with
+                | Pred (pn, _) -> pn
+                | _ -> failwith "First element of Predicates was not a predicate"
+            //  {}(), {p}(), {}({p}()), {}({}(),{p}())
+            // type WorldTree = B of Set<PredName> * Set<WorldTree>
+            let ø = Set.empty
+            Set.ofList  [ B (ø, ø)
+                        ; B (Set.singleton p, ø)
+                        ; B (ø, Set.singleton (B (Set.singleton p, ø)))
+                        ; B (ø, Set.ofList [B (ø, ø); B (Set.singleton p, ø)])]
+            |> Set.map translateWorldTreeToCounterModel 
+        elif predicates.Length = 2 then
+            let (p, q) =
+                match (predicates[0], predicates[1]) with
+                | (Pred (p, _), Pred (q, _)) -> (p,q)
+                | _ -> failwith "Two first elements of Predicates was not a predicate"
+            let ø = Set.empty
+            let wø = B (ø, ø)
+            let wp = B (Set.singleton p, ø)
+            let wq = B (Set.singleton q, ø)
+            let wpq = B (Set.ofList [p ; q], ø)
+            (*
+            Not sufficient for size 7: A ∨ ¬(⊤ ∧ ¬B) ⊢ (¬A → B) ∨ ¬A
+                Counter model that was not in the set!
+                digraph G {
+                    rankdir=LR;
+                    node [shape = circle];
+                    start [shape=point, style=invis];
+                    start -> 0 [label=""];
+                    4 -> 5 [label="B"];
+                    2 -> 3 [label="B"];
+                    0 -> 1 [label="B"];
+                    0 -> 4 [label="A"];
+                    0 -> 2 [label=""];
+                }
+            A ∨ ¬(⊤ ∧ ¬B) ⊢ (¬A → B) ∨ ¬A Is equivalent to:
+            A ∨ ¬(⊤ ∧ ¬B) ⊢ (¬A → B) ∨ ¬A
+            *)
+                        // 4 | 4 :  {}() | {p}() | {q}() | {p, q}() 
+            Set.ofList  [ wø
+                        ; wp 
+                        ; wq 
+                        ; wpq // The above are necessary (They symbolize all truthtables for 2 atoms)
+                        // 5 | 9 : {}({p}()) | {}({q}()) | {}({p,q}()) |  {q}({p}()) | {p}({q}())
+                        ; B (ø, Set.singleton wp) // Necessary for 5 COUNTER: B → B ∧ ⊥ ⊢ (A → ⊥) ∨ A
+                        ; B (ø, Set.singleton wq) // Necessary for 5 COUNTER: ⊥ ∨ A → ⊥ ⊢ ¬B ∨ B
+                        ; B (ø, Set.singleton wpq) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: ¬A ∨ B → A ⊢ (A → B) → A
+                        ; B (Set.singleton q, Set.singleton wp) // Necessary for 5 COUNTER: ⊤ → B ⊢ A ∨ ¬A
+                        ; B (Set.singleton p, Set.singleton wq) // Necessary for 5 COUNTER: A ∧ ⊥ ∨ A ⊢ (B → ⊥) ∨ B
+                        // 4 | 13 : {}({}(),{p}()) | {}({}(),{q}()) | {}({}(),{p, q}()) | {}({p}(),{q}())
+                        ; B (ø, Set.ofList [wø;wp]) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: ¬B ∨ (⊤ → A) ⊢ ¬¬A ∨ ¬A
+                        ; B (ø, Set.ofList [wø;wq]) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: (⊤ → ⊤) ∧ ¬A ⊢ ¬¬B ∨ ¬B
+                        ; B (ø, Set.ofList [wø; wpq]) // Necessary for 5 COUNTER: ¬¬B → A ⊢ (B → ⊥) ∨ A
+                        ; B (ø, Set.ofList [wp;wq]) // Necessary for 5 COUNTER: ¬(B ∧ A) ⊢ ¬A ∨ ¬B
+                        // 2 | 15 : | {}({p}(),{p, q}()) | {}({q}(),{p, q}())
+                        ; B (ø, Set.ofList [wp; wpq])  // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER:  (B → ¬A) → A ⊢ ¬(B → ⊥) ∨ A
+                        ; B (ø, Set.ofList [wq; wpq])  // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: (B → ¬A) → B ⊢ B ∨ ¬¬A
+                        // 2 | 17 : | {p}({}(),{q}()) | {q}({}(),{p}())
+                        ; B (Set.singleton p, Set.ofList [wø ; wq]) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: A ∨ ¬(⊥ → B) ⊢ ¬¬B ∨ ¬B
+                        ; B (Set.singleton q, Set.ofList [wø ; wp])  // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: B ∨ ¬⊥ → B ⊢ ¬¬A ∨ ¬A
+                        // 5 | 22 : | {}({q}(), {p}({q}())) | {}({p}(),{q}({p}()) | {}({p,q}(), {p}({q}())) | {}({p,q}(),{q}({p}()) | {}({p}({q}()),{q}({p}()))
+                        ; B (ø, Set.ofList [wq; B (Set.singleton p, Set.singleton wq)]) // NOT NECESSARY FOR Size 5 // Not Necessary for size 6
+                        ; B (ø, Set.ofList [wp; B (Set.singleton q, Set.singleton wp)]) // NOT NECESSARY FOR Size 5 // Not Necessary for size 6
+                        ; B (ø, Set.ofList [wpq; B (Set.singleton p, Set.singleton wq)]) // Necessary for 5 COUNTER: ¬¬(A ∧ B) ⊢ (A → B) ∨ A)
+                        ; B (ø, Set.ofList [wpq; B (Set.singleton q, Set.singleton wp)]) // Necessary for 5 COUNTER: (B → A) → B ⊢ ¬¬A → B
+                        ; B (ø, Set.ofList [B (Set.singleton p, Set.singleton wq); B (Set.singleton q, Set.singleton wp)]) // NOT NECESSARY FOR Size 5 // Not Necessary for size 6
+                        ]
+            |> Set.map translateWorldTreeToCounterModel 
+        else Set.empty
+        // let pred_names = (predicates |> List.map (function Pred(name, _) -> name | _ -> failwith "Expected predicate but wasn't")) |> Set.ofList
+        // makeAllModels pred_names 12
+        // |> Set.map translateWorldTreeToCounterModel
     if do_in_parallel = 1 then
         proofTheStuffParallel formulas testSequent test_order all_counter_models
     else

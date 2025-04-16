@@ -838,4 +838,3 @@ let translateWorldTreeToCounterModel world_tree : int * KripkeModel' =
   
   (world_counter, (intial_world, helper root_wid Map.empty children))
 
-
