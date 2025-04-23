@@ -8,7 +8,7 @@ open System.IO
 open ProofNormalization
 
 let printAndWriteGeneratedProofsAndCheck () =
-    let max_depth = 21
+    let max_depth = 2000
     let filePath = "generated_proofs.elf"
     File.WriteAllText(filePath, "")
     let generateAndCheckProof proof_name (pred_fun_arities, antecedents, succedent) print_on_success =
@@ -289,4 +289,10 @@ let printAndWriteGeneratedProofsAndCheck () =
         //     MT S l3 (Assumption "Neg_R")
         // checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, antecedents, succedent, proof) true
 
+    // Glivenko check
+    let glivenko_check = 
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0))]
+        let antecedents = Map.empty
+        let succedent = Neg (Neg (Neg (Neg (Neg (Neg (Neg (Neg (Dis (P, Neg P)))))))))
+        generateAndCheckProof "glivenko_check" (pred_fun_arities, antecedents, succedent) true
     ()

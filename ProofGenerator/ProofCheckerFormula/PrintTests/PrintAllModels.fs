@@ -1,5 +1,6 @@
 module PrintAllModels
 
+open ProofSyntax
 open IntuitionisticCounterModels
 open DrawIntuitionisticCounterModels
 
@@ -29,6 +30,7 @@ let printAllModels () =
 
 
 let printHelper all_models =
+    printfn "Number of models: %i" (Set.count all_models)
     List.iteri (fun i model ->
         printfn "\nModel %i:\\newline" i
         printfn "\\begin{dot2tex}\n%s\n\\end{dot2tex}\n" (makeDotForKripkeModel model)
@@ -160,3 +162,147 @@ let printAllHandWrittenModelsForTwoPredsTunedSize6 () =
         |> Set.map snd
     printHelper all_models
     ()
+
+let printAllHandWrittenModelsForTwoPredsSize7 () =
+    let all_models =
+        let p = "A"
+        let q = "B"
+        let ø = Set.empty
+        let wø = B (ø, ø)
+        let wp = B (Set.singleton p, ø)
+        let wq = B (Set.singleton q, ø)
+        let wpq = B (Set.ofList [p ; q], ø)
+                    // 1 world
+        Set.ofList  [ wø
+                    ; wp 
+                    ; wq 
+                    ; wpq // The above are necessary (They symbolize all truthtables for 2 atoms)
+                    // {}({p}()) | {}({p}(), {}()) | {}({q}()) | {}({q}(), {}()) |
+                    ; B (ø, Set.singleton wp)
+                    ; B (ø, Set.ofList [wø;wp])
+                    ; B (ø, Set.singleton wq)
+                    ; B (ø, Set.ofList [wø;wq])
+                    // {}({p,q}()) | {}({p,q}(), {}())
+                    ; B (ø, Set.singleton wpq)
+                    ; B (ø, Set.ofList [wø;wpq])
+                    // {p}({q}()) | {p}({q}(), {}()) | {q}({p}()) | {q}({p}(), {}()) |
+                    ; B (Set.singleton p, Set.singleton wq)
+                    ; B (Set.singleton p, Set.ofList [wø ; wq])
+                    ; B (Set.singleton q, Set.singleton wp)
+                    ; B (Set.singleton q, Set.ofList [wø ; wp])
+                    // {p}({q}()) | {p}({q}(), {}()) | {q}({p}()) | {q}({p}(), {}()) |
+                    ; B (Set.singleton q, Set.singleton wp)
+                    ; B (Set.singleton q, Set.ofList [wø; wp])
+                    ; B (Set.singleton p, Set.singleton wq)
+                    ; B (Set.singleton p, Set.ofList [wø; wq])
+                    // {}({p}({q}())) | {}({p}({q}(), {}())) | {}({p}({q}()), {}()) | {}({p}({q}(), {}()), {}()) |
+                    // {}({q}({p}())) | {}({q}({p}(), {}())) | {}({q}({p}()), {}()) | {}({q}({p}(), {}()), {}()) |
+                    ; B (ø, Set.singleton (B (Set.singleton p, Set.singleton wq)))
+                    ; B (ø, Set.singleton (B (Set.singleton p, Set.ofList [wø;wq])))
+                    ; B (ø, Set.ofList [wø;(B (Set.singleton p, Set.singleton wq))])
+                    ; B (ø, Set.ofList [wø;(B (Set.singleton p, Set.ofList [wø;wq]))])
+                    ; B (ø, Set.singleton (B (Set.singleton q, Set.singleton wp)))
+                    ; B (ø, Set.singleton (B (Set.singleton q, Set.ofList [wø;wp])))
+                    ; B (ø, Set.ofList [wø;(B (Set.singleton q, Set.singleton wp))])
+                    ; B (ø, Set.ofList [wø;(B (Set.singleton q, Set.ofList [wø;wp]))])
+                    // {}({p}(), {q}()) | {}({p}(), {q}(), {}()) |
+                    ; B (ø, Set.ofList [wp;wq])
+                    ; B (ø, Set.ofList [wø;wp;wq])
+                    // {}({p,q}(), {p}()) | {}({p,q}(), {p}(), {}()) | {}({p,q}(), {q}()) | {}({p,q}(), {q}(), {}()) |
+                    ; B (ø, Set.ofList [wpq;wp])
+                    ; B (ø, Set.ofList [wø;wpq;wp])
+                    ; B (ø, Set.ofList [wpq;wq])
+                    ; B (ø, Set.ofList [wø;wpq;wq])
+                    // {}({p}(), {q}({p}())) | {}({p}(), {q}({p}()), {}()) | {}({p}(), {q}({p}(), {}())) | {}({p}(), {q}({p}(), {}()), {}()) |
+                    // {}({q}(), {p}({q}())) | {}({q}(), {p}({q}()), {}()) | {}({q}(), {p}({q}(), {}())) | {}({q}(), {p}({q}(), {}()), {}()) |
+                    ; B (ø, Set.ofList [wp;B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wø;wp;B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wp;B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wø;wp;B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wq;B (Set.singleton p, Set.singleton wq)])
+                    ; B (ø, Set.ofList [wø;wq;B (Set.singleton p, Set.singleton wq)])
+                    ; B (ø, Set.ofList [wq;B (Set.singleton p, Set.ofList [wø;wq])])
+                    ; B (ø, Set.ofList [wø;wq;B (Set.singleton p, Set.ofList [wø;wq])])
+                    // {}({p,q}(),{p}({q}())) | {}({p,q}(),{p}({q}(), {}())) | {}({p,q}(),{p}({q}()), {}()) | {}({p,q}(),{p}({q}(), {}()), {}()) | 
+                    // {}({q,p}(),{q}({p}())) | {}({q,p}(),{q}({p}(), {}())) | {}({q,p}(),{q}({p}()), {}()) | {}({q,p}(),{q}({p}(), {}()), {}()) | 
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wø;wpq;B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wø;wpq;B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.singleton wq)])
+                    ; B (ø, Set.ofList [wø;wpq;B (Set.singleton p, Set.singleton wq)])
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.ofList [wø;wq])])
+                    ; B (ø, Set.ofList [wø;wpq;B (Set.singleton p, Set.ofList [wø;wq])])
+                    // {}({p}({q}()),{q}({p}())) | {}({p}({q}()),{q}({p}()),{}()) |
+                    // {}({p}({q}(),{}()),{q}({p}())) | {}({p}({q}(),{}()),{q}({p}()),{}()) |
+                    // {}({p}({q}()),{q}({p}(),{}())) | {}({p}({q}()),{q}({p}(),{}()),{}()) |
+                    // {}({p}({q}(),{}()),{q}({p}(),{}())) | {}({p}({q}(),{}()),{q}({p}(),{}()),{}()) |
+                    ; B (ø, Set.ofList [B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
+                    // {}({p,q}(),{p}({q}()),{q}({p}())) | {}({p,q}(),{p}({q}()),{q}({p}()),{}()) |
+                    // {}({p,q}(),{p}({q}(),{}()),{q}({p}())) | {}({p,q}(),{p}({q}(),{}()),{q}({p}()),{}()) |
+                    // {}({p,q}(),{p}({q}()),{q}({p}(),{}())) | {}({p,q}(),{p}({q}()),{q}({p}(),{}()),{}()) |
+                    // {}({p,q}(),{p}({q}(),{}()),{q}({p}(),{}())) | {}({p,q}(),{p}({q}(),{}()),{q}({p}(),{}()),{}()) |
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
+                    ]
+        |> Set.map translateWorldTreeToCounterModel 
+        |> Set.map snd
+    printHelper all_models
+    ()
+
+
+let testNeedForGrowingFormula () =
+    let A = Pred ("A", [])
+    let b = Pred ("B", [])
+    let nB = Neg b
+    let nnA = Neg (Neg A)
+    let model =
+        let a = "A"
+        let b = "B"
+        let wa = B ((Set.singleton a), Set.empty)
+        let wa_set = Set.singleton wa
+        let wt = B (Set.empty, Set.ofList [ B (Set.singleton b, wa_set); B (Set.empty, wa_set); B (Set.singleton a, Set.empty)])
+        translateWorldTreeToCounterModel wt
+        |> snd
+    let antecedent = nnA
+    let succedent1 = Imp (nB, Imp (nB, A)) // This should be covered in the model! (i.e. be false in the model!)
+    let succedent2 = Imp (nB, Imp (nB, Imp (nB, A)))
+    let succedent3 = Imp (nB, Imp (nB, Imp (nB, Imp (nB, Imp (nB, Imp (nB, Imp (nB, A)))))))
+    printfn "Antecedent: %b" (checkFormulaInModel model antecedent)
+    printfn "Succedent1: %b" (checkFormulaInModel model succedent1)
+    printfn "Succedent2: %b" (checkFormulaInModel model succedent2)
+    printfn "Succedent3: %b" (checkFormulaInModel model succedent3)
+
+
+// Iterated Double negation of LEM
+let testIterDNE () =
+    let A = Pred ("A", [])
+    let rec nNegs n f = if n = 0 then f else nNegs (n-1) (Neg f)
+    let lem = Dis (A, Neg A)
+
+    let counter_model = disprove_alternative ([Top],[nNegs 2 lem]) |> Option.get |> makeCounterModel' |> fst
+
+    
+    
+    printfn "Counter model: %A" counter_model
+
+    printfn "False without no negations: %b" (checkFormulaInModel counter_model lem)
+    printfn "False without two negations: %b" (checkFormulaInModel counter_model (nNegs 2 lem))
+    printfn "False without four negations: %b" (checkFormulaInModel counter_model (nNegs 4 lem))
+    
+
+        
+

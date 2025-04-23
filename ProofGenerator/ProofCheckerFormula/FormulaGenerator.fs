@@ -126,3 +126,13 @@ let generateAllFormulasOfSize size predicates =
 let generateAllSequentsOfSize size predicates =
     let formulas = generateAllFormulasOfSize size predicates
     List.collect (fun f1 -> List.map (fun f2 -> ([f1], f2)) formulas) formulas
+
+let rec generateFormulaForInfiniteCrip depth =
+    let ABot = Imp(Pred("A", []), Bot)
+    if depth = 0 then 
+        Imp(ABot, Top)
+    else
+        let recF = generateFormulaForInfiniteCrip (depth - 1)
+        Con(Imp(ABot, Top), (Imp(Imp(recF, ABot), Top)))
+
+

@@ -5,7 +5,10 @@ open IntuitionisticCounterModels
 open TruthTable
 open InversionFocusedDerivations
 open DrawIntuitionisticCounterModels
+open FormulaGenerator
 
+let printHelper model =
+    sprintf "\\begin{dot2tex}\n%s\n\\end{dot2tex}\n" (makeDotForKripkeModel model)
 
 let printIntuitionisticCounterModels () =
     let A = Pred ("A", [])
@@ -247,46 +250,87 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     //     printfn "New Model: %A" relations'
     //     printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
 
-    let most_worlds_for_size_6_preds_2 =
-        //¬(⊤ → ¬¬A) ⊢ ¬¬(B → ¬B)
-        let antecedent = Neg (Imp (Top, Neg (Neg A)))
-        let succedent = Neg (Neg (Imp (B, Neg B)))
-        let antecedent' = replaceNegationWithImplicationBot antecedent
-        let succedent' = replaceNegationWithImplicationBot succedent
-        let name = sprintf "most_worlds_for_size_6_preds_2 (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
-        let gamma = [antecedent']
-        let delta = [succedent']
-        let disproof = (disprove_alternative (gamma, delta)) |> Option.get
-        let relations = makeCounterModel disproof
-        printfn "Disproof of %s: %A" name disproof
-        printfn "Valid proof:%b" (validProof gamma succedent)
-        printfn "Models: %A" relations
-        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
-        let (relations', _) = makeCounterModel' disproof
-        printfn "New Model: %A" relations'
-        printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+    // let most_worlds_for_size_6_preds_2 =
+    //     //¬(⊤ → ¬¬A) ⊢ ¬¬(B → ¬B)
+    //     let antecedent = Neg (Imp (Top, Neg (Neg A)))
+    //     let succedent = Neg (Neg (Imp (B, Neg B)))
+    //     let antecedent' = replaceNegationWithImplicationBot antecedent
+    //     let succedent' = replaceNegationWithImplicationBot succedent
+    //     let name = sprintf "most_worlds_for_size_6_preds_2 (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+    //     let gamma = [antecedent']
+    //     let delta = [succedent']
+    //     let disproof = (disprove_alternative (gamma, delta)) |> Option.get
+    //     let relations = makeCounterModel disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "Valid proof:%b" (validProof gamma succedent)
+    //     printfn "Models: %A" relations
+    //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
+    //     let (relations', _) = makeCounterModel' disproof
+    //     printfn "New Model: %A" relations'
+    //     printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
     
-    let infinite_example_from_Korn_and_Kreitz =
-        // (((A => B) => C) /\ ((D => C) => B)) => C
-        let antecedent = Top
-        let succedent = Imp (Con (Imp (Imp (A, B), C), Imp (Imp (D, C), B)), C)
-        let antecedent' = replaceNegationWithImplicationBot antecedent
-        let succedent' = replaceNegationWithImplicationBot succedent
-        let name = sprintf "infinite_example_from_Korn_and_Kreitz (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
-        let gamma = [antecedent']
-        let delta = [succedent']
-        let disproof = (disprove_alternative (gamma, delta)) |> Option.get
-        let relations = makeCounterModel disproof
-        printfn "Disproof of %s: %A" name disproof
-        printfn "Valid proof:%b" (validProof gamma succedent)
-        printfn "Models: %A" relations
-        printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
-        let (relations', _) = makeCounterModel' disproof
-        printfn "New Model: %A" relations'
-        printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
-        printfn "DOT TEXT:\n%s" (makeDotForKripkeModel relations')
+    // let infinite_example_from_Korn_and_Kreitz =
+    //     // (((A => B) => C) /\ ((D => C) => B)) => C
+    //     let antecedent = Top
+    //     let succedent = Imp (Con (Imp (Imp (A, B), C), Imp (Imp (D, C), B)), C)
+    //     let antecedent' = replaceNegationWithImplicationBot antecedent
+    //     let succedent' = replaceNegationWithImplicationBot succedent
+    //     let name = sprintf "infinite_example_from_Korn_and_Kreitz (%s) | %A |- %A" (ppSequent (Map.ofList [("", antecedent')]) succedent') antecedent' succedent'
+    //     let gamma = [antecedent']
+    //     let delta = [succedent']
+    //     let disproof = (disprove_alternative (gamma, delta)) |> Option.get
+    //     let relations = makeCounterModel disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "Valid proof:%b" (validProof gamma succedent)
+    //     printfn "Models: %A" relations
+    //     printfn "Holds in counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInWorld relations antecedent) (checkFormulaInWorld relations succedent)
+    //     let (relations', _) = makeCounterModel' disproof
+    //     printfn "New Model: %A" relations'
+    //     printfn "Holds in new counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel relations' antecedent) (checkFormulaInModel relations' succedent)
+    //     printfn "DOT TEXT:\n%s" (makeDotForKripkeModel relations')
+
+    // let smaller_counter_model_experiment =
+    //     // ~~B |- A -> (~A -> B)
+    //     let antecedent = Neg(Neg(B)) //Imp(Top, Imp(Top, Neg(Neg(B))))
+    //     let succedent = Dis (Imp(Neg(A), B), Neg(A))
+    //     // {}({A}({B}()), {B}())
+    //     let w x = IntuitionisticCounterModels.B x
+    //     let smaller_counter_model =
+    //         w (Set.empty, Set.ofList [
+    //             w (Set.singleton "A", Set.singleton (w (Set.singleton "B", Set.empty)));
+    //             w (Set.singleton "B", Set.empty)
+    //         ])
+    //         |> translateWorldTreeToCounterModel
+    //         |> snd
+    //     // CRIP counter model: {}({A}({B}()), {B}(), {}({B}()))
+    //     let suggested_counter_model =
+    //         w (Set.empty, Set.ofList [
+    //             w (Set.singleton "A", Set.singleton (w (Set.singleton "B", Set.empty)));
+    //             w (Set.singleton "B", Set.empty);
+    //             w (Set.empty, Set.singleton (w (Set.singleton "B", Set.empty)))
+    //         ])
+    //         |> translateWorldTreeToCounterModel
+    //         |> snd
+    //     printfn "Suggested Counter Model: %A" suggested_counter_model
+    //     printfn "Holds in suggested counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel suggested_counter_model antecedent) (checkFormulaInModel suggested_counter_model succedent)
+    //     printfn "Smaller Counter Model: %A" smaller_counter_model
+    //     printfn "Holds in smallet counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel smaller_counter_model antecedent) (checkFormulaInModel smaller_counter_model succedent)
+
+    let growing_CRIP_counter_model =
+        let formula_depth1 = generateFormulaForInfiniteCrip 2
+        let crip_depth1 = disprove_alternative ([formula_depth1], [Bot]) |> Option.get
+        let (model_depth1, num_worlds_depth1) = makeCounterModel' crip_depth1
+        // let formula_depth2 = generateFormulaForInfiniteCrip 2
+        // let formula_depth3 = generateFormulaForInfiniteCrip 3
+        printfn "Formula d=1: %s" (ppFormula formula_depth1)
+        printfn "CRIP model d=1 (#worlds=%i):\n%A" num_worlds_depth1 model_depth1
+        printfn "LATEX:\n%s" (printHelper model_depth1)
+        
+        // for i in 1 .. 10 do
+            
 
     ()
+
 
 (*
 System.AggregateException: One or more errors occurred.
