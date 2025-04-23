@@ -21,6 +21,7 @@
     <Compile Include="LambdaPrettyPrinter.fs" />
     <Compile Include="IntuitionisticCounterModels.fs" />
     <Compile Include="DrawIntuitionisticCounterModels.fs" />
+    <Compile Include="GeneratingAllIntuitionisticCounterModels.fs" />
     <Compile Include="PrintTests/ProofCheckHelper.fs" />
     <Compile Include="PrintTests/PrintCNFProofs.fs" />
     <Compile Include="PrintTests/PrintProofAndCheck.fs" />
