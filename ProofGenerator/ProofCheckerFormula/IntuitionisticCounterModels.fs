@@ -7,11 +7,23 @@ type World = Set<PredName>
 //           First world * All worlds * Accessibility relation
 type KripkeModel = Map<int, World*Set<int>>
 
+// type PredName = string
+
 type WorldID = int
 type Transition = Set<PredName> * WorldID
 type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
 
 type TimeLine = List<Set<PredName>>
+// let trial_kripke_model : KripkeModel' = ((0, Set.empty), Map.ofList [(0, Set.ofList [(Set.singleton "A", 1);(Set.singleton "B", 2)])])
+
+let ppKripkeModel ((w0, p0), transitions) =
+  let rec helper (pi, wi) =
+    let next_worlds =
+      match Map.tryFind wi transitions with
+      | Some next_worlds -> next_worlds
+      | None -> Set.empty
+    sprintf "{%s}(%s)" (String.concat "," pi) (String.concat "," (Set.map helper next_worlds))
+  helper (p0, w0)
 
 type CRIP =
   | Axiom of World

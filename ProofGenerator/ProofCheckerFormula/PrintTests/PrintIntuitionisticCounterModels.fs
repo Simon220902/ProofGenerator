@@ -12,7 +12,7 @@ let printHelper model =
 
 let printIntuitionisticCounterModels () =
     let A = Pred ("A", [])
-    let B = Pred ("B", [])
+    // let B = Pred ("B", [])
     let C = Pred ("C", [])
     let D = Pred ("D", [])
     let P = Pred ("P", [])
@@ -316,18 +316,52 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     //     printfn "Smaller Counter Model: %A" smaller_counter_model
     //     printfn "Holds in smallet counter-model: Antecedent=%b | Succedent=%b" (checkFormulaInModel smaller_counter_model antecedent) (checkFormulaInModel smaller_counter_model succedent)
 
-    let growing_CRIP_counter_model =
-        let formula_depth1 = generateFormulaForInfiniteCrip 2
-        let crip_depth1 = disprove_alternative ([formula_depth1], [Bot]) |> Option.get
-        let (model_depth1, num_worlds_depth1) = makeCounterModel' crip_depth1
-        // let formula_depth2 = generateFormulaForInfiniteCrip 2
-        // let formula_depth3 = generateFormulaForInfiniteCrip 3
-        printfn "Formula d=1: %s" (ppFormula formula_depth1)
-        printfn "CRIP model d=1 (#worlds=%i):\n%A" num_worlds_depth1 model_depth1
-        printfn "LATEX:\n%s" (printHelper model_depth1)
+    // let growing_CRIP_counter_model =
+    //     let formula_depth1 = generateFormulaForInfiniteCrip 2
+    //     let crip_depth1 = disprove_alternative ([formula_depth1], [Bot]) |> Option.get
+    //     let (model_depth1, num_worlds_depth1) = makeCounterModel' crip_depth1
+    //     // let formula_depth2 = generateFormulaForInfiniteCrip 2
+    //     // let formula_depth3 = generateFormulaForInfiniteCrip 3
+    //     printfn "Formula d=1: %s" (ppFormula formula_depth1)
+    //     printfn "CRIP model d=1 (#worlds=%i):\n%A" num_worlds_depth1 model_depth1
+    //     printfn "LATEX:\n%s" (printHelper model_depth1)
         
         // for i in 1 .. 10 do
-            
+    
+    // let larger_and_larger_counter_models_needed = // NOTHING!!
+    //     let P = Pred ("P", [])
+        
+    //     let rec formula_gen = function
+    //         | 0 -> Bot
+    //         | n -> Imp (P, (formula_gen (n-1)))
+        
+    //     let all_counter_models =
+    //         let ø = Set.empty
+    //         let p = "P"
+    //         Set.ofList  [ B (ø, ø)
+    //                     ; B (Set.singleton p, ø)
+    //                     ; B (ø, Set.singleton (B (Set.singleton p, ø)))
+    //                     ; B (ø, Set.ofList [B (ø, ø); B (Set.singleton p, ø)])]
+    //         |> Set.map translateWorldTreeToCounterModel
+    //     for n in [0..150] do
+    //         let premise' = P
+    //         let formula = formula_gen n
+
+    //         let (fitting_counter_model_opt, size) = 
+    //             Set.fold (fun (opt, len1) (len2, kripke_counter_model) ->
+    //                 match opt with
+    //                 | None ->
+    //                     let antecedent_forced_in_w1 = checkFormulaInModel kripke_counter_model premise'
+    //                     let succedent_forced_in_w1 = checkFormulaInModel kripke_counter_model formula
+    //                     if not succedent_forced_in_w1 then (Some kripke_counter_model, len2)
+    //                     else (opt, len1)
+    //                 | _ -> (opt, len1)
+    //             ) (None, 0) all_counter_models
+    //         if Option.isSome fitting_counter_model_opt
+    //         then
+    //             do printfn "Worked for %i." n
+    //         else
+    //             do printfn "Did not work for %i." n
 
     ()
 
