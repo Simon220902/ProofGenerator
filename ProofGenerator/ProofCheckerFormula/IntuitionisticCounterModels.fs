@@ -1,6 +1,7 @@
 module IntuitionisticCounterModels
 
 open ProofSyntax
+//open System.Collections.Generic.
 
 type World = Set<PredName>
 //           First world * All worlds * Accessibility relation
@@ -9,6 +10,8 @@ type KripkeModel = Map<int, World*Set<int>>
 type WorldID = int
 type Transition = Set<PredName> * WorldID
 type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
+
+type TimeLine = List<Set<PredName>>
 
 type CRIP =
   | Axiom of World
@@ -796,10 +799,6 @@ let rec makePrecAllModels atoms num_worlds : Set<WorldTree> =
         
     ) world_tree_set (List.init num_worlds id) // Iterate over the number of outgoing edges: 0...num_worlds-1
   ) Set.empty possible_world_atoms
-
-
-// let makeAllModels atoms max_worlds =
-//   let makeAllModelsHelper available_atoms worlds :
   
 let rec makeAllModels atoms num_worlds : Set<WorldTree> =
   List.fold (fun acc num_worlds' -> Set.union acc (makePrecAllModels atoms num_worlds')) Set.empty (List.init (num_worlds) (fun i -> i + 1))
@@ -838,3 +837,85 @@ let translateWorldTreeToCounterModel world_tree : int * KripkeModel' =
   
   (world_counter, (intial_world, helper root_wid Map.empty children))
 
+let kripkeCounterModelToTimeLines (kripke_model' : KripkeModel') : TimeLine Set = 
+  let (world_id, preds), transition_map = kripke_model'
+  let rec helper (cur_wid : int) (current_time_line: TimeLine) : TimeLine Set =
+    match Map.tryFind cur_wid transition_map with
+    | Some transitions_set ->
+      Set.fold (fun time_line_set (preds, new_wid)->
+        Set.union (helper new_wid (preds::current_time_line)) time_line_set
+      ) Set.empty transitions_set
+    | None -> Set.singleton current_time_line
+  let current_time_line = [preds]
+  helper world_id current_time_line
+  |> Set.map List.rev
+
+let timeLinesToKripkeModel (timelines : Set<TimeLine>) =
+  let mutable worldid = 0
+  let rec timelineToWorldTree rest_of_timeline =
+    match rest_of_timeline with
+    | [] -> Set.empty
+    | p_set::p_sets -> Set.singleton (B (p_set, (timelineToWorldTree p_sets)))
+  
+  B ((Set.minElement timelines)[0],
+      Set.fold (fun wts timeline ->
+        match timeline with
+        | [] | _::[] -> wts
+        | first_p_set::rest_of_timeline -> Set.union (timelineToWorldTree rest_of_timeline) wts
+      ) Set.empty timelines
+  )
+  |> translateWorldTreeToCounterModel
+
+let generateAllTimeLines (preds : Set<PredName>) : Set<TimeLine> =
+  let canWorldBeAdded pred_set time_line =
+    not (List.exists (fun pred_set' -> 
+      Set.intersect pred_set pred_set' <> Set.empty
+    ) time_line)
+    && (not (pred_set = Set.empty) || time_line.Length <= 1)
+  let power_set = powerset preds
+  let work_queue = new System.Collections.Generic.Queue<TimeLine>()
+  let mutable result_set : Set<TimeLine>= Set.empty
+  Set.iter (fun pred_set -> work_queue.Enqueue([pred_set])) power_set
+  while work_queue.Count > 0 do
+    let cur_time_line = work_queue.Dequeue()
+    Set.iter (fun pred_set -> 
+      let timeline' = pred_set::cur_time_line
+      if canWorldBeAdded pred_set cur_time_line && not (work_queue.Contains timeline' || Set.contains timeline' result_set) then
+        work_queue.Enqueue(timeline')
+    ) power_set
+    result_set <- Set.add cur_time_line result_set
+  result_set <- Set.map List.rev result_set
+  printfn "There are %i timelines" result_set.Count
+  result_set
+
+let makeAllKripkeModels (preds : Set<PredName>) : Set<int * KripkeModel'> =
+  let time_lines = generateAllTimeLines preds
+  // printfn "%A" time_lines
+  let time_line_map = 
+    Set.fold (fun time_line_map' time_line ->
+    match time_line with
+    | [] -> failwith "Time line can't be empty!"
+    | start::_ -> 
+      match Map.tryFind start time_line_map' with
+      | Some time_line_set ->
+        Set.add time_line time_line_set
+      | None -> Set.singleton time_line
+      |> Map.add start
+      <| time_line_map'
+    ) Map.empty time_lines
+  Map.fold (fun krip_set start time_line_set ->
+    powerset time_line_set
+    |> Set.remove Set.empty
+    |> Set.map timeLinesToKripkeModel
+    |> Set.union krip_set
+  ) Set.empty time_line_map
+  // |> 
+  // Set.filter (fun (int, ((wid,start_set), transition_map)) -> 
+  //   match Map.tryFind wid transition_map with 
+  //   | Some transition_set ->
+  //     not (Set.forall (fun (pred_set, _) -> pred_set = Set.empty) transition_set)
+  //     // if transition_set.Count = 1 then
+  //     //   not (Set.exists (fun (pred_set, _) -> pred_set = Set.empty) transition_set)
+  //     // else true
+  //   | None -> true
+  // )
