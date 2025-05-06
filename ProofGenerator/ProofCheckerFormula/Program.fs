@@ -42,8 +42,8 @@
 // TestCutOffHeuristics.testClassicalProvedIntuitionistically()
 
 (* Intuitionistic Counter Models *)
-PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
-
+// PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
+// PrintIntuitionisticCounterModels.checkRiegerNishimuraFormulas ()
 (* Brute force kripke models *)
 // PrintAllModels.printAllModels ()
 // PrintAllModels.printAllModelsForAtoms ()
@@ -53,3 +53,6 @@ PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
 // PrintAllModels.printAllHandWrittenModelsForTwoPredsSize7 ()
 // PrintAllModels.testNeedForGrowingFormula ()
 // PrintAllModels.testIterDNE ()
+
+(* Prenex Normal Form *)
+PrintPNFProofs.PNFFormulaTranslator()

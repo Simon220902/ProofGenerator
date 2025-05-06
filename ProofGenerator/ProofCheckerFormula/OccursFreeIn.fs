@@ -22,3 +22,21 @@ and occursFreeIn var formula : bool=
   | All (_, f) | Exi (_, f) -> fv f
   | Pred (_, terms) -> List.fold (fun b t -> b || (ftv t)) false terms
   | Eq  (term1, term2) -> (ftv term1) || (ftv term2)
+
+let rec freeVarsInTerm term : Set<VarName> =
+  match term with
+  | Var vn -> Set.singleton vn
+  | Fun (_, terms) -> Set.unionMany (List.map freeVarsInTerm terms)
+
+and freeVars formula : Set<VarName> =
+  let fv = freeVars
+  let ftv = freeVarsInTerm
+  match formula with
+  | Top | Bot -> Set.empty
+  | Neg formula' -> fv formula'
+  | Con (f1, f2)
+  | Dis (f1, f2)
+  | Imp (f1, f2) -> Set.union (fv f1) (fv f2)
+  | All (x, f) | Exi (x, f) -> Set.remove x (fv f)
+  | Pred (_, terms) -> Set.unionMany (List.map freeVarsInTerm terms)
+  | Eq  (term1, term2) -> Set.union (ftv term1) (ftv term2)

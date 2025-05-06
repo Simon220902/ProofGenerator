@@ -362,7 +362,14 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     //             do printfn "Worked for %i." n
     //         else
     //             do printfn "Did not work for %i." n
-
+    let counter_example_empty_intermediate_worlds =
+        let f = Con (P, Neg Q)
+        let (_, m1) = B (Set.singleton "P", Set.singleton (B (Set.singleton "Q", Set.empty)))
+                    |> translateWorldTreeToCounterModel
+        let (_, m2) = B (Set.singleton "P", Set.singleton (B (Set.empty, Set.singleton (B (Set.singleton "Q", Set.empty)))))
+                    |> translateWorldTreeToCounterModel
+        printfn "f forced in m1? %b" (checkFormulaInModel m1 f)
+        printfn "f forced in m2? %b" (checkFormulaInModel m2 f)
     ()
 
 
@@ -375,8 +382,59 @@ System.AggregateException: One or more errors occurred.
 (Classically valid: Could not find counter model for ¬(⊤ → B) ⊢ (⊥ → ⊥) ∧ B ∨ (B → ⊥))
 (Classically valid: Could not find counter model for ¬(⊤ → B) ⊢ (B → ⊥) ∨ (⊥ → ⊥) ∧ A)
 (Classically valid: Could not find counter model for ¬(⊤ → B) ⊢ ⊥ ∧ (⊥ → ⊥) ∨ (B → ⊥))
-
-
-
 Classically valid: Could not find counter model for ¬(⊤ → B) ⊢ (⊥ → ⊥) ∧ ⊥ ∨ (B → ⊥)
 *)
+
+// Rieger-Nishimura formulas:
+
+let rec phi_psi n : Formula*Formula = 
+    if n = 1 then (Neg (Pred ("A", [])), Pred ("A", []))
+    else (fun (phi_n_min_1, psi_n_min_1) -> (Imp (phi_n_min_1, psi_n_min_1), (Dis (phi_n_min_1, psi_n_min_1)))) (phi_psi (n-1))
+
+let checkRiegerNishimuraFormulas () =
+    let check_in_counter_models f =
+        let counter_models =
+            let ø = Set.empty
+            let p = "A"
+            [ B (ø, ø)
+            ; B (Set.singleton p, ø)
+            ; B (ø, Set.singleton (B (Set.singleton p, ø)))
+            ; B (ø, Set.ofList [B (ø, ø); B (Set.singleton p, ø)])
+            ; B (ø, Set.ofList [B (ø, ø); B (ø, Set.singleton (B (Set.singleton p, ø)))])]
+            |> List.map translateWorldTreeToCounterModel
+            |> List.map snd
+        
+        List.iteri (fun i countermodel ->
+            if not (checkFormulaInModel countermodel f) then
+                printfn "%s is not forced in counter model %i" (ppFormula f) i
+            else ()
+        ) counter_models
+        ()
+
+    for i = 1 to 10 do
+        printfn "********** i = %i **********" i
+        let (phi, psi) = phi_psi i
+        printfn "phi: %s" (ppFormula phi)
+        printfn "psi: %s" (ppFormula psi)
+        // Check if provable in IPL
+        // printfn "Trying to find proof for phi."
+        // let phi_opt = iterativeDeepeningWithProof 1000 Map.empty phi
+        // printfn "Done trying to find proof of phi"
+        // printfn "Trying to find proof for psi."
+        // let psi_opt = iterativeDeepeningWithProof 1000 Map.empty psi
+        // printfn "Done trying to find proof of psi"
+        // if Option.isSome phi_opt then
+        //     printfn "Found proof of phi!"
+        // else
+        check_in_counter_models phi
+
+        // if Option.isSome psi_opt then printfn "Found proof of psi!"
+        // else
+        check_in_counter_models psi
+        // Check if one of the four counter-models disprove them
+    ()
+
+
+
+
+

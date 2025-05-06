@@ -1,0 +1,126 @@
+theory Kripke_Counter_Models_Heuristics
+imports Main
+begin
+type_synonym prop_var = "nat"
+datatype F = Top | Bot | P "prop_var" | Neg "F" | Con "F" "F" | Dis "F" "F" | Imp "F" "F" 
+datatype WorldTree = W "prop_var set" "WorldTree list"
+(*
+This WorldTree datatype does not work in quite the same way as the one we have made in F#.
+
+It assumes that prop_var sets are actually monotone.
+*)
+
+definition is_set_like :: "WorldTree \<Rightarrow> bool" where
+"is_set_like t \<equiv> case t of W props children \<Rightarrow> distinct children"
+
+fun valid_world_tree :: "WorldTree \<Rightarrow> bool" where
+"valid_world_tree (W _ []) = True" |
+"valid_world_tree (W ps children) =
+  foldl (\<lambda> b child.
+          (b \<and>
+            (case child of
+             W ps' children' \<Rightarrow> (ps \<subseteq> ps'))
+             \<and> (valid_world_tree child)))
+          True children"
+
+fun force :: "F \<Rightarrow> WorldTree \<Rightarrow> bool" where
+"force Top _ = True" |
+"force Bot _ = False" |
+"force (P i) (W ps _) = (i \<in> ps)" |
+"force (Con f1 f2) w = ((force f1 w) \<and> (force f2 w))" |
+"force (Dis f1 f2) w = ((force f1 w) \<or> (force f2 w))" |
+"force (Imp f1 f2) (W ps children) =
+  ((\<not>(force f1 (W ps children)) \<or> (force f2 (W ps children)))
+  \<and> (\<forall> child \<in> (set children). force (Imp f1 f2) child))" |
+"force (Neg f) (W ps children) =
+  (\<not>(force f (W ps children))  \<and> (\<forall> child \<in> (set children). (force (Neg f) child)))"
+
+
+(* No need for successive empty worlds *)
+theorem No_Successive_Empty_Worlds [simp]: "force f (W ps [W ps [W (ps' \<union> ps) children]]) = force f (W ps [W (ps' \<union> ps) children])"
+  apply(induction f)
+  apply(simp_all)
+  done
+
+theorem No_Successive_Empty_Worlds': "force f (W ps [W ps [W (ps' \<union> ps) children]]) = force f (W ps [W (ps' \<union> ps) children])"
+proof(induction f)
+  case Top
+  then show ?case by simp
+next
+  case Bot
+  then show ?case by simp
+next
+  case (P x)
+  then show ?case by simp
+next
+  case (Neg f)
+  then show ?case by simp
+next
+  case (Con f1 f2)
+  then show ?case by simp
+next
+  case (Dis f1 f2)
+  then show ?case by simp
+next
+  case (Imp f1 f2)
+  then show ?case by simp
+qed
+
+value "(force (Con (P 1) (Neg (P 2))) (W {1} [W {1,2} []])) =
+         (force (Con (P 1) (Neg (P 2))) (W {1} [W {1} [W {1,2} []]]))"
+
+
+theorem ReplaceSubTree: "(force f c1 = force f c2) \<Longrightarrow> (force f (W ps (c1#rest)) = force f (W ps (c2#rest)))"
+proof(induction f arbitrary: c1 c2 ps rest)
+  case Top
+  then show ?case by simp
+next
+  case Bot
+  then show ?case by simp
+next
+  case (P x)
+  then show ?case by simp
+next
+  case (Con f1 f2)
+  then show ?case by simp
+next
+  case (Dis f1 f2)
+  then show ?case by simp
+next
+  case (Imp f1 f2)
+  then show ?case by simp
+next
+  case (Neg f)
+  then show ?case by simp
+qed
+
+
+theorem No_Branchings_After_Initial_World:
+  "force f (W ps [W (ps \<union> ps') (W (ps \<union> ps' \<union> ps1') c1 # W (ps \<union> ps' \<union> ps2') c2 # rest)]) =
+   force f (W ps [W (ps \<union> ps') (W (ps \<union> ps' \<union> ps1') c1 # rest),
+                  W (ps \<union> ps') (W (ps \<union> ps' \<union> ps2') c2 # rest)])"
+proof (induction f arbitrary: ps ps' ps1' ps2' c1 c2 rest)
+  case Top
+  then show ?case by simp
+next
+  case Bot
+  then show ?case by simp
+next
+  case (P x)
+  then show ?case by simp
+next
+  case (Con f1 f2)
+  then show ?case by simp
+next
+  case (Dis f1 f2)
+  then show ?case by simp
+next
+  case (Imp f1 f2)
+  
+next
+  case (Neg f)
+qed
+
+
+
+end
