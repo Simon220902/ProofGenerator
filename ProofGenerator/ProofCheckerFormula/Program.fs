@@ -43,7 +43,7 @@
 
 (* Intuitionistic Counter Models *)
 // PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
-// PrintIntuitionisticCounterModels.checkRiegerNishimuraFormulas ()
+PrintIntuitionisticCounterModels.checkRiegerNishimuraFormulas ()
 (* Brute force kripke models *)
 // PrintAllModels.printAllModels ()
 // PrintAllModels.printAllModelsForAtoms ()
@@ -55,4 +55,4 @@
 // PrintAllModels.testIterDNE ()
 
 (* Prenex Normal Form *)
-PrintPNFProofs.PNFFormulaTranslator()
+// PrintPNFProofs.PNFFormulaTranslator()

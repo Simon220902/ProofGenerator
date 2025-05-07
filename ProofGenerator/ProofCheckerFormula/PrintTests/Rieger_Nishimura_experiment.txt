@@ -1,0 +1,72 @@
+****************************** i = 1 ******************************
+- - - - - - - - - - - - - - φ1 - - - - - - - - - - - - - -
+¬A
+Did not find proof of φ1
+φ1 was disproved by the following counter models: 1, 2, 3, 4
+- - - - - - - - - - - - - - ψ1 - - - - - - - - - - - - - -
+A
+Did not find proof of ψ1
+ψ1 was disproved by the following counter models: 0, 2, 3, 4
+****************************** i = 2 ******************************
+- - - - - - - - - - - - - - φ2 - - - - - - - - - - - - - -
+¬A → A
+Did not find proof of φ2
+φ2 was disproved by the following counter models: 0, 3, 4
+- - - - - - - - - - - - - - ψ2 - - - - - - - - - - - - - -
+¬A ∨ A
+Did not find proof of ψ2
+ψ2 was disproved by the following counter models: 2, 3, 4
+****************************** i = 3 ******************************
+- - - - - - - - - - - - - - φ3 - - - - - - - - - - - - - -
+(¬A → A) → ¬A ∨ A
+Did not find proof of φ3
+φ3 was disproved by the following counter models: 2, 4
+- - - - - - - - - - - - - - ψ3 - - - - - - - - - - - - - -
+(¬A → A) ∨ (¬A ∨ A)
+Did not find proof of ψ3
+ψ3 was disproved by the following counter models: 3, 4
+****************************** i = 4 ******************************
+- - - - - - - - - - - - - - φ4 - - - - - - - - - - - - - -
+((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)
+Did not find proof of φ4
+φ4 was disproved by the following counter models: 3
+- - - - - - - - - - - - - - ψ4 - - - - - - - - - - - - - -
+((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))
+Did not find proof of ψ4
+ψ4 was disproved by the following counter models: 4
+****************************** i = 5 ******************************
+- - - - - - - - - - - - - - φ5 - - - - - - - - - - - - - -
+(((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))
+Did not find proof of φ5
+φ5 was disproved by the following counter models: 4
+- - - - - - - - - - - - - - ψ5 - - - - - - - - - - - - - -
+(((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))
+Did not find proof of ψ5
+!!! None of the counter models disproved ψ5 !!!
+****************************** i = 6 ******************************
+- - - - - - - - - - - - - - φ6 - - - - - - - - - - - - - -
+((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))
+Did not find proof of φ6
+!!! None of the counter models disproved φ6 !!!
+- - - - - - - - - - - - - - ψ6 - - - - - - - - - - - - - -
+((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))))
+Did not find proof of ψ6
+!!! None of the counter models disproved ψ6 !!!
+****************************** i = 7 ******************************
+- - - - - - - - - - - - - - φ7 - - - - - - - - - - - - - -
+(((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))) → ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))))
+Did not find proof of φ7
+!!! None of the counter models disproved φ7 !!!
+- - - - - - - - - - - - - - ψ7 - - - - - - - - - - - - - -
+(((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))) ∨ (((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))))
+Did not find proof of ψ7
+!!! None of the counter models disproved ψ7 !!!
+****************************** i = 8 ******************************
+- - - - - - - - - - - - - - φ8 - - - - - - - - - - - - - -
+((((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))) → ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))))) → (((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))) ∨ (((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))))
+Did not find proof of φ8
+!!! None of the counter models disproved φ8 !!!
+- - - - - - - - - - - - - - ψ8 - - - - - - - - - - - - - -
+((((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))) → ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))))) ∨ ((((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) → (((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A)))) ∨ (((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) → ((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))) ∨ ((((¬A → A) → ¬A ∨ A) → (¬A → A) ∨ (¬A ∨ A)) ∨ (((¬A → A) → ¬A ∨ A) ∨ ((¬A → A) ∨ (¬A ∨ A))))))
+Did not find proof of ψ8
+!!! None of the counter models disproved ψ8 !!!

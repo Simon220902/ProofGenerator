@@ -404,34 +404,38 @@ let checkRiegerNishimuraFormulas () =
             |> List.map translateWorldTreeToCounterModel
             |> List.map snd
         
-        List.iteri (fun i countermodel ->
-            if not (checkFormulaInModel countermodel f) then
-                printfn "%s is not forced in counter model %i" (ppFormula f) i
-            else ()
-        ) counter_models
-        ()
+        List.map (fun (i, countermodel) ->
+            if not (checkFormulaInModel countermodel f) then Some i
+            else None
+        ) (List.indexed counter_models)
+        |> List.filter Option.isSome
+        |> List.map Option.get
 
     for i = 1 to 10 do
-        printfn "********** i = %i **********" i
+        printfn "****************************** i = %i ******************************" i
         let (phi, psi) = phi_psi i
-        printfn "phi: %s" (ppFormula phi)
-        printfn "psi: %s" (ppFormula psi)
+        printfn "- - - - - - - - - - - - - - φ%i - - - - - - - - - - - - - -\n%s" i (ppFormula phi)
         // Check if provable in IPL
         // printfn "Trying to find proof for phi."
-        // let phi_opt = iterativeDeepeningWithProof 1000 Map.empty phi
-        // printfn "Done trying to find proof of phi"
-        // printfn "Trying to find proof for psi."
-        // let psi_opt = iterativeDeepeningWithProof 1000 Map.empty psi
-        // printfn "Done trying to find proof of psi"
-        // if Option.isSome phi_opt then
-        //     printfn "Found proof of phi!"
-        // else
-        check_in_counter_models phi
+        let phi_opt = iterativeDeepeningWithProof 1000 Map.empty phi
+        if Option.isSome phi_opt then
+            printfn "Found proof of φ%i" i
+        else
+            printfn "Did not find proof of φ%i" i
+            let disproving_counter_models = check_in_counter_models phi |> List.map string
+            if List.isEmpty disproving_counter_models then printfn "!!! None of the counter models disproved φ%i !!!" i
+            else printfn "φ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
+            
+        printfn "- - - - - - - - - - - - - - ψ%i - - - - - - - - - - - - - -\n%s" i (ppFormula psi)
+        let psi_opt = iterativeDeepeningWithProof 1000 Map.empty psi
+        if Option.isSome psi_opt then
+            printfn "Found proof of ψ%i" i
+        else
+            printfn "Did not find proof of ψ%i" i
+            let disproving_counter_models = check_in_counter_models psi |> List.map string
+            if List.isEmpty disproving_counter_models then printfn "!!! None of the counter models disproved ψ%i !!!" i
+            else printfn "ψ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
 
-        // if Option.isSome psi_opt then printfn "Found proof of psi!"
-        // else
-        check_in_counter_models psi
-        // Check if one of the four counter-models disprove them
     ()
 
 
