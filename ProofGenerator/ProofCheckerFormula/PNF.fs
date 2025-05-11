@@ -135,7 +135,30 @@ let rec renameQuantifiersEqProof proof f_cur f_goal =
         ExiE (ExiE_assump, proof, (v_name, ExiI (f1', renameQuantifiersEqProof (Assumption ExiE_assump) f1 f1', Var v_name', v_name')))
     | _ -> failwithf "%s and %s differ but match no patterns" (ppFormula f_cur) (ppFormula f_goal)
 
-(* in progress
+let rec isVarIntroduced v_target f =
+    let isVarIn = isVarIntroduced v_target
+    match f with
+    | Top | Bot| Pred _ | Eq _ -> false
+    | Neg f1 -> isVarIn f1
+    | Con (f1, f2) 
+    | Dis (f1, f2) 
+    | Imp (f1, f2) -> isVarIn f1 || isVarIn f2
+    | Exi (v_name, f1)
+    | All (v_name, f1) -> if v_name = v_target then true else isVarIn f1
+
+let rec removeAllExi v_target f =
+    let remAllExi = removeAllExi v_target
+    match f with
+    | Top | Bot| Pred _ | Eq _ -> f
+    | Neg f1 -> Neg (remAllExi f1)
+    | Con (f1, f2) -> Con (remAllExi f1, remAllExi f2)
+    | Dis (f1, f2) -> Dis (remAllExi f1, remAllExi f2)
+    | Imp (f1, f2) -> Imp (remAllExi f1, remAllExi f2)
+    | Exi (v_name, f1) 
+    | All (v_name, f1) when v_target = v_name -> f1
+    | Exi (v_name, f1) -> Exi (v_name, remAllExi f1)
+    | All (v_name, f1) -> All (v_name, remAllExi f1)
+
 let rec toPnfEqProof proof f_cur f_goal = 
     match f_cur, f_goal with
     | _ when f_cur = f_goal -> proof
@@ -152,19 +175,19 @@ let rec toPnfEqProof proof f_cur f_goal =
             let l1 = rec_proof
             let l2 = Assumption box1_assump
             let l3 = l2
-            let l4 = AllI (v_name, (l3, v_name))
+            let l4 = AllI ((v_name, l3), v_name)
             let l5 = NegE (l4, l1)
             let f' = (toPF Set.empty (Neg f1''))
-            let l6 = toPnfEqProof (NegI (box1_assump, f1'', l5)) (Neg f1'') f'
-            ExiI (f', l6, var v_name, v_name)
+            let l6 = toPnfEqProof (NegI ((box1_assump, f1''), l5)) (Neg f1'') f'
+            ExiI (f', l6, Var v_name, v_name)
         | Exi (v_name, f1'') -> 
             let box1_assump = pickFreeAssumptionName [proof] "box1"
             let l1 = rec_proof
             let l2 = Assumption box1_assump
             let l3 = ExiI (f1'', l2, Var v_name, v_name)
             let l4 = NegE (l3, l1)
-            let l5 = toPnfEqProof (NegI (box1_assump, f1'', l4)) (Neg f1'') (toPF Set.empty (Neg f1''))
-            AllI (v_name, (l5, v_name))
+            let l5 = toPnfEqProof (NegI ((box1_assump, f1''), l4)) (Neg f1'') (toPF Set.empty (Neg f1''))
+            AllI ((v_name, l5), v_name)
         | _ -> failwith "nothing to do???"
     | Con (f1, f2), _ ->
         let f1' = (toPF Set.empty f1)
@@ -205,7 +228,7 @@ let rec toPnfEqProof proof f_cur f_goal =
                 let f' = toPF Set.empty (Con (f1, f2''))
                 let l5 = toPnfEqProof (ConI (l2, l4)) (Con (f1, f2'')) f'
                 let l6 = ExiI (f', l5, Var v_name, v_name)
-                ExiE (box1_assump, l2, (v_name, l6))
+                ExiE (box1_assump, l3, (v_name, l6))
             | _-> failwith "nothing to do???"
     | Dis (f1, f2), _ ->
         let f1' = (toPF Set.empty f1)
@@ -246,10 +269,10 @@ let rec toPnfEqProof proof f_cur f_goal =
                 let l3 = toPnfEqProof (DisI1(l2, f2'')) (Dis (f1, f2'')) f'
                 let l4 = AllI ((v_name, l3), v_name)
                 let l5 = Assumption box1_assump
-                let l6 = AllE (l2, Var v_name)
+                let l6 = AllE (l5, Var v_name)
                 let l7 = toPnfEqProof (DisI2 (f1, l6)) (Dis (f1, f2'')) f'
                 let l8 = AllI ((v_name, l7), v_name)
-                DisE(l1, (box1_assump, l5), (box2_assump, l8))
+                DisE(l1, (box1_assump, l4), (box2_assump, l8))
             | Exi (v_name, f2'') -> 
                 let l1 = proof
                 let l2 = Assumption box1_assump
@@ -261,28 +284,53 @@ let rec toPnfEqProof proof f_cur f_goal =
                 let l7 = toPnfEqProof (DisI2(f1, l6)) (Dis (f1, f2'')) f'
                 let l8 = ExiI (f', l7, Var v_name, v_name)
                 let l9 = ExiE (box2_assump, l5, (v_name, l8))
-                DisE(l1, (box1_assump, l6), (box3_assump, l9))
+                DisE(l1, (box1_assump, l4), (box3_assump, l9))
             | _-> failwith "nothing to do???"
     | Imp (f1, f2), _ ->
-        let ImpI_assump = pickFreeAssumptionName [proof] "ImpI_assump"
         // ImpI((ImpI_assump, f1'), toPnfEqProof (ImpE (proof, fromPnfEqProof (Assumption ImpI_assump) f1' f1)) f2 f2')
         let f1' = (toPF Set.empty f1)
         match f1' with
-        | All (v_name, f1'') ->
-           
+        | All (v_name, f1'') -> 
+            let ImpI_assump1 = pickFreeAssumptionName [proof] "ImpI_assump1"
+            let ImpI_assump2 = pickFreeAssumptionName [proof] "ImpI_assump2"
+            let l1 = ImpI((ImpI_assump1, f1'),  ImpE (proof, fromPnfEqProof (Assumption ImpI_assump1) f1' f1))
+            let l2 = Assumption ImpI_assump2
+            let l3 = l2
+            let l4 = AllI ((v_name, l3), v_name)
+            let l5 = ImpE (l1, l4)
+            let f' = toPF Set.empty (Imp (f1'', f2))
+            let l6 = toPnfEqProof (ImpI ((ImpI_assump2, f1''), l5)) (Imp (f1'', f2)) f'
+            ExiI (f', l6, Var v_name, v_name)
         | Exi (v_name, f1'') -> 
-            let l1 = proof
-            let l2 = fromPnfEqProof (Assumption ImpI_assump) f1' f1
-            let l3 = ExiI (f1, l2, Var v_name, v_name)
-            let l4 = ImpE (l3, l1)
-            let l5 = ImpI (ImpI_assump, f'')
+            let ImpI_assump1 = pickFreeAssumptionName [proof] "ImpI_assump1"
+            let ImpI_assump2 = pickFreeAssumptionName [proof] "ImpI_assump2"
+            let l1 = ImpI((ImpI_assump1, f1'),  ImpE (proof, fromPnfEqProof (Assumption ImpI_assump1) f1' f1))
+            let l2 = Assumption ImpI_assump2
+            let l3 = ExiI (f1'', l2, Var v_name, v_name)
+            let l4 = toPnfEqProof (ImpI ((ImpI_assump2, f1''), ImpE (l1, l3))) (Imp (f1'', f2)) (toPF Set.empty (Imp (f1'', f2)))
+            AllI ((v_name, l4), v_name)
         | _->   
             let f2' = (toPF Set.empty f2)
             match f2' with
-            | All (v_name, f2'') ->
-               
-            | Exi (v_name, f2'') -> 
-                
+            | All (v_name, f2'') -> 
+                let ImpI_assump1 = pickFreeAssumptionName [proof] "ImpI_assump1"
+                let l1 = proof
+                let l2 = Assumption ImpI_assump1
+                let l3 = toPnfEqProof (ImpE (l1, l2)) f2 f2'
+                let l4 = AllE (l3, Var v_name)
+                let l5 = toPnfEqProof (ImpI ((ImpI_assump1, f1), l4)) (Imp(f1, f2'')) (toPF Set.empty (Imp(f1, f2'')))
+                AllI ((v_name, l5), v_name)
+            | Exi (v_name, f2'') ->
+                let ImpI_assump = pickFreeAssumptionName [proof] "ImpI_assump"
+                let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+                let l1 = proof
+                let l2 = Assumption ImpI_assump
+                let l3 = toPnfEqProof (ImpE (l1, l2)) f2 f2'
+                let l4 = Assumption ExiE_assump
+                let l5 = ExiE (ExiE_assump, l3, (v_name, l4))
+                let f' = toPF Set.empty (Imp(f1, f2''))
+                let l6 = toPnfEqProof (ImpI ((ImpI_assump, f1), l5)) (Imp(f1, f2'')) f'
+                ExiI (f', l6, Var v_name, v_name)
             | _-> failwith "nothing to do???"
     | All (v_name, f1), All (v_name', f1') ->
         AllI((v_name, toPnfEqProof (AllE(proof, Var v_name)) f1 f1'), v_name')
@@ -291,5 +339,193 @@ let rec toPnfEqProof proof f_cur f_goal =
         ExiE (ExiE_assump, proof, (v_name, ExiI (f1', toPnfEqProof (Assumption ExiE_assump) f1 f1', Var v_name', v_name')))
     | _ -> failwithf "%s and %s differ but match no patterns" (ppFormula f_cur) (ppFormula f_goal)
 
-and rec fromPnfEqProof proof f_cur f_goal = proof
-*)
+and fromPnfEqProof proof f_cur f_goal = //proof
+    match f_cur with
+    | _ when f_cur = f_goal -> proof
+    | All (v_name, f1) -> 
+        match f1, f_goal with
+        | Neg f1', Neg f1'' -> 
+            let NegI_assump = pickFreeAssumptionName [proof] "NegI_assump"
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            let l1 = proof
+            let l2 = toPnfEqProof (Assumption NegI_assump) f1'' (toPF Set.empty f1'')
+            let l3 = Assumption ExiE_assump
+            let l4 = AllE (l1, Var v_name)
+            let l5 = NegE (l3, l4)
+            let l6 = ExiE (ExiE_assump, l2, (v_name, l5))
+            NegI ((NegI_assump, f1''), l6)
+        | Con (f1', f2'), Con (f1'', f2'') ->   
+            if isVarIntroduced v_name f1' then
+                let l1 = proof
+                let l2 = AllE (l1, Var v_name)
+                let l3 = ConE2 l2
+                let l4 = AllE (l1, Var v_name)
+                let l5 = ConE1 l4
+                let f' = All (v_name, f1')
+                let l6 = fromPnfEqProof (AllI ((v_name, l5), v_name)) f' f1''
+                ConI (l6, l3)
+            elif isVarIntroduced v_name f2' then
+                let l1 = proof
+                let l2 = AllE (l1, Var v_name)
+                let l3 = ConE1 l2
+                let l4 = AllE (l1, Var v_name)
+                let l5 = ConE2 l4
+                let f' = All (v_name, f2')
+                let l6 = fromPnfEqProof (AllI ((v_name, l5), v_name)) f' f2''
+                ConI (l3, l6)
+            else failwith "All cannot be moved in but f_cur not equal f_goal"
+        | Dis (f1', f2'), Dis (f1'', f2'') ->
+            let DisE1_assump = pickFreeAssumptionName [proof] "DisE1_assump"
+            let DisE2_assump = pickFreeAssumptionName [proof] "DisE2_assump"
+            let DisE3_assump = pickFreeAssumptionName [proof] "DisE1_assump"
+            let DisE4_assump = pickFreeAssumptionName [proof] "DisE2_assump"
+            if isVarIntroduced v_name f1' then
+                let l1 = proof
+                let l2 = LEM f2'
+                let l3 = Assumption DisE1_assump
+                let l4 = DisI2 (f1'', l3)
+                let l5 = Assumption DisE2_assump
+                let l6 = AllE (l1, Var v_name)
+                let l7 = Assumption DisE3_assump
+                let l8 = Assumption DisE4_assump
+                let l9 = NegE (l8, l5)
+                let l10 = BotE (l9, f1')
+                let l11 = DisE (l6, (DisE3_assump, l7), (DisE4_assump, l10))
+                let l12 = fromPnfEqProof (AllI ((v_name, l11), v_name)) (All (v_name, f1')) f1''
+                let l13 = DisI1 (l12, f2')
+                DisE (l2, (DisE1_assump, l4), (DisE2_assump, l13))
+            elif isVarIntroduced v_name f2' then
+                let l1 = proof
+                let l2 = LEM f1'
+                let l3 = Assumption DisE1_assump
+                let l4 = DisI1 (l3, f2'')
+                let l5 = Assumption DisE2_assump
+                let l6 = AllE (l1, Var v_name)
+                let l7 = Assumption DisE3_assump
+                let l8 = Assumption DisE4_assump
+                let l9 = NegE (l8, l5)
+                let l10 = BotE (l9, f2')
+                let l11 = DisE (l6, (DisE3_assump, l7), (DisE4_assump, l10))
+                let l12 = fromPnfEqProof (AllI ((v_name, l11), v_name)) (All (v_name, f2')) f2''
+                let l13 = DisI2 (f1', l12)
+                DisE (l2, (DisE1_assump, l4), (DisE2_assump, l13))
+            else failwith "All cannot be moved in but f_cur not equal f_goal"
+        | Imp (f1', f2'), Imp (f1'', f2'') ->
+            //find ud af hvor den skal rykkes ind. Ryk den ind og kald rekursivt.
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            let ImpI_assump = pickFreeAssumptionName [proof] "ImpI_assump"
+            if isVarIntroduced v_name f1' then
+                let l1 = proof
+                let l2 = Assumption ImpI_assump
+                let l3 = Assumption ExiE_assump
+                let l4 = AllE (l1, Var v_name)
+                let l5 = ImpE (l3, l4)
+                let l6 = ExiE (ExiE_assump, l2, (v_name, l5))
+                ImpI ((ImpI_assump, f1''), l6)
+            elif isVarIntroduced v_name f2' then
+                let l1 = proof
+                let l2 = Assumption ImpI_assump
+                let l3 = AllE (l2, Var v_name)
+                let l4 = ImpE (l3, l2)
+                let l5 = fromPnfEqProof (AllI ((v_name, l4), v_name)) (All (v_name, f2')) f2''
+                ImpI ((ImpI_assump, f1'), l5)
+            else failwith "All cannot be moved in but f_cur not equal f_goal"
+        | All (v_name', f1'), _ 
+        | Exi (v_name', f1'), _ ->
+            //recursivt kald x2
+            let l1 = proof
+            let l2 = AllE (l1, Var v_name)
+            let f1'' = removeAllExi v_name f_goal
+            let l3 = fromPnfEqProof l2 f1 f1''
+            fromPnfEqProof (AllI ((v_name, l3), v_name)) (All (v_name, f1'')) f_goal
+        | _ -> failwith "No pattern matched when meeting All and cur != goal"
+    
+    | Exi (v_name, f1) ->
+        match f1, f_goal with
+        | Neg f1', Neg f1'' -> 
+            let NegI_assump = pickFreeAssumptionName [proof] "NegI_assump"
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            //ryk den en ind og kald rekursivt 
+            let l1 = proof
+            let l2 = toPnfEqProof (Assumption NegI_assump) f1'' (All (v_name, f1'))
+            let l3 = Assumption ExiE_assump
+            let l4 = AllE (l2, Var v_name)
+            let l5 = NegE (l4, l3)
+            let l6 = ExiE (ExiE_assump, l1, (v_name, l5))
+            NegI ((NegI_assump, f1''), l6)
+        | Con (f1', f2'), Con (f1'', f2'') ->
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            if isVarIntroduced v_name f1' then
+                let l1 = proof
+                let l2 = Assumption ExiE_assump
+                let l3 = ConE1 l2
+                let l4 = fromPnfEqProof (ExiI (Exi(v_name, f1'), l3, Var v_name, v_name)) (Exi(v_name, f1')) f1''
+                let l5 = ConE2 l2
+                let l6 = ConI (l4, l5)
+                ExiE (ExiE_assump, l1, (v_name, l6))
+            elif isVarIntroduced v_name f2' then
+                let l1 = proof
+                let l2 = Assumption ExiE_assump
+                let l3 = ConE2 l2
+                let l4 = fromPnfEqProof (ExiI (Exi(v_name, f2'), l3, Var v_name, v_name)) (Exi(v_name, f2')) f2''
+                let l5 = ConE1 l2
+                let l6 = ConI (l5, l4)
+                ExiE (ExiE_assump, l1, (v_name, l6))
+            else failwith "Exi cannot be moved in but f_cur not equal f_goal"
+
+        | Dis (f1', f2'), Dis (f1'', f2'') ->
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            let DisE1_assump = pickFreeAssumptionName [proof] "DisE_assump"
+            let DisE2_assump = pickFreeAssumptionName [proof] "DisE_assump"
+            if isVarIntroduced v_name f1' then
+                let l1 = proof
+                let l2 = Assumption ExiE_assump
+                let l3 = Assumption DisE1_assump
+                let l4 = fromPnfEqProof (ExiI (Exi(v_name, f1'), l3, Var v_name, v_name)) (Exi(v_name, f1')) f1'' 
+                let l5 = DisI1 (l4, f2')
+                let l6 = Assumption DisE2_assump
+                let l7 = DisI2 (f1'', l6)
+                let l8 = DisE (l2, (DisE1_assump, l5), (DisE2_assump, l7))
+                ExiE (ExiE_assump, l1, (v_name, l8))
+            elif isVarIntroduced v_name f2' then
+                let l1 = proof
+                let l2 = Assumption ExiE_assump
+                let l3 = Assumption DisE1_assump
+                let l4 = DisI1 (l3, f2'')
+                let l5 = Assumption DisE2_assump
+                let l6 = fromPnfEqProof (ExiI (Exi(v_name, f2'), l5, Var v_name, v_name)) (Exi(v_name, f2')) f2'' 
+                let l7 = DisI2 (f1', l6)
+                let l8 = DisE (l2, (DisE1_assump, l4), (DisE2_assump, l7))
+                ExiE (ExiE_assump, l1, (v_name, l8))
+            else failwith "Exi cannot be moved in but f_cur not equal f_goal"
+        | Imp (f1', f2'), Imp (f1'', f2'') ->
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            let ImpI_assump = pickFreeAssumptionName [proof] "ImpI_assump"
+            if isVarIntroduced v_name f1' then
+                let l1 = proof
+                let l2 = Assumption ExiE_assump
+                let l3 = toPnfEqProof (Assumption ImpI_assump) f1'' (All (v_name, f1'))
+                let l4 = AllE (l3, Var v_name)
+                let l5 = ImpE (l2, l4)
+                let l6 = ImpI ((ImpI_assump, f2''), l5)
+                ExiE (ExiE_assump, l1, (v_name, l6))
+            elif isVarIntroduced v_name f2' then
+                let l1 = proof
+                let l2 = Assumption ImpI_assump
+                let l3 = Assumption ExiE_assump
+                let l4 = ImpE (l3, l2)
+                let l5 = ExiI (Exi(v_name, f2'), l4, Var v_name, v_name)
+                let l6 = fromPnfEqProof (ExiE (ExiE_assump, l1, (v_name, l5))) (Exi(v_name, f2')) f2''
+                ImpI ((ImpI_assump, f1'), l6)
+            else failwith "Exi cannot be moved in but f_cur not equal f_goal"
+        | All (v_name', f1'), _ 
+        | Exi (v_name', f1'), _ -> 
+            let ExiE_assump = pickFreeAssumptionName [proof] "ExiE_assump"
+            let l1 = proof
+            let f1'' = removeAllExi v_name f_goal
+            let l2 = Assumption ExiE_assump
+            let l3 = fromPnfEqProof l2 f1 f1''
+            let l4 = ExiI (Exi (v_name, f1''), l3, Var v_name, v_name)
+            fromPnfEqProof (ExiE (ExiE_assump, l1, (v_name, l4))) (Exi (v_name, f1'')) f_goal
+        | _ -> failwith "No pattern matched when meeting All and cur != goal"
+    | _ -> failwith "Nothing to move in???"
