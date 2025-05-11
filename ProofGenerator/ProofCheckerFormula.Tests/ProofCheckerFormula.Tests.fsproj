@@ -13,6 +13,7 @@
     <Compile Include="OccursFreeInTest.fs" />
     <Compile Include="ProofCheckerTest.fs" />
     <Compile Include="CNFTest.fs" />
+    <Compile Include="PNFTest.fs" />
     <Compile Include="FormulaPrintingTest.fs" />
     <Compile Include="BoxProverTest.fs" />
     <Compile Include="ProofNormalizationTest.fs" />
