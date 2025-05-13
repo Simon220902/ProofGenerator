@@ -411,7 +411,8 @@ let checkRiegerNishimuraFormulas () =
         |> List.filter Option.isSome
         |> List.map Option.get
 
-    for i = 1 to 10 do
+    // for i = 1 to 10 do
+    for i = 6 to 10 do
         printfn "****************************** i = %i ******************************" i
         let (phi, psi) = phi_psi i
         printfn "- - - - - - - - - - - - - - φ%i - - - - - - - - - - - - - -\n%s" i (ppFormula phi)
@@ -423,8 +424,17 @@ let checkRiegerNishimuraFormulas () =
         else
             printfn "Did not find proof of φ%i" i
             let disproving_counter_models = check_in_counter_models phi |> List.map string
-            if List.isEmpty disproving_counter_models then printfn "!!! None of the counter models disproved φ%i !!!" i
+            if List.isEmpty disproving_counter_models then
+                printfn "!!! None of the counter models disproved φ%i !!!" i
+                printfn "Formula:\n%A" phi
+                let crip = disprove_iterative_deepening ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot phi]) |> Option.get
+                let counter_model = crip |> makeCounterModelWorldTree
+                printfn "Counter model in WorldTree rep: %s" (ppWorldTree counter_model)
+                printfn "Counter model in Graphviz:\n%s" (makeDotForWorldTree counter_model)
+                printfn "Counter model in Crip:\n%A" (crip)
+                printfn "Check: %b" (checkFormulaInWorldTree counter_model phi)
             else printfn "φ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
+
             
         printfn "- - - - - - - - - - - - - - ψ%i - - - - - - - - - - - - - -\n%s" i (ppFormula psi)
         let psi_opt = iterativeDeepeningWithProof 1000 Map.empty psi
@@ -433,12 +443,201 @@ let checkRiegerNishimuraFormulas () =
         else
             printfn "Did not find proof of ψ%i" i
             let disproving_counter_models = check_in_counter_models psi |> List.map string
-            if List.isEmpty disproving_counter_models then printfn "!!! None of the counter models disproved ψ%i !!!" i
+            if List.isEmpty disproving_counter_models then
+                printfn "!!! None of the counter models disproved ψ%i !!!" i
+                printfn "Formula:\n%A" psi
+                let crip = disprove_iterative_deepening ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot psi]) |> Option.get
+                let counter_model = crip |> makeCounterModelWorldTree
+                printfn "Counter model in WorldTree rep: %s" (ppWorldTree counter_model)
+                printfn "Counter model in Graphviz:\n%s" (makeDotForWorldTree counter_model)
+                printfn "Counter model in Crip:\n%A" (crip)
+                printfn "Check: %b" (checkFormulaInWorldTree counter_model psi)
             else printfn "ψ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
 
     ()
 
-
+let printWorldTree () =
+    let psi5 =
+        let f =
+            Dis (Imp
+                    (Imp
+                        (Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                        Dis (Neg (Pred ("A", [])), Pred ("A", []))),
+                    Dis
+                        (Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                        Dis (Neg (Pred ("A", [])), Pred ("A", [])))),
+                Dis
+                    (Imp
+                        (Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                        Dis (Neg (Pred ("A", [])), Pred ("A", []))),
+                    Dis
+                        (Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                        Dis (Neg (Pred ("A", [])), Pred ("A", [])))))
+        let wt = B(Set.empty, Set.ofList [
+                    B(Set.empty, Set.ofList [
+                        B(Set.empty, Set.ofList [
+                            B(Set.empty,Set.empty);
+                            B(Set.singleton "A",Set.empty);
+                            B(Set.empty,Set.empty)
+                        ]);
+                        B(Set.singleton "A", Set.empty);
+                        B(Set.empty,Set.empty);
+                        B(Set.empty, Set.ofList [ 
+                            B(Set.singleton "A",Set.empty);
+                            B(Set.singleton "A",Set.empty)
+                        ]);
+                        B(Set.empty, Set.ofList [
+                            B(Set.empty,Set.empty);
+                            B(Set.singleton "A",Set.empty);
+                            B(Set.empty,Set.empty)
+                        ])
+                    ])
+                ])
+        (*
+        digraph G {
+            rankdir=LR;
+            node [shape = circle];
+            start [shape=point, style=invis];
+            start -> 0 [label=""];
+            6 -> 8 [label="A"];
+            6 -> 9 [label=""];
+            6 -> 7 [label=""];
+            3 -> 5 [label="A"];
+            3 -> 4 [label="A"];
+            0 -> 1 [label="A"];
+            0 -> 6 [label=""];
+            0 -> 3 [label=""];
+            0 -> 2 [label=""];
+        }
+        *)
+        let wt' =
+            // 0
+            B (Set.empty, Set.ofList [
+                // 1
+                B (Set.singleton "A", Set.empty);
+                // 2
+                B (Set.empty, Set.empty);
+                // 3
+                B (Set.empty, Set.ofList [
+                    // 4
+                    B (Set.singleton "A", Set.empty);
+                    // 5
+                    B (Set.singleton "A", Set.empty);
+                ]);
+                // 6
+                B (Set.empty, Set.ofList [
+                    // 7
+                    B (Set.empty, Set.empty);
+                    // 8
+                    B (Set.singleton "A", Set.empty);
+                    // 9
+                    B (Set.empty, Set.empty);
+                ]);
+                
+            ])
+        printfn "psi5:"
+        printfn "%s" (makeDotForWorldTree wt)
+        printfn "Checks? %b" (checkFormulaInWorldTree wt f)
+    
+    let phi6 =
+        let f =
+            Imp (
+                Imp (
+                    Imp (
+                        Imp (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", []))),
+                        Dis (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", [])))),
+                    Dis (
+                        Imp (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", []))),
+                        Dis (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", []))))),
+                Dis (
+                    Imp (
+                        Imp (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", []))),
+                        Dis (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", [])))),
+                    Dis (
+                        Imp (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", []))),
+                        Dis (
+                            Imp (Neg (Pred ("A", [])), Pred ("A", [])),
+                            Dis (Neg (Pred ("A", [])), Pred ("A", []))))))
+        let wt = B(Set.empty, Set.ofList [
+                    B(Set.empty, Set.ofList [
+                        B(Set.empty, Set.ofList [
+                            B(Set.empty,Set.empty);
+                            B(Set.singleton "A",Set.empty);
+                            B(Set.empty,Set.empty)
+                        ]);
+                        B(Set.singleton "A", Set.empty);
+                        B(Set.empty,Set.empty);
+                        B(Set.empty, Set.ofList [ 
+                            B(Set.singleton "A",Set.empty);
+                            B(Set.singleton "A",Set.empty)
+                        ]);
+                        B(Set.empty, Set.ofList [
+                            B(Set.empty,Set.empty);
+                            B(Set.singleton "A",Set.empty);
+                            B(Set.empty,Set.empty)
+                        ])
+                    ])
+                ])
+        (*
+        digraph G {
+            rankdir=LR;
+            node [shape = circle];
+            start [shape=point, style=invis];
+            start -> 0 [label=""];
+            6 -> 8 [label="A"];
+            6 -> 9 [label=""];
+            6 -> 7 [label=""];
+            3 -> 5 [label="A"];
+            3 -> 4 [label="A"];
+            0 -> 1 [label="A"];
+            0 -> 6 [label=""];
+            0 -> 3 [label=""];
+            0 -> 2 [label=""];
+        }
+        *)
+        let wt' =
+            // 0
+            B (Set.empty, Set.ofList [
+                // 1
+                B (Set.singleton "A", Set.empty);
+                // 2
+                B (Set.empty, Set.empty);
+                // 3
+                B (Set.empty, Set.ofList [
+                    // 4
+                    B (Set.singleton "A", Set.empty);
+                    // 5
+                    B (Set.singleton "A", Set.empty);
+                ]);
+                // 6
+                B (Set.empty, Set.ofList [
+                    // 7
+                    B (Set.empty, Set.empty);
+                    // 8
+                    B (Set.singleton "A", Set.empty);
+                    // 9
+                    B (Set.empty, Set.empty);
+                ]);
+                
+            ])
+        printfn "phi6:"
+        printfn "%s" (makeDotForWorldTree wt)
+        printfn "Checks? %b" (checkFormulaInWorldTree wt f)
+    ()
 
 
 

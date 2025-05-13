@@ -24,6 +24,26 @@ let makeDotForKripkeModel (((w0, initial_atoms), relations) : KripkeModel') =
     
     sprintf "digraph G {\n    rankdir=LR;\n    node [shape = circle];\n    start [shape=point, style=invis];\n%s\n}" (String.concat "\n" (initial_arrow::other_arrows))
 
+let makeDotForWorldTree (B (initial_atoms, intitial_world_trees)) =
+    let set_atoms_to_label atoms = String.concat ", " atoms
+    let initial_arrow = sprintf "    start -> %i [label=\"%s\"];" 0 (set_atoms_to_label initial_atoms)
+    let rec helper from_world_id this_world_id (B (atoms, world_trees)) : (string list * int) = // Model
+        let arrow_to = sprintf "    %i -> %i [label=\"%s\"];" from_world_id this_world_id (set_atoms_to_label atoms)
+        Set.fold (fun (str_list, max_world_tree) wt ->
+            let (str_list', max_world_tree') = helper this_world_id (max_world_tree+1) wt
+            (str_list@str_list', max_world_tree')
+        ) ([arrow_to], this_world_id) world_trees
+    let (all_arrows, _) =
+        Set.fold (fun (str_list, max_world_tree) wt ->
+            let (str_list', max_world_tree') = helper 0 (max_world_tree+1) wt
+            (str_list@str_list', max_world_tree')
+        ) ([initial_arrow], 0) intitial_world_trees
+    sprintf "digraph G {\n    rankdir=LR;\n    node [shape = circle];\n    start [shape=point, style=invis];\n%s\n}" (String.concat "\n" all_arrows)
+
+
+
+    //type WorldTree = B of Set<PredName> * Set<WorldTree>
+
 
 let runGraphviz (dotFilePath: string) (outputFilePath: string) =
     let processInfo = new ProcessStartInfo()

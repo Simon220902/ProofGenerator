@@ -16,6 +16,7 @@ type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
 type TimeLine = List<Set<PredName>>
 // let trial_kripke_model : KripkeModel' = ((0, Set.empty), Map.ofList [(0, Set.ofList [(Set.singleton "A", 1);(Set.singleton "B", 2)])])
 
+// We don't think this works properly quite yet!
 let ppKripkeModel ((w0, p0), transitions) =
   let rec helper (pi, wi) =
     let next_worlds =
@@ -501,20 +502,183 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
   // |> try_else_next (simple_try_rule R10  tryRule10)
   // // |> try_else_next (simple_try_rule R11' tryRule11)
   // |> try_else_next tryRule11
+
+  // tryAxiom (gamma, delta)
+  // |> try_else_next (simple_try_rule R1   tryRule1)
+  // |> try_else_next (simple_try_rule R2   tryRule2)
+  // |> try_else_next (simple_try_rule R3   tryRule3)
+  // |> try_else_next (simple_try_rule R4   tryRule4)
+  // |> try_else_next (simple_try_rule R5   tryRule5)
+  // |> try_else_next (simple_try_rule R6   tryRule6)
+  // |> try_else_next (simple_try_rule R7   tryRule7)
+  // |> try_else_next (simple_try_rule' R8   tryRule8')
+  // |> try_else_next (simple_try_rule' R9   tryRule9')
+  // |> try_else_next (simple_try_rule' R10  tryRule10')
+  // |> try_else_next (simple_try_rule R11' tryRule11')
+  // |> try_else_next tryRule11
   
+  // tryAxiom (gamma, delta)
+  // |> try_else_next (simple_try_rule R1   tryRule1)
+  // |> try_else_next (simple_try_rule R2   tryRule2)
+  // |> try_else_next (simple_try_rule R3   tryRule3)
+  // |> try_else_next (simple_try_rule R4   tryRule4)
+  // |> try_else_next (simple_try_rule R5   tryRule5)
+  // |> try_else_next (simple_try_rule R6   tryRule6)
+  // |> try_else_next (simple_try_rule R7   tryRule7)
+  // |> try_else_next (simple_try_rule R8   tryRule8)
+  // |> try_else_next (simple_try_rule R9   tryRule9)
+  // |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
+  // |> try_else_next (simple_try_rule R11' tryRule11')
+  // |> try_else_next tryRule11
+
+  // 1,6,7,9,8,2,3,4,5,11',10,11 (axiom?)
   tryAxiom (gamma, delta)
   |> try_else_next (simple_try_rule R1   tryRule1)
+  |> try_else_next (simple_try_rule R6   tryRule6)
+  |> try_else_next (simple_try_rule R7   tryRule7)
+  |> try_else_next (simple_try_rule R9   tryRule9)
+  |> try_else_next (simple_try_rule R8   tryRule8)
   |> try_else_next (simple_try_rule R2   tryRule2)
   |> try_else_next (simple_try_rule R3   tryRule3)
   |> try_else_next (simple_try_rule R4   tryRule4)
   |> try_else_next (simple_try_rule R5   tryRule5)
-  |> try_else_next (simple_try_rule R6   tryRule6)
-  |> try_else_next (simple_try_rule R7   tryRule7)
-  |> try_else_next (simple_try_rule R8   tryRule8)
-  |> try_else_next (simple_try_rule R9   tryRule9)
-  |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
   |> try_else_next (simple_try_rule R11' tryRule11')
+  |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
   |> try_else_next tryRule11
+
+
+// START: TRYING ITERATIVE DEEPENING
+let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP option =
+  let dp_step_min1 =
+    // printfn "INTERNAL RECURSIVE CALL"
+    disprove_deepening_step (depth - 1)
+
+  let try_else_next (try_rule : CRIPSequent -> CRIP option) (crip_opt: CRIP Option) =
+    match crip_opt with
+    | Some _ -> crip_opt
+    | None -> try_rule (gamma, delta)
+
+  let tryAxiom ((gamma, delta) : CRIPSequent) : CRIP option =
+    applyAxiom (gamma, delta)
+    |> 
+    Option.map (fun gamma' -> 
+      gamma'
+      |> List.filter (fun f -> match f with Pred _ -> true | _ -> false)
+      |> List.map (fun f -> match f with Pred (pn,_) -> pn | _ -> failwithf "All none predicate formula should be filtered out before this.")
+      |> Set.ofList
+      |> Axiom
+    )
+
+  let simple_try_rule (rule: CRIP -> CRIP) try_rule (gamma, delta) =
+    try_rule (gamma, delta)
+    |> Option.map dp_step_min1
+    |> Option.flatten
+    |> Option.map rule
+
+  let simple_try_rule' (rule: CRIP -> CRIP) try_rule (gamma, delta) =
+    try_rule (gamma, delta)
+    |> 
+      List.fold (fun result (delta, gamma) ->
+        match result with
+        | Some _ -> result
+        | None -> dp_step_min1 (delta, gamma)
+      ) None
+    |> Option.map rule
+
+  let tryRule11 (gamma, delta) =
+    let delta_implications_LHS_RHS, delta =
+      List.fold (fun (di, d) f ->
+        match f with
+        | Imp (A, B) -> ((A, B)::di, d)
+        | _ -> (di, f::d)
+      ) ([],[]) delta
+    let gamma' = gamma
+    let gamma_nested_implications, gamma =
+      List.fold (fun (ni, g) (i, f) ->
+        match f with
+        | Imp (Imp (C, D), B) -> ((i, (C, D, B))::ni, g)
+        | _ -> (ni, f::g)
+      ) ([], []) (List.indexed gamma')
+    // Every formula in Gamma is either atomic or an atomic implication and
+    let gamma_either_atomic_implication_or_atom = List.fold (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
+    let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
+    let gamma_atoms = List.filter (fun f -> isAtom f) gamma
+    let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
+    // none of the antecedents of the atomic implications are equal to any of the atomic formulae
+    let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
+    let gamma_contains_no_bot = List.fold (fun acc f -> match f with Bot -> acc && false | _ -> acc ) true gamma_atoms
+    // Delta contains only atomic formula
+    let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
+
+    // Gamma and Delta are disjoint
+    let isDeltaGammaDisjoint = isDisjoint gamma delta
+
+    // OWN HEURISTIC: Gamma must not contain Bot
+    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint then //&& gamma_contains_no_bot then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+      let cdb_imp_proofs_opt =
+        List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
+          match res_opt_list with
+          | Some p_lst ->
+            let gammai = List.removeAt i gamma' 
+            dp_step_min1 ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
+            |> Option.map (fun p -> p::p_lst) 
+          | None -> None
+        ) (Some []) gamma_nested_implications
+      match cdb_imp_proofs_opt with
+      | Some cdb_imp_proofs ->
+        let ef_imp_proofs_opt =
+          List.fold (fun res_opt_list (E, F) ->
+            match res_opt_list with
+            | Some p_lst ->
+              dp_step_min1 (E::gamma', [F])
+              |> Option.map (fun p -> p::p_lst) 
+            | None -> None
+          ) (Some []) delta_implications_LHS_RHS
+        match ef_imp_proofs_opt with
+        | Some ef_imp_proofs ->
+          let w =
+            gamma_atoms
+            |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
+            |> List.filter Option.isSome
+            |> List.map Option.get
+            |> Set.ofList
+          Some (R11 (cdb_imp_proofs, ef_imp_proofs, w))
+        | None -> None
+      | None -> None
+    else None
+  
+  if depth <= 0 then None
+  else
+    tryAxiom (gamma, delta)
+    |> try_else_next (simple_try_rule R1   tryRule1)
+    |> try_else_next (simple_try_rule R6   tryRule6)
+    |> try_else_next (simple_try_rule R7   tryRule7)
+    |> try_else_next (simple_try_rule R9   tryRule9)
+    |> try_else_next (simple_try_rule R8   tryRule8)
+    |> try_else_next (simple_try_rule R2   tryRule2)
+    |> try_else_next (simple_try_rule R3   tryRule3)
+    |> try_else_next (simple_try_rule R4   tryRule4)
+    |> try_else_next (simple_try_rule R5   tryRule5)
+    |> try_else_next (simple_try_rule R11' tryRule11')
+    |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
+    |> try_else_next tryRule11
+
+let disprove_iterative_deepening ((gamma, delta) : CRIPSequent) : CRIP option =
+  let max_depth = 50
+  let rec helper cur_depth =
+    match disprove_deepening_step cur_depth (gamma, delta) with
+    | None ->
+      if cur_depth >= max_depth then
+        printfn "Could not (CRIP) disprove this before max depth (%i): %s =/=> %s" max_depth (String.concat ", " (List.map ppFormula gamma)) (String.concat ", " (List.map ppFormula delta))
+        None
+      else
+        printfn "Further deepening"
+        helper (cur_depth + 1)
+    | Some cm -> Some cm
+  helper 10
+// END: TRYING ITERATIVE DEEPENING
+
+
 
 let mapUnion (m1 : Map<'A, Set<'B>>) (m2 : Map<'A, Set<'B>>) : Map<'A, Set<'B>> =
   Map.fold (fun m k vs ->
@@ -575,6 +739,11 @@ let makeCounterModel (disproof : CRIP) : KripkeModel =
   let (w1, relations) = makeCounterModelHelper disproof Map.empty
   relations |> reflexiveClosure |> transitiveClosure
 
+type WorldTree = B of Set<PredName> * Set<WorldTree>
+
+let rec ppWorldTree (B (atoms, wts)) =
+  sprintf "{%s}(%s)" (String.concat ", " atoms) (String.concat ", " (Set.map ppWorldTree wts))
+
 // type WorldID = int
 // type Transition = Set<PredName> * WorldID
 // type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
@@ -629,6 +798,14 @@ let makeCounterModel' (disproof : CRIP) : KripkeModel' * int =
       ((cur_world, atoms'), relations')
   let w0 = newWorldNum ()
   (makeCounterModelHelper' w0 Set.empty Map.empty disproof, world_counter)
+
+let rec makeCounterModelWorldTree (disproof : CRIP) : WorldTree =
+  match disproof with
+  | Axiom atoms -> B (atoms, Set.empty)
+  | R1 dp | R2 dp | R3 dp | R4 dp | R5 dp | R6 dp | R7 dp | R8 dp | R9 dp | R10 dp | R11' dp -> makeCounterModelWorldTree dp
+  | R11 (pKs, pK's, atoms) ->
+    B (atoms, List.map makeCounterModelWorldTree (pKs@pK's) |> Set.ofList)
+
 
 let checkFormulaInWorld (relations : KripkeModel) (f : Formula) : bool =
   // printfn "BEGINNING CHECKING: %s" (ppFormula f)
@@ -699,8 +876,50 @@ let rec checkFormulaInModel (((cur_world, atoms), relations) : KripkeModel')  (f
   | All _ | Exi _ | Eq  _ -> failwith "Can't check first-order formulas!"
 
 
-// Brute force
-type WorldTree = B of Set<PredName> * Set<WorldTree>
+
+
+let rec checkFormulaInWorldTree  (B (atoms, subtrees) : WorldTree) (f : Formula) : bool = //(((cur_world, atoms), relations) : KripkeModel')  (f : Formula) : bool =
+  let cf = checkFormulaInWorldTree (B (atoms, subtrees))
+  match f with
+  | Top -> true
+  | Bot -> false
+  | Pred (pn, _) -> Set.contains pn atoms
+  | Con (f1, f2) -> (cf f1) && (cf f2)
+  | Dis (f1, f2) -> (cf f1) || (cf f2)
+  | Imp (f1, f2) ->
+    ((not (cf f1)) || (cf f2))
+    &&
+    (Set.fold (fun b subtree -> b && checkFormulaInWorldTree subtree f) true subtrees)
+    // ( // For all > part
+    //   match Map.tryFind cur_world relations with
+    //   | Some trans ->
+    //     Set.fold (fun b (new_atoms, next_world) ->
+    //       b && (checkFormulaInModel ((next_world, Set.union atoms new_atoms), relations) f)
+    //     ) true trans
+    //   | None -> true
+    // )
+  | Neg f' ->
+    (not (cf f'))
+    &&
+    (Set.fold (fun b subtree -> b && checkFormulaInWorldTree subtree f) true subtrees)
+    // ( // For all > part
+    //   match Map.tryFind cur_world relations with
+    //   | Some trans ->
+    //     Set.fold (fun b (new_atoms, next_world) ->
+    //       b && (checkFormulaInModel ((next_world, Set.union atoms new_atoms), relations) f)
+    //     ) true trans
+    //   | None -> true
+    // )
+  | All _ | Exi _ | Eq  _ -> failwith "Can't check first-order formulas!"
+
+
+
+
+
+
+
+
+
 
 let powerset (s : Set<'A>) : Set<Set<'A>> =
   Set.fold (fun acc elem ->
@@ -821,6 +1040,7 @@ let makeAllModelsForAtoms atoms =
     if models_for_num_worlds = Set.empty then Set.empty
     else Set.union models_for_num_worlds (makeAllModelsForAtoms_helper (num_worlds + 1))
   makeAllModelsForAtoms_helper 1
+
 let translateWorldTreeToCounterModel world_tree : int * KripkeModel' =
   //type WorldTree = B of Set<PredName> * Set<WorldTree>
   //type Transition = Set<PredName> * WorldID
