@@ -4,6 +4,7 @@ open OccursFreeIn
 open Substitute
 
 exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
+exception ConsistencyError of string
 exception ProofError of string * Formula
 
 let rec extractVariables (formula : Formula) : Set<VarName> =
@@ -27,30 +28,35 @@ let rec extractVariables (formula : Formula) : Set<VarName> =
 let rec consistentPredFunUse pred_fun_arities active_variables formula =
   let consistentTermUse term =
     match term with
-    | Var var_name -> Set.contains var_name active_variables
+    | Var var_name ->
+      if Set.contains var_name active_variables then ()
+      else raise (ConsistencyError (sprintf "Variable %s is not active." var_name))
     | Fun (fn, terms) ->
       match Map.tryFind fn pred_fun_arities with
-      | Some (FunType, n) when n = terms.Length -> true
-      | Some (FunType, n) -> failwithf "Function symbol %s has arity %i but is given %i terms: %s " fn n terms.Length (ppTerm term)
-      | Some (PredType, _) -> failwithf "The predicate symbol %s was used as a function symbol: %s" fn (ppTerm term)
-      | None -> failwithf "Function symbol %s was not defined." fn
+      | Some (FunType, n) when n = terms.Length -> ()
+      | Some (FunType, n) -> raise (ConsistencyError (sprintf "Function symbol %s has arity %i but is given %i terms: %s " fn n terms.Length (ppTerm term)))
+      | Some (PredType, _) -> raise (ConsistencyError (sprintf "The predicate symbol %s was used as a function symbol: %s" fn (ppTerm term)))
+      | None -> raise (ConsistencyError (sprintf "Function symbol %s was not defined." fn))
 
   match formula with
-  | Top | Bot -> true
+  | Top | Bot -> ()
   | Neg f -> consistentPredFunUse pred_fun_arities active_variables f
   | All (x, f)
   | Exi (x, f) -> consistentPredFunUse pred_fun_arities (Set.add x active_variables) f
   | Con (f1, f2)
   | Dis (f1, f2)
-  | Imp (f1, f2) -> (consistentPredFunUse pred_fun_arities active_variables f1) && (consistentPredFunUse pred_fun_arities active_variables f2)
+  | Imp (f1, f2) ->
+    (consistentPredFunUse pred_fun_arities active_variables f1) |> ignore
+    (consistentPredFunUse pred_fun_arities active_variables f2)
   | Pred (pn, terms) -> // Check terms for consistent term usage.
     match Map.tryFind pn pred_fun_arities with
-    | Some (PredType, n) when n = terms.Length ->
-      List.fold (fun b t -> b && (consistentTermUse t)) true terms
-    | Some (PredType, n) -> failwithf "Predicate symbol %s has arity %i but is given %i terms: %s " pn n terms.Length (ppFormula formula)
-    | Some (FunType, _) ->  failwithf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)
-    | None ->               failwithf "Predicate symbol %s was not defined." pn
-  | Eq (t1, t2) -> (consistentTermUse t1) && (consistentTermUse t2)
+    | Some (PredType, n) when n = terms.Length -> List.iter consistentTermUse terms
+    | Some (PredType, n) -> raise (ConsistencyError (sprintf "Predicate symbol %s has arity %i but is given %i terms: %s " pn n terms.Length (ppFormula formula)))
+    | Some (FunType, _) ->  raise (ConsistencyError (sprintf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)))
+    | None ->               raise (ConsistencyError (sprintf "Predicate symbol %s was not defined." pn))
+  | Eq (t1, t2) ->
+    (consistentTermUse t1) |> ignore
+    (consistentTermUse t2)
 
 let rec cp_consistency classical pred_fun_arities active_variables active_assumptions proof = 
   let f = checkProof classical pred_fun_arities active_variables active_assumptions proof
@@ -201,7 +207,14 @@ let getActiveVariables antecedents =
 /// Returns () if the proof is correct else raises an error.
 let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : unit =
   let initially_active_variables = getActiveVariables antecedents //Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
-  
+  // We check that the pred/fun symbols are used consistently in the antecedents.
+  (Map.iter (fun assump_name assump ->
+    try
+      consistentPredFunUse pred_fun_arities initially_active_variables assump
+    with
+    | ConsistencyError error_msg ->
+      raise (ProofError ((sprintf "Assumption \"%s\" has a consistency error: %s" assump_name error_msg),  assump))
+  ) antecedents) |> ignore
   let final_formula = cp_consistency classical pred_fun_arities initially_active_variables antecedents proof
   if final_formula = succedent then ()
   else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
