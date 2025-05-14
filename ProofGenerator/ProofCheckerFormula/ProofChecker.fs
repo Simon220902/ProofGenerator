@@ -7,12 +7,12 @@ exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula
 exception ConsistencyError of string
 exception ProofError of string * Formula
 
-let rec extractVariables (formula : Formula) : Set<VarName> =
-  let rec extractVariablesTerm (term : Term) = 
+let rec extractVariablesTerm (term : Term) = 
     match term with
     | Var x -> Set.singleton x
     | Fun (fn, terms) -> List.map extractVariablesTerm terms |> Set.unionMany
-  
+
+let rec extractVariables (formula : Formula) : Set<VarName> =  
   match formula with
   | Top | Bot -> Set.empty
   | Neg f' -> extractVariables f'
@@ -24,13 +24,46 @@ let rec extractVariables (formula : Formula) : Set<VarName> =
   | Exi (var_name, f') -> Set.remove var_name (extractVariables f')
   | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
 
-
+let rec extractTopLevelActiveVariables (introduced : Set<VarName>) (proof : Proof) : Set<VarName> =
+  let used_variables =
+    match proof with
+    | TopI -> Set.empty
+    | EqI t -> extractVariablesTerm t
+    | Assumption a_n -> Set.empty
+    | DisI1 (p, f)
+    | DisI2 (f, p) 
+    | ImpI  ((_, f), p) 
+    | NegI  ((_, f), p) 
+    | BotE  (p, f)
+    | PBC   ((_, f), p) ->
+      Set.union (extractTopLevelActiveVariables introduced p) (extractVariables f)
+    | ExiI  (f, p, t, v_n) ->
+      extractTopLevelActiveVariables introduced p
+    | AllE  (p, t) ->
+      Set.union (extractVariablesTerm t) (extractTopLevelActiveVariables introduced p)
+    | AllI  ((v_n1, p), v_n2) ->
+      extractTopLevelActiveVariables (Set.add v_n1 introduced) p 
+    | ConE1 p
+    | ConE2 p -> extractTopLevelActiveVariables introduced p
+    | ConI  (p1, p2) 
+    | ImpE  (p1, p2) 
+    | NegE  (p1, p2) ->
+      Set.union (extractTopLevelActiveVariables introduced p1) (extractTopLevelActiveVariables introduced p2)
+    | Cut   (p1, (a_n, f, p2)) ->
+      Set.unionMany [extractTopLevelActiveVariables introduced p1; extractTopLevelActiveVariables introduced p2; extractVariables f]
+    | ExiE  (f, p1, (v_n, p2)) -> 
+      Set.union (extractTopLevelActiveVariables introduced p1) (extractTopLevelActiveVariables (Set.add v_n introduced) p2)
+    | EqE  ((f, v_n), p1, p2) ->
+      extractTopLevelActiveVariables introduced p1
+    | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
+      Set.unionMany [extractTopLevelActiveVariables introduced p1; extractTopLevelActiveVariables introduced p2; extractTopLevelActiveVariables introduced p3]
+  Set.difference used_variables introduced
 let rec consistentPredFunUse pred_fun_arities active_variables formula =
   let consistentTermUse term =
     match term with
     | Var var_name ->
       if Set.contains var_name active_variables then ()
-      else raise (ConsistencyError (sprintf "Variable %s is not active." var_name))
+      else raise (ConsistencyError (sprintf "Variable %s is not active." var_name)) // THIS BREAKS IF IN_ACTIVE!!!
     | Fun (fn, terms) ->
       match Map.tryFind fn pred_fun_arities with
       | Some (FunType, n) when n = terms.Length -> ()
@@ -206,7 +239,8 @@ let getActiveVariables antecedents =
 /// ## Returns
 /// Returns () if the proof is correct else raises an error.
 let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : unit =
-  let initially_active_variables = getActiveVariables antecedents //Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
+  let initially_active_variables = Set.union (getActiveVariables antecedents) (extractTopLevelActiveVariables Set.empty proof) //Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
+  // let initially_active_variables = getActiveVariables antecedents
   // We check that the pred/fun symbols are used consistently in the antecedents.
   (Map.iter (fun assump_name assump ->
     try
