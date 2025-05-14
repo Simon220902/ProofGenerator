@@ -6,6 +6,7 @@ open ProofChecker
 open InversionFocusedDerivations
 open System.IO
 open ProofNormalization
+open PNF
 
 let printAndWriteGeneratedProofsAndCheck () =
     let max_depth = 2000
@@ -295,4 +296,15 @@ let printAndWriteGeneratedProofsAndCheck () =
         let antecedents = Map.empty
         let succedent = Neg (Neg (Neg (Neg (Neg (Neg (Neg (Neg (Dis (P, Neg P)))))))))
         generateAndCheckProof "glivenko_check" (pred_fun_arities, antecedents, succedent) true
+    
+    let test_proof_123 =
+        let formula = Neg (All ("x", Pred ("P", [Var "x"])))
+        let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
+
+        let box_proof = makeBoxProof proof_to_renaming
+        printfn "OURS:\n%s" (ppBoxProof box_proof)
+        // printfn "BOXPROVER:\n%A" (ppBoxProver "p" (pred_fun_arities, antecedents_to, succedent, proof_to_renaming))
+        let result_to_renaming   = check true proof_to_renaming
+        // let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
+        ()
     ()

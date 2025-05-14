@@ -146,8 +146,9 @@ let findBoxLines box_proof =
   let rec findTopLines indexed lines = 
     match indexed with
     | [] -> lines
+    | (i, (indent1, _, Variable_intro)) :: ((_,(indent2, _, Assumption_b))::rst) when indent1 = indent2 ->
+      findTopLines rst (i::lines)
     | (i, (_, _, Assumption_b))   :: rst 
-    | (i, (_, _, Variable_intro)) :: ((_,(_, _, Assumption_b))::rst) 
     | (i, (_, _, Variable_intro)) :: rst -> 
       findTopLines rst (i::lines)
     | _::rst -> findTopLines rst lines

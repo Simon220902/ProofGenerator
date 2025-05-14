@@ -1,7 +1,6 @@
 module ProofNormalization
 
 open ProofSyntax
-
 let rec newName active_assumptions old_name =
     let new_name = old_name + "'"
     if Set.contains new_name active_assumptions 
@@ -170,7 +169,7 @@ let rec replaceAssumption assump_name replacement_proof proof : Proof = //active
     | EqI _ -> proof
     | EqE   ((f, v_name), p1, p2) -> EqE   ((f, v_name), ra p1, ra p2)
 
-let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) =
+let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : Proof =
     let alpha_renamed_proof = alphaRenaming (Map.empty) (Map.toList antecedents |> List.map fst |> Set.ofList) proof
     let rec normalizeProofHelper proof =
         let np = normalizeProofHelper

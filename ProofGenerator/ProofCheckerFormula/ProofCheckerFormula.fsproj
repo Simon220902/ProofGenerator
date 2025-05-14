@@ -11,11 +11,12 @@
     <Compile Include="Substitute.fs" />
     <Compile Include="ProofChecker.fs" />
     <Compile Include="BoxProofSyntax.fs" />
+    <Compile Include="ProofNormalization.fs" />
     <Compile Include="CNF.fs" />
+    <Compile Include="PNFMacros.fs" />
     <Compile Include="PNF.fs" />
     <Compile Include="TruthTable.fs" />
     <Compile Include="FormulaGenerator.fs" />
-    <Compile Include="ProofNormalization.fs" />
     <Compile Include="InversionFocusedDerivations.fs" />
     <Compile Include="FocusedDerivations.fs" />
     <Compile Include="LatexGenerator.fs" />
