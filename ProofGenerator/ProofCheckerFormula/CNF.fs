@@ -290,7 +290,7 @@ let rec toCNF formula cnf_formula proof_of_formula =
             DisI2 (cnf1, l5)
         let cnf1_dis_cnf2 = DisE (l1, (box1_assump, box1), (box2_assump, box2))
         toDISTR (Dis (cnf1, cnf2)) cnf_formula cnf1_dis_cnf2
-    | _ -> failwithf "CNF only expects propositional connectives or formulas on NNF! %s" (ppFormula formula)
+    | _ -> failwithf "CNF only expects propositional connectives or formulas on NNF! %s to %s" (ppFormula formula) (ppFormula cnf_formula)
 
 let rec fromDISTR distr_formula formula proof_of_distr_formula =
     match (distr_formula, formula) with

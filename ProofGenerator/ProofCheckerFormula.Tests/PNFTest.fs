@@ -19,8 +19,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -35,8 +35,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -51,8 +51,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -67,8 +67,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -83,8 +83,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -99,8 +99,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -115,8 +115,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -131,8 +131,8 @@ type TestRenaming () =
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
         let antecedents_to = Map.ofList ["Premise", formula]
         let antecedents_from = Map.ofList ["Premise", succedent]
-        let proof_to_renaming = renameQuantifiersEqProof (Assumption "Premise") formula actual_suc
-        let proof_from_renaming = renameQuantifiersEqProof (Assumption "Premise") actual_suc formula 
+        let proof_to_renaming = renameQuantifiersProof formula actual_suc (Assumption "Premise")
+        let proof_from_renaming = renameQuantifiersProof actual_suc formula (Assumption "Premise")
         let result_to_renaming   = check true (pred_fun_arities, antecedents_to, succedent, proof_to_renaming)
         let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
@@ -312,4 +312,22 @@ type TestPNF () =
         let result_from_renaming = check true proof_from_renaming
 
         Assert.IsNull(result_to_renaming)
+        Assert.IsNull(result_from_renaming)
+    
+    [<Test>]
+    member this.DifficultTestAllTheWay () =
+        let f1 = All ("x", Pred ("A", [Var "x"]))
+        let f2 = Exi ("x", Pred ("B", [Var "x"]))
+        let f3 = All ("x", Pred ("C", [Var "x"]))
+        let f4 = Exi ("x", Pred ("D", [Var "x"]))
+        let formula = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
+        let proof_to_pcnf, proof_from_renaming = pcnfEquvilenceProof formula true
+
+        // let box_proof = makeBoxProof proof_to_pcnf
+        // printfn "OURS:\n%s" (ppBoxProof box_proof)
+
+        let result_to_pcnf       = check true proof_to_pcnf
+        let result_from_renaming = check true proof_from_renaming
+
+        Assert.IsNull(result_to_pcnf)
         Assert.IsNull(result_from_renaming)
