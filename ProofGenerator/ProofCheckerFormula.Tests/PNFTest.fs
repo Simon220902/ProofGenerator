@@ -303,10 +303,10 @@ type TestPNF () =
         let stand_in = Pred ("E", [])
         let formula = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         // let formula = Imp (Neg (Dis (f1, f2)), stand_in)
-        let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula true
+        let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
 
-        let box_proof = makeBoxProof proof_to_renaming
-        printfn "OURS:\n%s" (ppBoxProof box_proof)
+        // let box_proof = makeBoxProof proof_to_renaming
+        // printfn "OURS:\n%s" (ppBoxProof box_proof)
 
         let result_to_renaming   = check true proof_to_renaming
         let result_from_renaming = check true proof_from_renaming

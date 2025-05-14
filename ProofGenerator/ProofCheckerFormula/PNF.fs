@@ -7,122 +7,40 @@ open CNF
 open PNFMacros
 open ProofNormalization
 open ProofChecker
-let exi (vn, f)  = Exi (vn, f)
-let all (vn, f)  = All (vn, f)
-let neg f        = Neg (f)
-let con (f1, f2) = Con (f1, f2)
-let dis (f1, f2) = Dis (f1, f2)
-let imp (f1, f2) = Imp (f1, f2)
-
 let rec pickNewName taken name =
     if Set.contains name taken then pickNewName taken (name + "'")
     else name
-
-let rec helperFun1 f vn quan wrap v_names =
-    if Set.contains vn v_names then
-        let free_vars = freeVars f
-        let new_name = pickNewName (Set.union free_vars v_names) vn
-        let v_names' = Set.add new_name v_names
-        let f' = substitute (Var new_name) vn f
-        quan (new_name, toPNF v_names' (wrap f'))
-    else
-        quan (vn, toPNF v_names (wrap f))
-
-and helperFun2 f1 f2 vn quan wrap v_names =
-    if Set.contains vn v_names || occursFreeIn vn f2 then
-        let free_vars = Set.union (freeVars f1) (freeVars f2)
-        let new_name = pickNewName (Set.union free_vars v_names) vn
-        let v_names' = Set.add new_name v_names
-        let f1' = substitute (Var new_name) vn f1
-        quan (new_name, toPNF v_names' (wrap (f1', f2)))
-    else
-        quan (vn, toPNF v_names (wrap (f1,f2)))
-
-and helperFun3 f1 f2 vn quan wrap v_names =
-    if Set.contains vn v_names || occursFreeIn vn f1 then
-        let free_vars = Set.union (freeVars f1) (freeVars f2)
-        let new_name = pickNewName (Set.union free_vars v_names) vn
-        let v_names' = Set.add new_name v_names
-        let f2' = substitute (Var new_name) vn f2
-        quan (new_name, toPNF v_names' (wrap (f1, f2')))
-    else
-        quan (vn, toPNF v_names (wrap (f1,f2)))
-
-and toPNF v_names f =
-    let toPF1 = toPNF v_names
+let rec toPNF f =
     match f with
     | Neg f1 -> 
-        match toPF1 f1 with
-        | Exi (vn, f1') -> helperFun1 f1' vn all neg v_names
-        | All (vn, f1') -> helperFun1 f1' vn exi neg v_names
+        match toPNF f1 with
+        | Exi (vn, f1') -> All (vn, toPNF (Neg f1'))
+        | All (vn, f1') -> Exi (vn, toPNF (Neg f1'))
         | _ -> f
     | Con (f1, f2) -> // We assume the universe is not empty (and therefore disregard the mild condition)
-        match toPF1 f1, toPF1 f2 with
-        | Exi (vn, f1'), f2' -> helperFun2 f1' f2' vn exi con v_names
-        | All (vn, f1'), f2' -> helperFun2 f1' f2' vn all con v_names
-        | f1', Exi (vn, f2') -> helperFun3 f1' f2' vn exi con v_names
-        | f1', All (vn, f2') -> helperFun3 f1' f2' vn all con v_names
+        match toPNF f1, toPNF f2 with
+        | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Con (f1', f2')))
+        | All (vn, f1'), f2' -> All (vn, toPNF (Con (f1', f2')))
+        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Con (f1', f2')))
+        | f1', All (vn, f2') -> All (vn, toPNF (Con (f1', f2')))
         | _ -> f
     | Dis (f1, f2) ->
-        match toPF1 f1, toPF1 f2 with
-        | Exi (vn, f1'), f2' -> helperFun2 f1' f2' vn exi dis v_names
-        | All (vn, f1'), f2' -> helperFun2 f1' f2' vn all dis v_names
-        | f1', Exi (vn, f2') -> helperFun3 f1' f2' vn exi dis v_names
-        | f1', All (vn, f2') -> helperFun3 f1' f2' vn all dis v_names
+        match toPNF f1, toPNF f2 with
+        | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Dis (f1', f2')))
+        | All (vn, f1'), f2' -> All (vn, toPNF (Dis (f1', f2')))
+        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Dis (f1', f2')))
+        | f1', All (vn, f2') -> All (vn, toPNF (Dis (f1', f2')))
         | _ -> f
     | Imp (f1, f2) ->
-        match toPF1 f1, toPF1 f2 with
-        | Exi (vn, f1'), f2' -> helperFun2 f1' f2' vn all imp v_names
-        | All (vn, f1'), f2' -> helperFun2 f1' f2' vn exi imp v_names
-        | f1', Exi (vn, f2') -> helperFun3 f1' f2' vn exi imp v_names
-        | f1', All (vn, f2') -> helperFun3 f1' f2' vn all imp v_names
+        match toPNF f1, toPNF f2 with
+        | Exi (vn, f1'), f2' -> All (vn, toPNF (Imp (f1', f2')))
+        | All (vn, f1'), f2' -> Exi (vn, toPNF (Imp (f1', f2')))
+        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Imp (f1', f2')))
+        | f1', All (vn, f2') -> All (vn, toPNF (Imp (f1', f2')))
         | _ -> f
-    | All (vn, f1) -> All (vn, toPF1 f1)
-    | Exi (vn, f1) -> Exi (vn, toPF1 f1)
+    | All (vn, f1) -> All (vn, toPNF f1)
+    | Exi (vn, f1) -> Exi (vn, toPNF f1)
     | Top | Bot | Pred _ | Eq _ -> f
-
-let pickFreshVariableName proof antecedent name =
-    let rec extractVariablesTerm (term : Term) = 
-        match term with
-        | Var x -> Set.singleton x
-        | Fun (fn, terms) -> List.map extractVariablesTerm terms |> Set.unionMany
-    let rec extractTakenNames f =
-        match f with
-        | Top | Bot ->  Set.empty
-        | Pred (_, terms) -> Set.unionMany (List.map extractVariablesTerm terms)
-        | Eq (t1, t2) -> Set.union (extractVariablesTerm t2) (extractVariablesTerm t1)
-        | Neg f1 -> extractTakenNames f1
-        | Con (f1, f2) 
-        | Dis (f1, f2) 
-        | Imp (f1, f2) -> Set.union (extractTakenNames f1) (extractTakenNames f2)
-        | All (v_name, f1)
-        | Exi (v_name, f1) -> Set.add v_name (extractTakenNames f1)
-    let rec extractTakenNamesP proof =
-        match proof with
-        | TopI
-        | Assumption _ -> Set.empty
-        | ConE1 p1 
-        | DisI1 (p1, _) 
-        | DisI2 (_, p1)
-        | NegI  (_, p1)
-        | PBC  (_, p1)
-        | ImpI  ((_, _), p1)
-        | BotE  (p1, _)
-        | ConE2 p1 -> extractTakenNamesP p1
-        | ImpE  (p1, p2)
-        | NegE  (p1, p2)
-         | Cut   (p1, (_,_,p2))
-        | ConI  (p1, p2) -> Set.union (extractTakenNamesP p1) (extractTakenNamesP p2)
-        | DisE  (p1, (_, p2), (_, p3)) -> Set.unionMany (List.map extractTakenNamesP [p1;p2;p3])
-        | ExiE (_, p1, (vn, p2)) -> Set.add vn (Set.union (extractTakenNamesP p1) (extractTakenNamesP p2))
-        | ExiI (_, p1, t, vn) -> Set.add vn (Set.union (extractTakenNamesP p1) (extractVariablesTerm t))
-        | AllE  (p1, t) ->  Set.union (extractTakenNamesP p1) (extractVariablesTerm t)
-        | AllI  ((vn1, p1), vn2) -> Set.union (Set.ofList [vn1; vn2]) (extractTakenNamesP p1) 
-        | EqI   t -> extractVariablesTerm t         
-        | EqE   ((_, vn), p1, p2) -> 
-            Set.add vn (Set.union (extractTakenNamesP p1) (extractTakenNamesP p2))
-    let taken = Set.union (extractTakenNamesP proof) (extractTakenNames antecedent)
-    pickNewName taken name
 
 let renameQuantifiers f =
     let free_vars = freeVars f
@@ -208,28 +126,34 @@ let rec removeAllExi v_target f =
     | Exi (v_name, f1) -> Exi (v_name, remAllExi f1)
     | All (v_name, f1) -> All (v_name, remAllExi f1)
 
-let newAssumptionName' taken_assumptions =
-    let rec helper i =
-        let new_name = sprintf "Assump%i" i 
-        if Set.contains new_name taken_assumptions then helper (i+1)
-        else (new_name, Set.add new_name taken_assumptions)
-    helper 1
-
-
-let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
+let pnfProof to_or_from f_non_pnf proof : Proof =
+    let assumptions = getAssumptions proof
+    
+    let base_assump_name =
+        let rec findBaseName (base_name : string) : string =
+            if Set.fold (fun acc (name : string) -> name.StartsWith base_name || acc) false assumptions 
+            then findBaseName (base_name + "'")
+            else base_name
+        findBaseName "Assumption"
+    
     let mutable assump_count = 1
     let newAssumptionName () = 
-        let n = sprintf "Assumption%i" assump_count
+        let n = sprintf "%s%i" base_assump_name assump_count
         assump_count <- assump_count + 1
         n
     
-    let active_variables = extractVariables f_non_pnf
-    let longest_name =
-        Set.fold (fun longest_name name -> if String.length longest_name < String.length name then name else longest_name) "x" active_variables
+    let active_variables : Set<string> = extractVariables f_non_pnf
+
+    let base_v_name =
+        let rec findBaseName (base_name : string) : string =
+            if Set.fold (fun acc (name : string) -> name.StartsWith base_name || acc) false active_variables 
+            then findBaseName (base_name + "'")
+            else base_name
+        findBaseName "x"
 
     let mutable var_count = 1
     let newVariableName () = 
-        let n = sprintf "%s%i" longest_name var_count
+        let n = sprintf "%s%i" base_v_name var_count
         var_count <- var_count + 1
         n
 
@@ -250,7 +174,7 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 negExi f_cur (newAssumptionName ()) new_var_name proof
                 |> toPnfEqProof (All (v_name, Neg f1')) f_goal
             | _ -> 
-                let f1' = toPNF Set.empty f1
+                let f1' = toPNF f1
                 let assump_n1 = newAssumptionName ()
                 let assump_n2 = newAssumptionName ()
                 let disE_proof1 = BotE (NegE (fromPnfEqProof f1' f1 (Assumption assump_n1), proof), Neg f1')
@@ -280,8 +204,8 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 | _->  
                     let p1 = ConE1 proof
                     let p2 = ConE2 proof
-                    let f1_goal = toPNF Set.empty f1
-                    let f2_goal = toPNF Set.empty f2
+                    let f1_goal = toPNF f1
+                    let f2_goal = toPNF f2
                     ConI(toPnfEqProof f1 f1_goal p1, toPnfEqProof f2 f2_goal p2)
                     |> toPnfEqProof (Con (f1_goal, f2_goal)) f_goal
         | Dis (f1, f2), _ ->
@@ -305,8 +229,8 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                     disExiRight f_cur (newAssumptionName (), newAssumptionName (), newAssumptionName ()) new_var_name proof
                     |> toPnfEqProof (Exi (v_name, Dis (f1, f2'))) f_goal
                 | _-> 
-                    let f1' = toPNF Set.empty f1
-                    let f2' = toPNF Set.empty f2
+                    let f1' = toPNF f1
+                    let f2' = toPNF f2
                     let DisE_assump1 = newAssumptionName ()
                     let DisE_assump2 = newAssumptionName ()
                     let disE_proof1 = DisI1 (toPnfEqProof f1 f1' (Assumption DisE_assump1), f2')
@@ -338,8 +262,8 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                     impExiRight f_cur assumptions new_var_name1 new_var_name2 proof
                     |> toPnfEqProof (Exi (v_name, Imp (f1, f2'))) f_goal
                 | _-> 
-                    let f1' = toPNF Set.empty f1
-                    let f2' = toPNF Set.empty f2
+                    let f1' = toPNF f1
+                    let f2' = toPNF f2
                     let ImpI_assump1 = pickFreeAssumptionName [proof] "ImpI_assump1" 
                     let rec_proof1 = fromPnfEqProof f1' f1 (Assumption ImpI_assump1)
                     let rec_proof2 = toPnfEqProof f2 f2' (ImpE (proof, rec_proof1))
@@ -376,7 +300,7 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 let ExiE_assump = newAssumptionName ()
                 let l1 = proof
 
-                let f1''pnf = toPNF Set.empty f1''
+                let f1''pnf = toPNF f1''
                 let l2 = toPnfEqProof f1'' f1''pnf (Assumption NegI_assump)
                 let sub_cur = 
                     match f1''pnf with
@@ -451,7 +375,7 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 let ImpI_assump = newAssumptionName ()
                 if isVarIntroduced v_name f1'' then
                     let l1 = proof
-                    let f1''pnf = toPNF Set.empty f1''
+                    let f1''pnf = toPNF f1''
                     let l2 = toPnfEqProof f1'' f1''pnf (Assumption ImpI_assump)
 
                     let sub_cur = 
@@ -486,8 +410,6 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 fromPnfEqProof (All (v_name, f1'')) f_goal (AllI ((v_name'', l3), v_name))
             | _ -> failwithf "No pattern matched when meeting All and cur != goal: %s != %s" (ppFormula f_cur) (ppFormula f_goal)
         | Exi (v_name, f1) ->
-            // f1 ikke pnf
-            // f1'' ikke pnf
             let v_name' = newVariableName ()
             match f1, f_goal with
             | Eq _, Eq _
@@ -497,7 +419,7 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 let ExiE_assump = newAssumptionName ()
                 //ryk den en ind og kald rekursivt 
                 let l1 = proof
-                let f1''pnf = toPNF Set.empty f1''
+                let f1''pnf = toPNF f1''
                 let l2 = toPnfEqProof f1'' f1''pnf (Assumption NegI_assump)
 
                 let sub_cur = 
@@ -561,7 +483,7 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
                 if isVarIntroduced v_name f1'' then
                     let l1 = proof
                     let l2 = Assumption ExiE_assump
-                    let f1''pnf = toPNF Set.empty f1''
+                    let f1''pnf = toPNF f1''
 
                     let sub_cur = 
                         match f1''pnf with
@@ -598,22 +520,31 @@ let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
             | _ -> failwithf "No pattern matched when meeting Exi and cur != goal: %s != %s" (ppFormula f_cur) (ppFormula f_goal)
         | _ -> failwith "Nothing to move in???"
 
-    let f_pnf = toPNF Set.empty f_non_pnf
+    let f_pnf = toPNF f_non_pnf
+
+    if to_or_from then
+        toPnfEqProof f_non_pnf f_pnf proof
+    else 
+        fromPnfEqProof f_pnf f_non_pnf proof
+
+let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
+    let f_pnf = toPNF f_non_pnf
     let pred_fun_arities = extractPredFunArities f_non_pnf
     let antecedents_to = Map.ofList ["Premise", f_non_pnf]
     let antecedents_from = Map.ofList ["Premise", f_pnf]
     let proof_to_renaming : ProofSchema = 
-        let p = toPnfEqProof f_non_pnf f_pnf (Assumption "Premise")
+        let p = pnfProof true f_non_pnf (Assumption "Premise")
         let ps = (pred_fun_arities, antecedents_to, f_pnf, p)
         if normalize_bool then (pred_fun_arities, antecedents_to, f_pnf, normalizeProof ps)
         else ps
-    printfn ""
+
     let proof_from_renaming : ProofSchema = 
-        let p = fromPnfEqProof f_pnf f_non_pnf (Assumption "Premise")
+        let p = pnfProof false f_non_pnf (Assumption "Premise")
         let ps = (pred_fun_arities, antecedents_from, f_non_pnf, p)
         if normalize_bool then (pred_fun_arities, antecedents_from, f_non_pnf, normalizeProof ps)
         else ps
     (proof_to_renaming, proof_from_renaming)
+
 let rec toPcnfEqProof proof f_cur f_goal =
     match f_cur, f_goal with
     | All (v_name, f1),   All (v_name', f1') -> 
