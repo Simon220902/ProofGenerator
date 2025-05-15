@@ -367,3 +367,16 @@ type TestPCNF () =
          Dis (Con(AllP, ExiQ), P); Dis (Dis(AllP, ExiQ), P); Dis (Imp(AllP, ExiQ), P);
          Dis (Q, Con(AllP, ExiQ)); Dis (Q, Dis(AllP, ExiQ)); Dis (Q, Imp(AllP, ExiQ))]    
     let pnf_formulas = List.map renameQuantifiers formulas |> List.map toPNF
+
+    static member TestCases =
+        seq { for i in 0 .. 81 -> [| box i |] }
+    [<TestCaseSource("TestCases")>]
+    member this.TestCNFEquiv (i) = 
+        let formula = pnf_formulas[i]
+        let f_pcnf = toPCNF formula
+        let proof_to_renaming, proof_from_renaming = pcnfEquvilenceProof formula true
+        let result_to_renaming   = check true proof_to_renaming
+        let result_from_renaming = check true proof_from_renaming
+
+        Assert.IsNull(result_to_renaming)
+        Assert.IsNull(result_from_renaming)
