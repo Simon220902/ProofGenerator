@@ -65,7 +65,7 @@ let renameQuantifiers f =
     rQ f
 
 let renameQuantifiersProof f_cur f_goal proof : Proof =
-    let assumptions = getAssumptions proof
+    let assumptions = match proof with Assumption name -> Set.singleton name | _ -> getAssumptions proof
     
     let base_assump_name =
         let rec findBaseName (base_name : string) : string =
@@ -192,7 +192,8 @@ let rec removeAllExi v_target f =
     | All (v_name, f1) -> All (v_name, remAllExi f1)
 
 let pnfProof to_or_from renamed_f pnf_f proof : Proof =
-    let assumptions = getAssumptions proof
+    let assumptions = 
+        match proof with Assumption name -> Set.singleton name | _ -> getAssumptions proof
     
     let base_assump_name =
         let rec findBaseName (base_name : string) : string =
@@ -233,8 +234,8 @@ let pnfProof to_or_from renamed_f pnf_f proof : Proof =
             match f1 with
             | All (v_name, f1') -> 
                 let new_var_name = newVariableName ()
-                negAll f_cur (newAssumptionName (), newAssumptionName ()) new_var_name proof
-                |> toPnfEqProof (Exi (v_name, Neg f1')) f_goal
+                let reformed_proof = negAll f_cur (newAssumptionName (), newAssumptionName ()) new_var_name proof
+                toPnfEqProof (Exi (v_name, Neg f1')) f_goal reformed_proof
             | Exi (v_name, f1') -> 
                 let new_var_name = newVariableName ()
                 negExi f_cur (newAssumptionName ()) new_var_name proof
@@ -330,7 +331,7 @@ let pnfProof to_or_from renamed_f pnf_f proof : Proof =
                 | _-> 
                     let f1' = toPNF f1
                     let f2' = toPNF f2
-                    let ImpI_assump1 = pickFreeAssumptionName [proof] "ImpI_assump1" 
+                    let ImpI_assump1 = newAssumptionName ()
                     let rec_proof1 = fromPnfEqProof f1' f1 (Assumption ImpI_assump1)
                     let rec_proof2 = toPnfEqProof f2 f2' (ImpE (proof, rec_proof1))
                     ImpI((ImpI_assump1, f1'), rec_proof2)
@@ -618,7 +619,7 @@ let rec toPCNF f =
     | _            -> putFormulaOnCNFFormula f
 
 let pcnfProof to_or_from pnf_f pcnf_f proof : Proof =
-    let assumptions = getAssumptions proof
+    let assumptions = match proof with Assumption name -> Set.singleton name | _ -> getAssumptions proof
     
     let base_assump_name =
         let rec findBaseName (base_name : string) : string =
