@@ -59,6 +59,6 @@
 // PrintPNFProofs.PNFFormulaTranslator()
 
 (* Rieger-Nishimura Experiment*)
-// RiegerNishimuraExperiment.checkRiegerNishimuraFormulas ()
+RiegerNishimuraExperiment.checkRiegerNishimuraFormulas ()
 // RiegerNishimuraExperiment.printCannonicalCounterModels ()
 // RiegerNishimuraExperiment.checkTheorem4 ()

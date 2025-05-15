@@ -55,12 +55,11 @@ let checkRiegerNishimuraFormulas () =
             let disproving_counter_models = check_in_counter_models phi |> List.map string
             if List.isEmpty disproving_counter_models then
                 printfn "!!! None of the counter models disproved φ%i !!!" i
-                printfn "Formula:\n%A" phi
                 let crip = disprove ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot phi]) |> Option.get
                 let counter_model = crip |> makeCounterModelWorldTree
                 printfn "Counter model in WorldTree rep: %s" (ppWorldTree counter_model)
                 printfn "Counter model in Graphviz:\n%s" (makeDotForWorldTree counter_model)
-                printfn "Counter model in Crip:\n%A" (crip)
+                // printfn "Counter model in Crip:\n%A" (crip)
                 printfn "Check: %b" (checkFormulaInWorldTree counter_model phi)
             else printfn  "φ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
 
@@ -74,12 +73,11 @@ let checkRiegerNishimuraFormulas () =
             let disproving_counter_models = check_in_counter_models psi |> List.map string
             if List.isEmpty disproving_counter_models then
                 printfn "!!! None of the counter models disproved ψ%i !!!" i
-                printfn "Formula:\n%A" psi
                 let crip = disprove ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot psi]) |> Option.get
                 let counter_model = crip |> makeCounterModelWorldTree
                 printfn "Counter model in WorldTree rep: %s" (ppWorldTree counter_model)
                 printfn "Counter model in Graphviz:\n%s" (makeDotForWorldTree counter_model)
-                printfn "Counter model in Crip:\n%A" (crip)
+                // printfn "Counter model in Crip:\n%A" (crip)
                 printfn "Check: %b" (checkFormulaInWorldTree counter_model psi)
             else printfn  "ψ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
 
