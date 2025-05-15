@@ -320,8 +320,10 @@ type TestPNF () =
         let formula = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let proof_to_pcnf, proof_from_renaming = pcnfEquvilenceProof formula true
 
-        // let box_proof = makeBoxProof proof_to_pcnf
-        // printfn "OURS:\n%s" (ppBoxProof box_proof)
+        let box_proof = makeBoxProof proof_to_pcnf
+        printfn "%s" (ppBoxProof box_proof)
+        // let box_proof = ppBoxProver "p" proof_to_pcnf
+        // printfn "%s" box_proof
 
         let result_to_pcnf       = check true proof_to_pcnf
         let result_from_renaming = check true proof_from_renaming
