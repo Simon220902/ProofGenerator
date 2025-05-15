@@ -21,6 +21,7 @@ let rec phi_psi n : Formula*Formula =
         (Imp (phi_n_min_1, psi_n_min_1), (Dis (phi_n_min_1, psi_n_min_1)))
 
 let checkRiegerNishimuraFormulas () =
+    let disprove = disprove_iterative_deepening //disprove_alternative
     let check_in_counter_models f =
         let counter_models =
             let ø = Set.empty
@@ -55,7 +56,7 @@ let checkRiegerNishimuraFormulas () =
             if List.isEmpty disproving_counter_models then
                 printfn "!!! None of the counter models disproved φ%i !!!" i
                 printfn "Formula:\n%A" phi
-                let crip = disprove_iterative_deepening ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot phi]) |> Option.get
+                let crip = disprove ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot phi]) |> Option.get
                 let counter_model = crip |> makeCounterModelWorldTree
                 printfn "Counter model in WorldTree rep: %s" (ppWorldTree counter_model)
                 printfn "Counter model in Graphviz:\n%s" (makeDotForWorldTree counter_model)
@@ -74,7 +75,7 @@ let checkRiegerNishimuraFormulas () =
             if List.isEmpty disproving_counter_models then
                 printfn "!!! None of the counter models disproved ψ%i !!!" i
                 printfn "Formula:\n%A" psi
-                let crip = disprove_iterative_deepening ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot psi]) |> Option.get
+                let crip = disprove ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot psi]) |> Option.get
                 let counter_model = crip |> makeCounterModelWorldTree
                 printfn "Counter model in WorldTree rep: %s" (ppWorldTree counter_model)
                 printfn "Counter model in Graphviz:\n%s" (makeDotForWorldTree counter_model)
