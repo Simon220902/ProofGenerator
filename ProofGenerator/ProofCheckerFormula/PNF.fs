@@ -143,26 +143,44 @@ let rec toPNF f =
         | All (vn, f1') -> Exi (vn, toPNF (Neg f1'))
         | _ -> f
     | Con (f1, f2) -> // We assume the universe is not empty (and therefore disregard the mild condition)
-        match toPNF f1, toPNF f2 with
-        | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Con (f1', f2')))
-        | All (vn, f1'), f2' -> All (vn, toPNF (Con (f1', f2')))
-        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Con (f1', f2')))
-        | f1', All (vn, f2') -> All (vn, toPNF (Con (f1', f2')))
-        | _ -> f
+        match f1, f2 with
+        | Exi (vn, f1'), f2' -> toPNF (Exi (vn, Con (f1', f2')))
+        | All (vn, f1'), f2' -> toPNF (All (vn, Con (f1', f2')))
+        | f1', Exi (vn, f2') -> toPNF (Exi (vn, Con (f1', f2')))
+        | f1', All (vn, f2') -> toPNF (All (vn, Con (f1', f2')))
+        | _ -> 
+            match toPNF f1, toPNF f2 with
+            | Exi (vn, f1'), f2' -> toPNF (Exi (vn, Con (f1', f2')))
+            | All (vn, f1'), f2' -> toPNF (All (vn, Con (f1', f2')))
+            | f1', Exi (vn, f2') -> toPNF (Exi (vn, Con (f1', f2')))
+            | f1', All (vn, f2') -> toPNF (All (vn, Con (f1', f2')))
+            | _ -> f
     | Dis (f1, f2) ->
-        match toPNF f1, toPNF f2 with
-        | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Dis (f1', f2')))
-        | All (vn, f1'), f2' -> All (vn, toPNF (Dis (f1', f2')))
-        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Dis (f1', f2')))
-        | f1', All (vn, f2') -> All (vn, toPNF (Dis (f1', f2')))
-        | _ -> f
+        match f1, f2 with
+        | Exi (vn, f1'), f2' -> toPNF (Exi (vn, Dis (f1', f2')))
+        | All (vn, f1'), f2' -> toPNF (All (vn, Dis (f1', f2')))
+        | f1', Exi (vn, f2') -> toPNF (Exi (vn, Dis (f1', f2')))
+        | f1', All (vn, f2') -> toPNF (All (vn, Dis (f1', f2')))
+        | _ ->
+            match toPNF f1, toPNF f2 with
+            | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Dis (f1', f2')))
+            | All (vn, f1'), f2' -> All (vn, toPNF (Dis (f1', f2')))
+            | f1', Exi (vn, f2') -> Exi (vn, toPNF (Dis (f1', f2')))
+            | f1', All (vn, f2') -> All (vn, toPNF (Dis (f1', f2')))
+            | _ -> f
     | Imp (f1, f2) ->
-        match toPNF f1, toPNF f2 with
-        | Exi (vn, f1'), f2' -> All (vn, toPNF (Imp (f1', f2')))
-        | All (vn, f1'), f2' -> Exi (vn, toPNF (Imp (f1', f2')))
-        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Imp (f1', f2')))
-        | f1', All (vn, f2') -> All (vn, toPNF (Imp (f1', f2')))
-        | _ -> f
+        match f1, f2 with
+        | Exi (vn, f1'), f2' -> toPNF (All (vn, Imp (f1', f2')))
+        | All (vn, f1'), f2' -> toPNF (Exi (vn, Imp (f1', f2')))
+        | f1', Exi (vn, f2') -> toPNF (Exi (vn, Imp (f1', f2')))
+        | f1', All (vn, f2') -> toPNF (All (vn, Imp (f1', f2')))
+        | _ ->
+            match toPNF f1, toPNF f2 with
+            | Exi (vn, f1'), f2' -> All (vn, toPNF (Imp (f1', f2')))
+            | All (vn, f1'), f2' -> Exi (vn, toPNF (Imp (f1', f2')))
+            | f1', Exi (vn, f2') -> Exi (vn, toPNF (Imp (f1', f2')))
+            | f1', All (vn, f2') -> All (vn, toPNF (Imp (f1', f2')))
+            | _ -> f
     | All (vn, f1) -> All (vn, toPNF f1)
     | Exi (vn, f1) -> Exi (vn, toPNF f1)
     | Top | Bot | Pred _ | Eq _ -> f
@@ -677,10 +695,6 @@ let pcnfProof to_or_from pnf_f pcnf_f proof : Proof =
             let f1'_sub = substitute (Var v_name') v_name f1'
             AllI((v_name', fromPcnfEqProof (AllE(proof, Var v_name')) f1_sub f1'_sub), v_name)
         | Exi (v_name, f1), Exi (v_name', f1') -> 
-            // let v_name' =  newVariableName ()
-            // let ExiE_assump = newAssumptionName ()
-            // let l1 = fromPcnfEqProof (Assumption ExiE_assump) (substitute (Var v_name') v_name f1) (substitute (Var v_name') v_name f1')
-            // ExiE (ExiE_assump, proof, (v_name', l1))
             let v_name' =  newVariableName ()
             let ExiE_assump = newAssumptionName ()
             let f1_sub = substitute (Var v_name') v_name f1
@@ -704,11 +718,8 @@ let fromPcnfProof f_cur f_goal proof = pcnfProof false f_goal f_cur proof
 
 let pcnfEquvilenceProof f normalize_bool : (ProofSchema * ProofSchema) =
     let renamed_quan_f = renameQuantifiers f
-    // printfn "renamed_quan_f = %s" (ppFormula renamed_quan_f)
     let pnf_f = toPNF renamed_quan_f
-    // printfn "pnf_f = %s" (ppFormula pnf_f)
     let pcnf_f = toPCNF pnf_f
-    // printfn "pcnf_f = %s" (ppFormula pcnf_f)
 
     let pred_fun_arities = extractPredFunArities f
 
@@ -721,7 +732,7 @@ let pcnfEquvilenceProof f normalize_bool : (ProofSchema * ProofSchema) =
         let ps = (pred_fun_arities, antecedents_to_cnf, pcnf_f, proof_to_pcnf)
         if normalize_bool then (pred_fun_arities, antecedents_to_cnf, pcnf_f, normalizeProof ps)
         else ps
-    printfn ""
+
     let proof_from_pcnf = fromPcnfProof pcnf_f pnf_f (Assumption "Premise")
     let proof_from_pnf = fromPnfProof pnf_f renamed_quan_f proof_from_pcnf
     let proof_from_renaming = renameQuantifiersProof renamed_quan_f f proof_from_pnf

@@ -301,11 +301,6 @@ let negExiRev (phi : Formula) (v_name': VarName) (proof : Proof) =
     let l7 = ExiE (box2_assump, l2, (v_name', l6))
     NegI ((box1_assump, Neg (Exi (v_name, f1))), l7)
 
-
-
-
-
-
 let negAllRev (phi : Formula) (v_name': VarName) (proof : Proof) =
     let box1_assump = pickFreeAssumptionName [proof] "box1_assump"
     let box2_assump = pickFreeAssumptionName [proof] "box2_assump"
