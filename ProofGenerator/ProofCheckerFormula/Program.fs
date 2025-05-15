@@ -98,3 +98,8 @@ let formula =  Imp (Neg (All ("x", Pred ("P", [Var "x"]))), All ("x'", Pred ("Q"
 let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
 check true proof_to_renaming
 check true proof_from_renaming
+
+(* Rieger-Nishimura Experiment*)
+// RiegerNishimuraExperiment.checkRiegerNishimuraFormulas ()
+// RiegerNishimuraExperiment.printCannonicalCounterModels ()
+// RiegerNishimuraExperiment.checkTheorem4 ()

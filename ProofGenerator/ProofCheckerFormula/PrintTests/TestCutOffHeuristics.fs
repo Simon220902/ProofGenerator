@@ -42,6 +42,8 @@ let testClassicalProvedIntuitionistically () =
             | ProofError (error_msg, final_formula) ->
                 printfn "%s %s" error_msg (ppFormula final_formula)
                 printfn "\t\tProof:\n%s" (ppBoxProof box_proof)
+            | ConsistencyError (error_msg) ->
+                printfn "%s" error_msg
             | ex -> printfn "Unknown error: %s" ex.Message
 
 

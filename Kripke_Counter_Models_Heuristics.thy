@@ -37,12 +37,13 @@ fun force :: "F \<Rightarrow> WorldTree \<Rightarrow> bool" where
 
 
 (* No need for successive empty worlds *)
+(*
 theorem No_Successive_Empty_Worlds [simp]: "force f (W ps [W ps [W (ps' \<union> ps) children]]) = force f (W ps [W (ps' \<union> ps) children])"
   apply(induction f)
   apply(simp_all)
   done
-
-theorem No_Successive_Empty_Worlds':
+*)
+theorem No_Successive_Empty_Worlds:
   "force f (W ps [W ps [W (ps' \<union> ps) children]]) = force f (W ps [W (ps' \<union> ps) children])"
 proof(induction f)
   case Top
@@ -66,6 +67,11 @@ next
   case (Imp f1 f2)
   then show ?case by simp
 qed
+
+
+
+
+(*
 
 value "(force (Con (P 1) (Neg (P 2))) (W {1} [W {1,2} []])) =
          (force (Con (P 1) (Neg (P 2))) (W {1} [W {1} [W {1,2} []]]))"
@@ -159,7 +165,7 @@ next
   case (Neg f)
   then show ?case by nitpick
 qed
-
+*)
 (*
 Okay so is there a formula that is not disproven by any of the following:
 B (ø, ø)
@@ -173,6 +179,8 @@ W {} [W {0} [], W {} [W {0} [], W {} []]]
   A/ A/
 --0--0--0
 *)
+(*
+Due to Rieger-Nishismura this is a dead-end (and wrong for that matter)
 value "
 let m0 = W {} [] in
 let m1 = W {0} [] in
@@ -214,7 +222,8 @@ let wt = W {0} [W {} []] in
 force f m0"
 (*
 Maybe another approach: How can we prove that the four counter models from above are sufficient?
-
 *)
+*)
+
 
 end

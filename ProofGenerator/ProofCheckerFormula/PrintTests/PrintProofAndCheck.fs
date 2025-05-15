@@ -160,4 +160,12 @@ let printProofsAndCheck () =
                 ImpE (p3, proof_R)
             Cut (proof_P, ("P", P, proof_P_imp_Q))
         checkProof "Test of cut rule" (pred_fun_arities, antecedents, succedent, proof) false
+    
+    let proof_Px_imp_Px =
+        let pred_fun_arities = Map.ofList [("P", (PredType, 1))]
+        let antecedents = Map.empty
+        let succedent = Imp (Pred ("P", [Var "x"]), Pred ("P", [Var "x"]))
+        let proof = ImpI  (("P(x)", Pred ("P", [Var "x"])), Assumption "P(x)")
+        checkProof "Test P(x) => P(x)" (pred_fun_arities, antecedents, succedent, proof) false
+
     ()
