@@ -45,6 +45,7 @@
 // PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
 // PrintIntuitionisticCounterModels.checkRiegerNishimuraFormulas ()
 // PrintIntuitionisticCounterModels.printWorldTree ()
+
 (* Brute force kripke models *)
 // PrintAllModels.printAllModels ()
 // PrintAllModels.printAllModelsForAtoms ()
