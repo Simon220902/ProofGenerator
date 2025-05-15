@@ -46,7 +46,7 @@ type TestRenaming () =
          Dis (Q, Con(AllP, ExiQ)); Dis (Q, Dis(AllP, ExiQ)); Dis (Q, Imp(AllP, ExiQ))]    
 
     static member TestCases =
-        seq { for i in 0 .. 1 -> [| box i |] }
+        seq { for i in 0 .. 81 -> [| box i |] }
     [<TestCaseSource("TestCases")>]
     member this.TestCNFEquiv (i) = 
         let formula = formulas[i]
@@ -99,6 +99,17 @@ type TestPNF () =
          Dis (Q, Con(AllP, ExiQ)); Dis (Q, Dis(AllP, ExiQ)); Dis (Q, Imp(AllP, ExiQ))]    
     let renamed_formulas = List.map renameQuantifiers formulas
 
+    static member TestCases =
+        seq { for i in 0 .. 81 -> [| box i |] }
+    [<TestCaseSource("TestCases")>]
+    member this.TestCNFEquiv (i) = 
+        let formula = renamed_formulas[i]
+        let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
+        let result_to_renaming   = check true proof_to_renaming
+        let result_from_renaming = check true proof_from_renaming
+
+        Assert.IsNull(result_to_renaming)
+        Assert.IsNull(result_from_renaming)
     [<Test>]
     member this.ConAll () =
         let formula = Con (All ("x", Pred ("P", [Var "x"])), All ("x'", Pred ("Q", [Var "x'"])))
@@ -262,23 +273,23 @@ type TestPNF () =
 
     [<Test>]
     member this.ImpNegExi () =
-        let f () = 
-            let formula =  Imp (Neg (All ("x", Pred ("P", [Var "x"]))), All ("x'", Pred ("Q", [Var "x'"])))
-            let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
-            let result_to_renaming   = check true proof_to_renaming
-            let result_from_renaming = check true proof_from_renaming
-            Assert.IsNull(result_to_renaming)
-            Assert.IsNull(result_from_renaming)
-        let thread = 
-            new Thread(ThreadStart f, 256 * 1024 * 1024)
-        // let formula =  Imp (Neg (All ("x", Pred ("P", [Var "x"]))), All ("x'", Pred ("Q", [Var "x'"])))
-        // let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
-        // let result_to_renaming   = check true proof_to_renaming
-        // let result_from_renaming = check true proof_from_renaming
-        // Assert.IsNull(result_to_renaming)
-        // Assert.IsNull(result_from_renaming)
-        thread.Start()
-        thread.Join()
+        // let f () = 
+        //     let formula =  Imp (Neg (All ("x", Pred ("P", [Var "x"]))), All ("x'", Pred ("Q", [Var "x'"])))
+        //     let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
+        //     let result_to_renaming   = check true proof_to_renaming
+        //     let result_from_renaming = check true proof_from_renaming
+        //     Assert.IsNull(result_to_renaming)
+        //     Assert.IsNull(result_from_renaming)
+        // let thread = 
+        //     new Thread(ThreadStart f, 256 * 1024 * 1024)
+        let formula =  Imp (Neg (All ("x", Pred ("P", [Var "x"]))), All ("x'", Pred ("Q", [Var "x'"])))
+        let proof_to_renaming, proof_from_renaming = pnfEquvilenceProof formula false
+        let result_to_renaming   = check true proof_to_renaming
+        let result_from_renaming = check true proof_from_renaming
+        Assert.IsNull(result_to_renaming)
+        Assert.IsNull(result_from_renaming)
+        // thread.Start()
+        // thread.Join()
 
     [<Test>]
     member this.DifficultTest () =
