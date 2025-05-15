@@ -143,26 +143,44 @@ let rec toPNF f =
         | All (vn, f1') -> Exi (vn, toPNF (Neg f1'))
         | _ -> f
     | Con (f1, f2) -> // We assume the universe is not empty (and therefore disregard the mild condition)
-        match toPNF f1, toPNF f2 with
-        | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Con (f1', f2')))
-        | All (vn, f1'), f2' -> All (vn, toPNF (Con (f1', f2')))
-        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Con (f1', f2')))
-        | f1', All (vn, f2') -> All (vn, toPNF (Con (f1', f2')))
-        | _ -> f
+        match f1, f2 with
+        | Exi (vn, f1'), f2' -> toPNF (Exi (vn, Con (f1', f2')))
+        | All (vn, f1'), f2' -> toPNF (All (vn, Con (f1', f2')))
+        | f1', Exi (vn, f2') -> toPNF (Exi (vn, Con (f1', f2')))
+        | f1', All (vn, f2') -> toPNF (All (vn, Con (f1', f2')))
+        | _ -> 
+            match toPNF f1, toPNF f2 with
+            | Exi (vn, f1'), f2' -> toPNF (Exi (vn, Con (f1', f2')))
+            | All (vn, f1'), f2' -> toPNF (All (vn, Con (f1', f2')))
+            | f1', Exi (vn, f2') -> toPNF (Exi (vn, Con (f1', f2')))
+            | f1', All (vn, f2') -> toPNF (All (vn, Con (f1', f2')))
+            | _ -> f
     | Dis (f1, f2) ->
-        match toPNF f1, toPNF f2 with
-        | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Dis (f1', f2')))
-        | All (vn, f1'), f2' -> All (vn, toPNF (Dis (f1', f2')))
-        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Dis (f1', f2')))
-        | f1', All (vn, f2') -> All (vn, toPNF (Dis (f1', f2')))
-        | _ -> f
+        match f1, f2 with
+        | Exi (vn, f1'), f2' -> toPNF (Exi (vn, Dis (f1', f2')))
+        | All (vn, f1'), f2' -> toPNF (All (vn, Dis (f1', f2')))
+        | f1', Exi (vn, f2') -> toPNF (Exi (vn, Dis (f1', f2')))
+        | f1', All (vn, f2') -> toPNF (All (vn, Dis (f1', f2')))
+        | _ ->
+            match toPNF f1, toPNF f2 with
+            | Exi (vn, f1'), f2' -> Exi (vn, toPNF (Dis (f1', f2')))
+            | All (vn, f1'), f2' -> All (vn, toPNF (Dis (f1', f2')))
+            | f1', Exi (vn, f2') -> Exi (vn, toPNF (Dis (f1', f2')))
+            | f1', All (vn, f2') -> All (vn, toPNF (Dis (f1', f2')))
+            | _ -> f
     | Imp (f1, f2) ->
-        match toPNF f1, toPNF f2 with
-        | Exi (vn, f1'), f2' -> All (vn, toPNF (Imp (f1', f2')))
-        | All (vn, f1'), f2' -> Exi (vn, toPNF (Imp (f1', f2')))
-        | f1', Exi (vn, f2') -> Exi (vn, toPNF (Imp (f1', f2')))
-        | f1', All (vn, f2') -> All (vn, toPNF (Imp (f1', f2')))
-        | _ -> f
+        match f1, f2 with
+        | Exi (vn, f1'), f2' -> toPNF (All (vn, Imp (f1', f2')))
+        | All (vn, f1'), f2' -> toPNF (Exi (vn, Imp (f1', f2')))
+        | f1', Exi (vn, f2') -> toPNF (Exi (vn, Imp (f1', f2')))
+        | f1', All (vn, f2') -> toPNF (All (vn, Imp (f1', f2')))
+        | _ ->
+            match toPNF f1, toPNF f2 with
+            | Exi (vn, f1'), f2' -> All (vn, toPNF (Imp (f1', f2')))
+            | All (vn, f1'), f2' -> Exi (vn, toPNF (Imp (f1', f2')))
+            | f1', Exi (vn, f2') -> Exi (vn, toPNF (Imp (f1', f2')))
+            | f1', All (vn, f2') -> All (vn, toPNF (Imp (f1', f2')))
+            | _ -> f
     | All (vn, f1) -> All (vn, toPNF f1)
     | Exi (vn, f1) -> Exi (vn, toPNF f1)
     | Top | Bot | Pred _ | Eq _ -> f
