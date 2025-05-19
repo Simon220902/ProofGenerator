@@ -55,14 +55,20 @@ let rec fromImplFree impl_free_formula formula proof_of_impl_free_formula : Proo
     | (Con (if1, if2), Con (f1, f2)) ->
         ConI ((fromImplFree if1 f1 (ConE1 proof_of_impl_free_formula)), (fromImplFree if2 f2 (ConE2 proof_of_impl_free_formula)))
     | (Neg if1, Neg f1) ->
-        let PBC_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "PBC_assump"
+        // let PBC_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "PBC_assump"
+        // let l1 = proof_of_impl_free_formula
+        // let l2 = Assumption PBC_assump
+        // let l3 = DblNegE f1 l2
+        // let l4 = toImplFree f1 if1 l3
+        // let l5 = NegE (l4, l1)
+        // let l6 = PBC ((PBC_assump, Neg (Neg f1)), l5)
+        // l6
+        let NegI_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "NegI_assump"
         let l1 = proof_of_impl_free_formula
-        let l2 = Assumption PBC_assump
-        let l3 = DblNegE f1 l2
-        let l4 = toImplFree f1 if1 l3
-        let l5 = NegE (l4, l1)
-        let l6 = PBC ((PBC_assump, Neg (Neg f1)), l5)
-        l6
+        let l2 = Assumption NegI_assump
+        let l3 = toImplFree f1 if1 l2
+        let l4 = NegE (l3, l1)
+        NegI ((NegI_assump, f1), l4)
     | _ -> failwithf "fromImplFree gone bad impl_free_formula: %s, formula: %s" (ppFormula impl_free_formula) (ppFormula formula)
 
 and toImplFree formula impl_free_formula proof_of_formula : Proof =
