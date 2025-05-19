@@ -75,14 +75,20 @@ and toImplFree formula impl_free_formula proof_of_formula : Proof =
     match (formula, impl_free_formula) with
     | _ when formula = impl_free_formula -> proof_of_formula
     | (Neg f, Neg impl_free_f) ->
-        let PBC_assump = pickFreeAssumptionName [proof_of_formula] "neg_neg_impl_free_phi"
+        // let PBC_assump = pickFreeAssumptionName [proof_of_formula] "neg_neg_impl_free_phi"
+        // let l1 = proof_of_formula
+        // let l2 = Assumption PBC_assump
+        // let l3 = DblNegE impl_free_f l2
+        // let l4 = fromImplFree impl_free_f f l3
+        // let l5 = NegE (l4, l1)
+        // let l6 = PBC ((PBC_assump, Neg (Neg impl_free_f)), l5)
+        // l6
+        let NegI_assump = pickFreeAssumptionName [proof_of_formula] "NegI_assump"
         let l1 = proof_of_formula
-        let l2 = Assumption PBC_assump
-        let l3 = DblNegE impl_free_f l2
-        let l4 = fromImplFree impl_free_f f l3
-        let l5 = NegE (l4, l1)
-        let l6 = PBC ((PBC_assump, Neg (Neg impl_free_f)), l5)
-        l6
+        let l2 = Assumption NegI_assump
+        let l3 = fromImplFree impl_free_f f l2
+        let l4 = NegE (l3, l1)
+        NegI ((NegI_assump, impl_free_f), l4)
     | (Con (f1, f2), Con (impl_free_f1, impl_free_f2)) ->
         let proof_f1' = toImplFree f1 impl_free_f1 (ConE1 proof_of_formula)
         let proof_f2' = toImplFree f2 impl_free_f2 (ConE2 proof_of_formula)
