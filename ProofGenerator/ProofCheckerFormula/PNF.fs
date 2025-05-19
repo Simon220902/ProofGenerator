@@ -261,10 +261,8 @@ let pnfProof to_or_from renamed_f pnf_f proof : Proof =
             | _ -> 
                 let f1' = toPNF f1
                 let assump_n1 = newAssumptionName ()
-                let assump_n2 = newAssumptionName ()
-                let disE_proof1 = BotE (NegE (fromPnfEqProof f1' f1 (Assumption assump_n1), proof), Neg f1')
-                let disE_proof2 = Assumption assump_n2
-                DisE (LEM f1', (assump_n1, disE_proof1), (assump_n2, disE_proof2))
+                let negI_proof1 = NegE (fromPnfEqProof f1' f1 (Assumption assump_n1), proof)
+                NegI ((assump_n1, f1'), negI_proof1)
                 |> toPnfEqProof (Neg f1') f_goal
         | Con (f1, f2), _ ->
             match f1 with
