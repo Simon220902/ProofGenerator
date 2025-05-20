@@ -449,7 +449,25 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
     |> Option.map disprove_alternative
     |> Option.flatten
     |> Option.map rule
+  let try_else_next_v2 (try_rule : CRIPSequent -> CripOption) (crip_opt: CripOption) =
+    match crip_opt with
+    | NoneProof -> try_rule (gamma, delta)
+    | _ -> crip_opt
+  let simple_try_rule_v2 (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
+    let fits = try_rule (gamma, delta)
+    match fits with
+    | Some _ ->
+      match fits |> Option.map disprove_alternative|> Option.flatten|> Option.map rule with
+      | Some crip -> SomeProof crip
+      | None -> ImposibleProof
+    | None -> NoneProof
 
+  let simple_try_rule_v3 (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
+    try_rule (gamma, delta)
+    |> Option.map disprove_alternative
+    |> Option.flatten
+    |> Option.map rule
+    |> toCripOption
   let simple_try_rule' (rule: CRIP -> CRIP) try_rule (gamma, delta) =
     try_rule (gamma, delta)
     |> 
@@ -460,6 +478,16 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
       ) None
     |> Option.map rule
 
+  let simple_try_rule'_v2 (rule: CRIP -> CRIP) try_rule ((gamma, delta) : CRIPSequent) =
+    try_rule (gamma, delta)
+    |> 
+      List.fold (fun result (delta, gamma) ->
+        match result with
+        | Some _ -> result
+        | None -> disprove_alternative (delta, gamma)
+      ) None
+    |> Option.map rule
+    |> toCripOption
   let tryRule11 (gamma, delta) =
     let delta_implications_LHS_RHS, delta =
       List.fold (fun (di, d) f ->
@@ -536,6 +564,20 @@ let rec disprove_alternative ((gamma, delta) : CRIPSequent) : CRIP option =
   |> try_else_next (simple_try_rule R11' tryRule11')
   |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
   |> try_else_next tryRule11
+  // tryAxiom (gamma, delta) |> toCripOption
+  // |> try_else_next_v2  (simple_try_rule_v2 R1   tryRule1)
+  // |> try_else_next_v2  (simple_try_rule_v2 R6   tryRule6)
+  // |> try_else_next_v2  (simple_try_rule_v2 R7   tryRule7)
+  // |> try_else_next_v2  (simple_try_rule_v2 R9   tryRule9)
+  // |> try_else_next_v2  (simple_try_rule_v2 R8   tryRule8)
+  // |> try_else_next_v2  (simple_try_rule_v3 R2   tryRule2)
+  // |> try_else_next_v2  (simple_try_rule_v2 R3   tryRule3)
+  // |> try_else_next_v2  (simple_try_rule_v3 R4   tryRule4) 
+  // |> try_else_next_v2  (simple_try_rule_v2 R5   tryRule5)
+  // |> try_else_next_v2  (simple_try_rule_v3 R11' tryRule11')
+  // |> try_else_next_v2  (simple_try_rule'_v2 R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
+  // |> try_else_next_v2  (fun arg -> tryRule11 arg |> toCripOption) 
+  // |> fromCripOption
   // Logic goal
   // if R1, R6, R7, R8 or R9 matches but fails end search
   // try the rest
@@ -557,7 +599,7 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
     | _ -> crip_opt
 
   let tryAxiom ((gamma, delta) : CRIPSequent) : CRIP option =
-    applyAxiom (gamma, delta)
+    applyAxiom_v2 (gamma, delta)
     |> 
     Option.map (fun gamma' -> 
       gamma'
@@ -589,7 +631,6 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
     |> Option.map rule
     |> toCripOption
 
-
   let simple_try_rule'_v2 (rule: CRIP -> CRIP) try_rule ((gamma, delta) : CRIPSequent) =
     try_rule (gamma, delta)
     |> 
@@ -601,7 +642,6 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
     |> Option.map rule
     |> toCripOption
 
-
   let simple_try_rule' (rule: CRIP -> CRIP) try_rule ((gamma, delta) : CRIPSequent) =
     try_rule (gamma, delta)
     |> 
@@ -612,6 +652,67 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
       ) None
     |> Option.map rule
 
+  // let tryRule11 (gamma, delta) =
+  //   let delta_implications_LHS_RHS, delta =
+  //     List.fold (fun (di, d) f ->
+  //       match f with
+  //       | Imp (A, B) -> ((A, B)::di, d)
+  //       | _ -> (di, f::d)
+  //     ) ([],[]) delta
+  //   let gamma' = gamma
+  //   let gamma_nested_implications, gamma =
+  //     List.fold (fun (ni, g) (i, f) ->
+  //       match f with
+  //       | Imp (Imp (C, D), B) -> ((i, (C, D, B))::ni, g)
+  //       | _ -> (ni, f::g)
+  //     ) ([], []) (List.indexed gamma')
+  //   // Every formula in Gamma is either atomic or an atomic implication and
+  //   let gamma_either_atomic_implication_or_atom = List.fold (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
+  //   let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
+  //   let gamma_atoms = List.filter (fun f -> isAtom f) gamma
+  //   let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
+  //   // none of the antecedents of the atomic implications are equal to any of the atomic formulae
+  //   let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
+  //   let gamma_contains_no_bot = List.fold (fun acc f -> match f with Bot -> acc && false | _ -> acc ) true gamma_atoms
+  //   // Delta contains only atomic formula
+  //   let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
+
+  //   // Gamma and Delta are disjoint
+  //   let isDeltaGammaDisjoint = isDisjoint gamma delta
+
+  //   // OWN HEURISTIC: Gamma must not contain Bot
+  //   if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint then //&& gamma_contains_no_bot then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+  //     let cdb_imp_proofs_opt =
+  //       List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
+  //         match res_opt_list with
+  //         | Some p_lst ->
+  //           let gammai = List.removeAt i gamma' 
+  //           dp_step_min1 ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
+  //           |> Option.map (fun p -> p::p_lst) 
+  //         | None -> None
+  //       ) (Some []) gamma_nested_implications
+  //     match cdb_imp_proofs_opt with
+  //     | Some cdb_imp_proofs ->
+  //       let ef_imp_proofs_opt =
+  //         List.fold (fun res_opt_list (E, F) ->
+  //           match res_opt_list with
+  //           | Some p_lst ->
+  //             dp_step_min1 (E::gamma', [F])
+  //             |> Option.map (fun p -> p::p_lst) 
+  //           | None -> None
+  //         ) (Some []) delta_implications_LHS_RHS
+  //       match ef_imp_proofs_opt with
+  //       | Some ef_imp_proofs ->
+  //         let w =
+  //           gamma_atoms
+  //           |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
+  //           |> List.filter Option.isSome
+  //           |> List.map Option.get
+  //           |> Set.ofList
+  //         Some (R11 (cdb_imp_proofs, ef_imp_proofs, w))
+  //       | None -> None
+  //     | None -> None
+  //   else None
   let tryRule11 (gamma, delta) =
     let delta_implications_LHS_RHS, delta =
       List.fold (fun (di, d) f ->
@@ -627,21 +728,21 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
         | _ -> (ni, f::g)
       ) ([], []) (List.indexed gamma')
     // Every formula in Gamma is either atomic or an atomic implication and
-    let gamma_either_atomic_implication_or_atom = List.fold (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
+    let gamma_either_atomic_implication_or_atom () = boolAndFoldCutOff (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
     let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
     let gamma_atoms = List.filter (fun f -> isAtom f) gamma
     let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
     // none of the antecedents of the atomic implications are equal to any of the atomic formulae
-    let gamma_contains_no_atom_of_atomic_implication = isDisjoint gamma_atoms ps_of_atomic_implication
-    let gamma_contains_no_bot = List.fold (fun acc f -> match f with Bot -> acc && false | _ -> acc ) true gamma_atoms
+    let gamma_contains_no_atom_of_atomic_implication () = isDisjoint gamma_atoms ps_of_atomic_implication
+    let gamma_contains_no_bot () = boolAndFoldCutOff (fun acc f -> match f with Bot -> acc && false | _ -> acc ) true gamma_atoms
     // Delta contains only atomic formula
-    let all_delta_atomic = List.fold (fun b f -> b && (isAtom f)) true delta
+    let all_delta_atomic () = boolAndFoldCutOff (fun b f -> b && (isAtom f)) true delta
 
     // Gamma and Delta are disjoint
-    let isDeltaGammaDisjoint = isDisjoint gamma delta
+    let isDeltaGammaDisjoint () = isDisjoint gamma delta
 
     // OWN HEURISTIC: Gamma must not contain Bot
-    if gamma_either_atomic_implication_or_atom && gamma_contains_no_atom_of_atomic_implication && all_delta_atomic && isDeltaGammaDisjoint then //&& gamma_contains_no_bot then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+    if (gamma_either_atomic_implication_or_atom ()) && (gamma_contains_no_atom_of_atomic_implication ()) && (all_delta_atomic ()) && (isDeltaGammaDisjoint ()) && (gamma_contains_no_bot ()) then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
       let cdb_imp_proofs_opt =
         List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
           match res_opt_list with
@@ -676,19 +777,19 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
   
   if depth <= 0 then None
   else
-    // tryAxiom (gamma, delta)
-    // |> try_else_next (simple_try_rule R1   tryRule1)
-    // |> try_else_next (simple_try_rule R6   tryRule6)
-    // |> try_else_next (simple_try_rule R7   tryRule7)
-    // |> try_else_next (simple_try_rule R9   tryRule9)
-    // |> try_else_next (simple_try_rule R8   tryRule8)
-    // |> try_else_next (simple_try_rule R2   tryRule2)
-    // |> try_else_next (simple_try_rule R3   tryRule3)
-    // |> try_else_next (simple_try_rule R4   tryRule4)
-    // |> try_else_next (simple_try_rule R5   tryRule5)
-    // |> try_else_next (simple_try_rule R11' tryRule11')
-    // |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
-    // |> try_else_next tryRule11
+  //   tryAxiom (gamma, delta)
+  //   |> try_else_next (simple_try_rule R1   tryRule1)
+  //   |> try_else_next (simple_try_rule R6   tryRule6)
+  //   |> try_else_next (simple_try_rule R7   tryRule7)
+  //   |> try_else_next (simple_try_rule R9   tryRule9)
+  //   |> try_else_next (simple_try_rule R8   tryRule8)
+  //   |> try_else_next (simple_try_rule R2   tryRule2)
+  //   |> try_else_next (simple_try_rule R3   tryRule3)
+  //   |> try_else_next (simple_try_rule R4   tryRule4)
+  //   |> try_else_next (simple_try_rule R5   tryRule5)
+  //   |> try_else_next (simple_try_rule R11' tryRule11')
+  //   |> try_else_next (simple_try_rule' R10  tryRule10') // Try all applications of rule10 (since it is not invertible?)
+  //   |> try_else_next tryRule11
     tryAxiom (gamma, delta) |> toCripOption
     |> try_else_next_v2  (simple_try_rule_v2 R1   tryRule1)
     |> try_else_next_v2  (simple_try_rule_v2 R6   tryRule6)
