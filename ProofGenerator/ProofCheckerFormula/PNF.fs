@@ -135,6 +135,14 @@ let renameQuantifiersProof f_cur f_goal proof : Proof =
         | _ -> failwithf "%s and %s differ but match no patterns" (ppFormula f_cur) (ppFormula f_goal)
 
     renameQuantifiersEqProof proof f_cur f_goal
+
+let toRenamedQuantifiersProof f proof =
+    let f_renamed = renameQuantifiers f
+    (renameQuantifiersProof f f_renamed proof, f_renamed)
+
+let fromRenamedQuantifiersProof f proof =
+    let f_renamed = renameQuantifiers f
+    (renameQuantifiersProof f_renamed f proof, f_renamed)
 let rec toPNF f =
     match f with
     | Neg f1 -> 
@@ -608,21 +616,25 @@ let pnfProof to_or_from renamed_f pnf_f proof : Proof =
     else 
         fromPnfEqProof pnf_f renamed_f proof
 
-let toPnfProof f_cur f_goal proof = pnfProof true f_cur f_goal proof
-let fromPnfProof f_cur f_goal proof = pnfProof false f_goal f_cur proof 
+let toPnfProof f_renamed proof = 
+    let f_pnf = toPNF f_renamed
+    (pnfProof true f_renamed f_pnf proof, f_pnf)
+
+let fromPnfProof f_renamed proof = 
+    let f_pnf = toPNF f_renamed
+    pnfProof false f_renamed f_pnf proof, f_pnf
 let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
-    let f_pnf = toPNF f_non_pnf
     let pred_fun_arities = extractPredFunArities f_non_pnf
-    let antecedents_to = Map.ofList ["Premise", f_non_pnf]
-    let antecedents_from = Map.ofList ["Premise", f_pnf]
     let proof_to_renaming : ProofSchema = 
-        let p = toPnfProof f_non_pnf f_pnf (Assumption "Premise")
+        let (p, f_pnf)  = toPnfProof f_non_pnf (Assumption "Premise")
+        let antecedents_to = Map.ofList ["Premise", f_non_pnf]
         let ps = (pred_fun_arities, antecedents_to, f_pnf, p)
         if normalize_bool then (pred_fun_arities, antecedents_to, f_pnf, normalizeProof ps)
         else ps
 
     let proof_from_renaming : ProofSchema = 
-        let p = fromPnfProof f_pnf f_non_pnf (Assumption "Premise")
+        let (p, f_pnf) = fromPnfProof f_non_pnf (Assumption "Premise")
+        let antecedents_from = Map.ofList ["Premise", f_pnf]
         let ps = (pred_fun_arities, antecedents_from, f_non_pnf, p)
         if normalize_bool then (pred_fun_arities, antecedents_from, f_non_pnf, normalizeProof ps)
         else ps
@@ -711,19 +723,19 @@ let pcnfProof to_or_from pnf_f pcnf_f proof : Proof =
     else 
         fromPcnfEqProof proof pcnf_f pnf_f
 
-let toPcnfProof f_cur f_goal proof = pcnfProof true f_cur f_goal proof
-let fromPcnfProof f_cur f_goal proof = pcnfProof false f_goal f_cur proof  
+let toPcnfProof f_pnf proof = 
+    let f_pcnf = toPCNF f_pnf
+    pcnfProof true f_pnf f_pcnf proof, f_pcnf
+let fromPcnfProof f_pnf proof = 
+    let f_pcnf = toPCNF f_pnf
+    pcnfProof false f_pnf f_pcnf proof, f_pcnf
 
 let pcnfEquvilenceProof f normalize_bool : (ProofSchema * ProofSchema) =
-    let renamed_quan_f = renameQuantifiers f
-    let pnf_f = toPNF renamed_quan_f
-    let pcnf_f = toPCNF pnf_f
-
     let pred_fun_arities = extractPredFunArities f
 
-    let proof_to_renaming = renameQuantifiersProof f renamed_quan_f (Assumption "Premise")
-    let proof_to_pnf = toPnfProof renamed_quan_f pnf_f proof_to_renaming
-    let proof_to_pcnf = toPcnfProof pnf_f pcnf_f proof_to_pnf
+    let proof_to_renaming, f_renamed = toRenamedQuantifiersProof f (Assumption "Premise")
+    let proof_to_pnf, pnf_f = toPnfProof f_renamed proof_to_renaming
+    let proof_to_pcnf, pcnf_f = toPcnfProof pnf_f proof_to_pnf
      
     let proof_to_pcnf_schema = 
         let antecedents_to_cnf = Map.ofList ["Premise", f]
@@ -731,9 +743,9 @@ let pcnfEquvilenceProof f normalize_bool : (ProofSchema * ProofSchema) =
         if normalize_bool then (pred_fun_arities, antecedents_to_cnf, pcnf_f, normalizeProof ps)
         else ps
 
-    let proof_from_pcnf = fromPcnfProof pcnf_f pnf_f (Assumption "Premise")
-    let proof_from_pnf = fromPnfProof pnf_f renamed_quan_f proof_from_pcnf
-    let proof_from_renaming = renameQuantifiersProof renamed_quan_f f proof_from_pnf
+    let proof_from_pcnf, pcnf_f = fromPcnfProof pnf_f (Assumption "Premise")
+    let proof_from_pnf, pnf_f = fromPnfProof f_renamed proof_from_pcnf
+    let proof_from_renaming, f_renamed = fromRenamedQuantifiersProof f proof_from_pnf
 
     let proof_from_pcnf_schema = 
         let antecedents_from_cnf = Map.ofList ["Premise", pcnf_f]
