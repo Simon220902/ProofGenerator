@@ -482,7 +482,67 @@ let validCNFFormulaProof cnf_formula : Proof =
         | Top -> TopI
         | Neg Bot -> NegI (("bot", Bot), Assumption "bot")
         | Dis _ -> makeDisProof cnf_formula 
-        | _ -> failwith "validCNFFFormulaProof only expects formula which are CNF."
+        | _ -> failwith "validCNFFormulaProof only expects formula which are CNF."
     
     conHelper cnf_formula
-    
+
+let proveConjuntionOfProofRefs (proof_refs : Map<Formula, Proof>) : Proof option = 
+    let rec leftSide (proof_refs : (Formula * Proof) List) : Proof option = 
+        match proof_refs with
+        | [] -> None
+        | (_, proof1)::rst -> 
+            match leftSide rst with
+            | Some proof2 -> Some (ConI (proof1, proof2))
+            | None -> Some proof1
+    proof_refs
+    |> Map.toList
+    |> leftSide
+
+let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+    let rec leftSide (antecedents : Formula List) : Formula option = 
+        match antecedents with
+        | [] -> None
+        | f1::rst -> 
+            match leftSide rst with
+            | Some f2 -> Some (Con(f1, f2))
+            | None -> Some f1
+    let implication =
+        match leftSide (proof_refs |> Map.toList |> List.map fst) with
+        | Some left_side -> Imp (left_side, succedent)
+        | None -> succedent
+    let implication_impl_free = toImplFree implication
+    let implication_NNF = toNNF implication_impl_free
+    let implication_CNF = toCNF implication_NNF
+    if validCNFFormula implication_CNF then
+        let proof_of_con_proof_opt_refs = proveConjuntionOfProofRefs proof_refs
+        let proof_of_imp = 
+            validCNFFormulaProof implication_CNF 
+            |> fromCNFProof implication_CNF implication_NNF 
+            |> fromNNFProof implication_NNF implication_impl_free
+            |> fromImplFreeProof implication_impl_free implication
+        match proof_of_con_proof_opt_refs with
+        | Some proof_of_con -> Some (ImpE (proof_of_imp, proof_of_con))
+        | None -> Some proof_of_imp
+    else None
+
+let proveSequentCNF antecedents succedent : ProofSchema option = 
+    let antecedents_list = List.mapi (fun i antecedent -> sprintf "premise_%i" i, antecedent) antecedents
+    let proof_refs = antecedents_list |> List.map (fun (name, f) -> f, Assumption name) |> Map.ofList
+    match CNFSequentProver proof_refs succedent with
+    | Some proof ->
+        let antecedents_map = antecedents_list |> Map.ofList
+        let pred_fun_arities =
+            let pred_fun_arities = extractPredFunArities succedent
+            List.fold (fun pred_fun_arities formula ->
+                let pred_fun_arities' = extractPredFunArities formula
+                Map.fold (fun pred_fun_arities name (pred_or_fun, arity) ->
+                    match Map.tryFind name pred_fun_arities with
+                    | Some (pred_or_fun', arity') -> 
+                        if (pred_or_fun', arity') = (pred_or_fun, arity) then pred_fun_arities
+                        else failwith "Inconsistent pred fun use in given antecedents and succedent."
+                    | None -> Map.add name (pred_or_fun, arity) pred_fun_arities
+                ) pred_fun_arities pred_fun_arities'
+            ) pred_fun_arities antecedents
+        
+        Some (pred_fun_arities, antecedents_map, succedent, proof)
+    | None -> None

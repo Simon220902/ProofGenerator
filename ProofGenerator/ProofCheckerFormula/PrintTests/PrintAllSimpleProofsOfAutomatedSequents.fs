@@ -13,12 +13,13 @@ open IntuitionisticCounterModels
 open DrawIntuitionisticCounterModels
 open System
 open GeneratingAllIntuitionisticCounterModels
+open CNF
 
 type testCount = Intuitionistic | Classical | Invalid
 let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
 let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
 let max_depth = 1000
-let testSequentMinimal premise succedent all_counter_models : testCount * int * int = 
+let testSequentMinimal premise succedent : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
@@ -36,25 +37,11 @@ let testSequentMinimal premise succedent all_counter_models : testCount * int * 
         if Option.isNone CRIP_opt then 
             failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
         let (kripkeCounterModel,world_count) = makeCounterModel' (Option.get CRIP_opt)
-        //let kripkeCounterModel = kripkeCounterModel |> kripkeCounterModelToTimeLines |> timeLinesToKripkeModel
-        // Antecedents hold, but succedent does not in w1!
+
         let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise'
         let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent'
         if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
         then failwithf "Classically invalid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
-        let (fitting_counter_model_opt, size) = 
-            Set.fold (fun (opt, len1) (len2, kripke_counter_model) ->
-                match opt with
-                | None ->
-                    let antecedent_forced_in_w1 = checkFormulaInModel kripke_counter_model premise'
-                    let succedent_forced_in_w1 = checkFormulaInModel kripke_counter_model succedent'
-                    if antecedent_forced_in_w1 &&  not succedent_forced_in_w1 then (Some kripke_counter_model, len2)
-                    else (opt, len1)
-                | _ -> (opt, len1)
-            ) (None, 0) all_counter_models
-        if Option.isNone fitting_counter_model_opt then 
-            printfn "DOT TEXT:\n%s" (makeDotForKripkeModel kripkeCounterModel)
-            failwithf "No pre-generated counter model fit for %s" (ppSequent antecedents succedent)
         Invalid, world_count, -1
     else
         match iterativeDeepeningWithProof max_depth proof_refs succedent with
@@ -66,26 +53,12 @@ let testSequentMinimal premise succedent all_counter_models : testCount * int * 
             let CRIP_opt = disprove_alternative (gamma, delta)
             if Option.isNone CRIP_opt then 
                 failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
-            let (kripkeCounterModel, world_count) = makeCounterModel' (Option.get CRIP_opt) //makeCounterModel (Option.get CRIP_opt)
-            //let kripkeCounterModel = kripkeCounterModel |> kripkeCounterModelToTimeLines |> timeLinesToKripkeModel
-            // Antecedents hold, but succedent does not in w1!
-            let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise //checkFormulaInWorld kripkeCounterModel premise'
-            let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent //checkFormulaInWorld kripkeCounterModel succedent
+            let (kripkeCounterModel, world_count) = makeCounterModel' (Option.get CRIP_opt) 
+
+            let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise 
+            let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent 
             if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
             then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
-            let (fitting_counter_model_opt, size) = 
-                Set.fold (fun (opt, len1) (len2, kripke_counter_model) ->
-                    match opt with
-                    | None ->
-                        let antecedent_forced_in_w1 = checkFormulaInModel kripke_counter_model premise'
-                        let succedent_forced_in_w1 = checkFormulaInModel kripke_counter_model succedent'
-                        if antecedent_forced_in_w1 &&  not succedent_forced_in_w1 then (Some kripke_counter_model, len2)
-                        else (opt, len1)
-                    | _ -> (opt, len1)
-                ) (None, 0) all_counter_models
-            if Option.isNone fitting_counter_model_opt then 
-                printfn "DOT TEXT:\n%s" (makeDotForKripkeModel kripkeCounterModel)
-                failwithf "No pre-generated counter model fit for %s" (ppSequent antecedents succedent)
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
                 check true (pred_fun_arities, antecedents, succedent, proof)
@@ -93,7 +66,7 @@ let testSequentMinimal premise succedent all_counter_models : testCount * int * 
                 Classical, world_count, proof_depth
             | None -> failwithf "Classically valid: Could not find classical proof for %s" (ppSequent antecedents succedent)
 
-let testSequentMaximal premise succedent all_counter_models : testCount * int * int = 
+let testSequentMaximal premise succedent : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
@@ -111,31 +84,35 @@ let testSequentMaximal premise succedent all_counter_models : testCount * int * 
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
     let intuitionistic_counter_model_opt = disprove_alternative (gamma, delta) |> Option.map makeCounterModel
     let classic_counter_model = not (validProof prem_lst succedent)
+    let classical_cnf_proof = proveSequentCNF [premise] succedent
 
-    match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model with
-    | Some intuitionistic_proof, Some classical_proof, false -> 
+    match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model, classical_cnf_proof with
+    | _, _, false, None -> failwithf "No cnf proof found for the classically valid sequent %s" (ppSequent antecedents succedent)
+    | Some intuitionistic_proof, Some classical_proof, false, Some cnf_proof -> 
         check false (pred_fun_arities, antecedents, succedent, intuitionistic_proof)
         check true (pred_fun_arities, antecedents, succedent, classical_proof)
+        check true cnf_proof
         let proof_depth = getProofDepth intuitionistic_proof
         if Option.isNone intuitionistic_counter_model_opt then Intuitionistic, -1, proof_depth
         else failwithf "Intuitionistically Valid: Found counter model %A for %s" intuitionistic_counter_model_opt (ppSequent antecedents succedent)
-    | None, Some classical_proof, false ->
+    | None, Some classical_proof, false, Some cnf_proof ->
         check true (pred_fun_arities, antecedents, succedent, classical_proof)
+        check true cnf_proof
         let proof_depth = getProofDepth classical_proof
         if Option.isSome intuitionistic_counter_model_opt then
             let world_count = intuitionistic_counter_model_opt |> Option.get |> Map.count 
             Classical, world_count, proof_depth
         else failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
-    | None, None, true ->
+    | None, None, true, None ->
         if Option.isSome intuitionistic_counter_model_opt then 
             let world_count = intuitionistic_counter_model_opt |> Option.get |> Map.count 
             Invalid, world_count, -1
         else failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
-    | Some intuitionistic_proof, None, _ -> failwithf "Found intuitionistic proof but not classical proof for %s" (ppSequent antecedents succedent)
-    | Some intuitionistic_proof, Some classical_proof, true -> failwithf "Classically invalid: But found intuitionistic and classical proof for %s" (ppSequent antecedents succedent)
-    | None, Some classical_proof, true -> failwithf "Classically invalid: But found classical proof for %s" (ppSequent antecedents succedent)
-    | None, None, false -> failwithf "Classically valid: Found no intuitionistic or classical proof for %s" (ppSequent antecedents succedent)
-      
+    | Some intuitionistic_proof, None, _, _ -> failwithf "Found intuitionistic proof but not classical proof for %s" (ppSequent antecedents succedent)
+    | Some intuitionistic_proof, Some classical_proof, true, _ -> failwithf "Classically invalid: But found intuitionistic and classical proof for %s" (ppSequent antecedents succedent)
+    | None, Some classical_proof, true, _ -> failwithf "Classically invalid: But found classical proof for %s" (ppSequent antecedents succedent)
+    | None, None, false, _ -> failwithf "Classically valid: Found no intuitionistic or classical proof for %s" (ppSequent antecedents succedent)
+    | None, None, true, Some cnf_proof -> failwithf "Found cnf proof found for the classically invalid sequent %s" (ppSequent antecedents succedent) 
 let getShuffledFormulas formulas test_order : Formula List * Formula List  =
     let shuffle lst =
         let rng = System.Random(2)
@@ -182,7 +159,7 @@ let printEndingText counters sequent_num total_time =
         let (premise, succedent) = Option.get max_world_count_seq
         printfn "The largest counter model was for the sequent: %s" (ppSequent (Map.ofList [("premise", premise)]) succedent)
 
-let proofTheStuff formulas testSequent test_order all_counter_models =
+let proofTheStuff formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len : int64= formulas.Length
     let sequent_num : int64 = formulas_len * formulas_len
@@ -211,7 +188,7 @@ let proofTheStuff formulas testSequent test_order all_counter_models =
                 latest_time <- proof_stopwatch.Elapsed.TotalSeconds
                 let proof_per_speed : int64 = ((float index) / proof_stopwatch.Elapsed.TotalSeconds) |> (int64)
                 progressPrinter (sequent_num - index) ( int ((sequent_num - index) / proof_per_speed))
-            match testSequent premise succedent all_counter_models with
+            match testSequent premise succedent with
             | Intuitionistic, _, proof_depth -> 
                 sum_intui_proof_depth <- sum_intui_proof_depth + proof_depth
                 if max_intui_proof_depth < proof_depth then max_intui_proof_depth <- proof_depth
@@ -239,7 +216,7 @@ let proofTheStuff formulas testSequent test_order all_counter_models =
     let counters = (intuitionistic, classical, invalid, sum_intui_proof_depth, max_intui_proof_depth, sum_classic_proof_depth, max_classic_proof_depth, sum_world_count, max_world_count, max_world_count_seq)
     printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 
-let proofTheStuffParallel formulas testSequent test_order all_counter_models =
+let proofTheStuffParallel formulas testSequent test_order =
     let (formulas_1, formulas_2) = getShuffledFormulas formulas test_order
     let formulas_len : int64 = formulas.Length
     let sequent_num : int64 = formulas_len * formulas_len
@@ -280,7 +257,7 @@ let proofTheStuffParallel formulas testSequent test_order all_counter_models =
     List.iteri (fun i premise ->
         PSeq.iteri (fun j succedent ->
             Interlocked.Decrement(remainingTests) |> ignore  // Thread-safe decrement
-            match testSequent premise succedent all_counter_models with
+            match testSequent premise succedent with
             | Intuitionistic, _, proof_depth -> 
                 Interlocked.Add(sum_intui_proof_depth, proof_depth) |> ignore
                 if !max_intui_proof_depth < proof_depth then Interlocked.Exchange(max_intui_proof_depth, proof_depth) |> ignore
@@ -387,181 +364,8 @@ let proofTheStuffUI () =
             let formulas = generateAllFormulasOfSize n predicates
             printfn "\rFound all %i formulas of size %i and lower with %i or less predicates" formulas.Length n predicates.Length
             formulas
-    // let all_counter_models =
-    //     if predicates.Length = 1 then
-    //         let p =
-    //             match predicates[0] with
-    //             | Pred (pn, _) -> pn
-    //             | _ -> failwith "First element of Predicates was not a predicate"
-    //         //  {}(), {p}(), {}({p}()), {}({}(),{p}())
-    //         // type WorldTree = B of Set<PredName> * Set<WorldTree>
-    //         let ø = Set.empty
-    //         Set.ofList  [ B (ø, ø)
-    //                     ; B (Set.singleton p, ø)
-    //                     ; B (ø, Set.singleton (B (Set.singleton p, ø)))
-    //                     ; B (ø, Set.ofList [B (ø, ø); B (Set.singleton p, ø)])]
-    //         |> Set.map translateWorldTreeToCounterModel 
-    //     elif predicates.Length = 2 then
-    //         let res =
-    //             makeAllModelsOfDepthxAndLess 4 (Collections.Generic.List<string> ["A"; "B"]) 
-    //             |> Set.map translateWorldTreeToCounterModel 
-    //         printfn "Count is %i" res.Count
-    //         res
-    //     elif predicates.Length = 2 then
-    //         let (p, q) =
-    //             match (predicates[0], predicates[1]) with
-    //             | (Pred (p, _), Pred (q, _)) -> (p,q)
-    //             | _ -> failwith "Two first elements of Predicates was not a predicate"
-    //         let ø = Set.empty
-    //         let wø = B (ø, ø)
-    //         let wp = B (Set.singleton p, ø)
-    //         let wq = B (Set.singleton q, ø)
-    //         let wpq = B (Set.ofList [p ; q], ø)
-    //         // (*
-    //         // Not sufficient for size 7: A ∨ ¬(⊤ ∧ ¬B) ⊢ (¬A → B) ∨ ¬A
-    //         //     Counter model that was not in the set!
-    //         //     digraph G {
-    //         //         rankdir=LR;
-    //         //         node [shape = circle];
-    //         //         start [shape=point, style=invis];
-    //         //         start -> 0 [label=""];
-    //         //         4 -> 5 [label="B"];
-    //         //         2 -> 3 [label="B"];
-    //         //         0 -> 1 [label="B"];
-    //         //         0 -> 4 [label="A"];
-    //         //         0 -> 2 [label=""];
-    //         //     }
-    //         // A ∨ ¬(⊤ ∧ ¬B) ⊢ (¬A → B) ∨ ¬A Is equivalent to:
-    //         // A ∨ ¬(⊤ ∧ ¬B) ⊢ (¬A → B) ∨ ¬A
-    //         // *)
-    //         //             // 4 | 4 :  {}() | {p}() | {q}() | {p, q}() 
-    //         // Set.ofList  [ wø
-    //         //             ; wp 
-    //         //             ; wq 
-    //         //             ; wpq // The above are necessary (They symbolize all truthtables for 2 atoms)
-    //         //             // 5 | 9 : {}({p}()) | {}({q}()) | {}({p,q}()) |  {q}({p}()) | {p}({q}())
-    //         //             ; B (ø, Set.singleton wp) // Necessary for 5 COUNTER: B → B ∧ ⊥ ⊢ (A → ⊥) ∨ A
-    //         //             ; B (ø, Set.singleton wq) // Necessary for 5 COUNTER: ⊥ ∨ A → ⊥ ⊢ ¬B ∨ B
-    //         //             ; B (ø, Set.singleton wpq) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: ¬A ∨ B → A ⊢ (A → B) → A
-    //         //             ; B (Set.singleton q, Set.singleton wp) // Necessary for 5 COUNTER: ⊤ → B ⊢ A ∨ ¬A
-    //         //             ; B (Set.singleton p, Set.singleton wq) // Necessary for 5 COUNTER: A ∧ ⊥ ∨ A ⊢ (B → ⊥) ∨ B
-    //         //             // 4 | 13 : {}({}(),{p}()) | {}({}(),{q}()) | {}({}(),{p, q}()) | {}({p}(),{q}())
-    //         //             ; B (ø, Set.ofList [wø;wp]) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: ¬B ∨ (⊤ → A) ⊢ ¬¬A ∨ ¬A
-    //         //             ; B (ø, Set.ofList [wø;wq]) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: (⊤ → ⊤) ∧ ¬A ⊢ ¬¬B ∨ ¬B
-    //         //             ; B (ø, Set.ofList [wø; wpq]) // Necessary for 5 COUNTER: ¬¬B → A ⊢ (B → ⊥) ∨ A
-    //         //             ; B (ø, Set.ofList [wp;wq]) // Necessary for 5 COUNTER: ¬(B ∧ A) ⊢ ¬A ∨ ¬B
-    //         //             // 2 | 15 : | {}({p}(),{p, q}()) | {}({q}(),{p, q}())
-    //         //             ; B (ø, Set.ofList [wp; wpq])  // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER:  (B → ¬A) → A ⊢ ¬(B → ⊥) ∨ A
-    //         //             ; B (ø, Set.ofList [wq; wpq])  // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: (B → ¬A) → B ⊢ B ∨ ¬¬A
-    //         //             // 2 | 17 : | {p}({}(),{q}()) | {q}({}(),{p}())
-    //         //             ; B (Set.singleton p, Set.ofList [wø ; wq]) // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: A ∨ ¬(⊥ → B) ⊢ ¬¬B ∨ ¬B
-    //         //             ; B (Set.singleton q, Set.ofList [wø ; wp])  // NOT NECESSARY FOR Size 5 // Necessary for Size 6 COUNTER: B ∨ ¬⊥ → B ⊢ ¬¬A ∨ ¬A
-    //         //             // 5 | 22 : | {}({q}(), {p}({q}())) | {}({p}(),{q}({p}()) | {}({p,q}(), {p}({q}())) | {}({p,q}(),{q}({p}()) | {}({p}({q}()),{q}({p}()))
-    //         //             ; B (ø, Set.ofList [wq; B (Set.singleton p, Set.singleton wq)]) // NOT NECESSARY FOR Size 5 // Not Necessary for size 6
-    //         //             ; B (ø, Set.ofList [wp; B (Set.singleton q, Set.singleton wp)]) // NOT NECESSARY FOR Size 5 // Not Necessary for size 6
-    //         //             ; B (ø, Set.ofList [wpq; B (Set.singleton p, Set.singleton wq)]) // Necessary for 5 COUNTER: ¬¬(A ∧ B) ⊢ (A → B) ∨ A)
-    //         //             ; B (ø, Set.ofList [wpq; B (Set.singleton q, Set.singleton wp)]) // Necessary for 5 COUNTER: (B → A) → B ⊢ ¬¬A → B
-    //         //             ; B (ø, Set.ofList [B (Set.singleton p, Set.singleton wq); B (Set.singleton q, Set.singleton wp)]) // NOT NECESSARY FOR Size 5 // Not Necessary for size 6
-    //         //             ]
-    //         // |> Set.map translateWorldTreeToCounterModel 
-    //         // 1 world
-    //         Set.ofList  [ wø
-    //                     ; wp 
-    //                     ; wq 
-    //                     ; wpq // The above are necessary (They symbolize all truthtables for 2 atoms)
-    //                     // {}({p}()) | {}({p}(), {}()) | {}({q}()) | {}({q}(), {}()) |
-    //                     ; B (ø, Set.singleton wp)
-    //                     ; B (ø, Set.ofList [wø;wp])
-    //                     ; B (ø, Set.singleton wq)
-    //                     ; B (ø, Set.ofList [wø;wq])
-    //                     // {}({p,q}()) | {}({p,q}(), {}())
-    //                     ; B (ø, Set.singleton wpq)
-    //                     ; B (ø, Set.ofList [wø;wpq])
-    //                     // {p}({q}()) | {p}({q}(), {}()) | {q}({p}()) | {q}({p}(), {}()) |
-    //                     ; B (Set.singleton p, Set.singleton wq)
-    //                     ; B (Set.singleton p, Set.ofList [wø ; wq])
-    //                     ; B (Set.singleton q, Set.singleton wp)
-    //                     ; B (Set.singleton q, Set.ofList [wø ; wp])
-    //                     // {p}({q}()) | {p}({q}(), {}()) | {q}({p}()) | {q}({p}(), {}()) |
-    //                     ; B (Set.singleton q, Set.singleton wp)
-    //                     ; B (Set.singleton q, Set.ofList [wø; wp])
-    //                     ; B (Set.singleton p, Set.singleton wq)
-    //                     ; B (Set.singleton p, Set.ofList [wø; wq])
-    //                     // {}({p}({q}())) | {}({p}({q}(), {}())) | {}({p}({q}()), {}()) | {}({p}({q}(), {}()), {}()) |
-    //                     // {}({q}({p}())) | {}({q}({p}(), {}())) | {}({q}({p}()), {}()) | {}({q}({p}(), {}()), {}()) |
-    //                     ; B (ø, Set.singleton (B (Set.singleton p, Set.singleton wq)))
-    //                     ; B (ø, Set.singleton (B (Set.singleton p, Set.ofList [wø;wq])))
-    //                     ; B (ø, Set.ofList [wø;(B (Set.singleton p, Set.singleton wq))])
-    //                     ; B (ø, Set.ofList [wø;(B (Set.singleton p, Set.ofList [wø;wq]))])
-    //                     ; B (ø, Set.singleton (B (Set.singleton q, Set.singleton wp)))
-    //                     ; B (ø, Set.singleton (B (Set.singleton q, Set.ofList [wø;wp])))
-    //                     ; B (ø, Set.ofList [wø;(B (Set.singleton q, Set.singleton wp))])
-    //                     ; B (ø, Set.ofList [wø;(B (Set.singleton q, Set.ofList [wø;wp]))])
-    //                     // {}({p}(), {q}()) | {}({p}(), {q}(), {}()) |
-    //                     ; B (ø, Set.ofList [wp;wq])
-    //                     ; B (ø, Set.ofList [wø;wp;wq])
-    //                     // {}({p,q}(), {p}()) | {}({p,q}(), {p}(), {}()) | {}({p,q}(), {q}()) | {}({p,q}(), {q}(), {}()) |
-    //                     ; B (ø, Set.ofList [wpq;wp])
-    //                     ; B (ø, Set.ofList [wø;wpq;wp])
-    //                     ; B (ø, Set.ofList [wpq;wq])
-    //                     ; B (ø, Set.ofList [wø;wpq;wq])
-    //                     // {}({p}(), {q}({p}())) | {}({p}(), {q}({p}()), {}()) | {}({p}(), {q}({p}(), {}())) | {}({p}(), {q}({p}(), {}()), {}()) |
-    //                     // {}({q}(), {p}({q}())) | {}({q}(), {p}({q}()), {}()) | {}({q}(), {p}({q}(), {}())) | {}({q}(), {p}({q}(), {}()), {}()) |
-    //                     ; B (ø, Set.ofList [wp;B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wø;wp;B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wp;B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wø;wp;B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wq;B (Set.singleton p, Set.singleton wq)])
-    //                     ; B (ø, Set.ofList [wø;wq;B (Set.singleton p, Set.singleton wq)])
-    //                     ; B (ø, Set.ofList [wq;B (Set.singleton p, Set.ofList [wø;wq])])
-    //                     ; B (ø, Set.ofList [wø;wq;B (Set.singleton p, Set.ofList [wø;wq])])
-    //                     // {}({p,q}(),{p}({q}())) | {}({p,q}(),{p}({q}(), {}())) | {}({p,q}(),{p}({q}()), {}()) | {}({p,q}(),{p}({q}(), {}()), {}()) | 
-    //                     // {}({q,p}(),{q}({p}())) | {}({q,p}(),{q}({p}(), {}())) | {}({q,p}(),{q}({p}()), {}()) | {}({q,p}(),{q}({p}(), {}()), {}()) | 
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wø;wpq;B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wø;wpq;B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.singleton wq)])
-    //                     ; B (ø, Set.ofList [wø;wpq;B (Set.singleton p, Set.singleton wq)])
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.ofList [wø;wq])])
-    //                     ; B (ø, Set.ofList [wø;wpq;B (Set.singleton p, Set.ofList [wø;wq])])
-    //                     // {}({p}({q}()),{q}({p}())) | {}({p}({q}()),{q}({p}()),{}()) |
-    //                     // {}({p}({q}(),{}()),{q}({p}())) | {}({p}({q}(),{}()),{q}({p}()),{}()) |
-    //                     // {}({p}({q}()),{q}({p}(),{}())) | {}({p}({q}()),{q}({p}(),{}()),{}()) |
-    //                     // {}({p}({q}(),{}()),{q}({p}(),{}())) | {}({p}({q}(),{}()),{q}({p}(),{}()),{}()) |
-    //                     ; B (ø, Set.ofList [B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     // {}({p,q}(),{p}({q}()),{q}({p}())) | {}({p,q}(),{p}({q}()),{q}({p}()),{}()) |
-    //                     // {}({p,q}(),{p}({q}(),{}()),{q}({p}())) | {}({p,q}(),{p}({q}(),{}()),{q}({p}()),{}()) |
-    //                     // {}({p,q}(),{p}({q}()),{q}({p}(),{}())) | {}({p,q}(),{p}({q}()),{q}({p}(),{}()),{}()) |
-    //                     // {}({p,q}(),{p}({q}(),{}()),{q}({p}(),{}())) | {}({p,q}(),{p}({q}(),{}()),{q}({p}(),{}()),{}()) |
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.singleton wp)])
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.singleton wq);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wpq;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ; B (ø, Set.ofList [wpq;wø;B (Set.singleton p, Set.ofList [wø;wq]);B (Set.singleton q, Set.ofList [wø;wp])])
-    //                     ]
-    //         |> Set.map translateWorldTreeToCounterModel 
-    //     else Set.empty
-        // let pred_names = (predicates |> List.map (function Pred(name, _) -> name | _ -> failwith "Expected predicate but wasn't")) |> Set.ofList
-        // makeAllModels pred_names 12
-        // |> Set.map translateWorldTreeToCounterModel
-    let all_counter_models = 
-        let counter_models = makeAllKripkeModels (List.take predicates.Length predicate_names |> Set.ofList)
-        printfn "We generate %i counter models for %i predicates" (counter_models.Count) (predicates.Length)
-        //printfn "%A" counter_models
-        counter_models
     if do_in_parallel = 1 then
-        proofTheStuffParallel formulas testSequent test_order all_counter_models
+        proofTheStuffParallel formulas testSequent test_order
     else
-        proofTheStuff formulas testSequent test_order all_counter_models
+        proofTheStuff formulas testSequent test_order
 
