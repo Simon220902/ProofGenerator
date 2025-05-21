@@ -428,7 +428,7 @@ let validCNFFormula cnf_formula : bool =
 type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
 
 // Assumes the CNF_formula is valid. Returns a proof of |- CNF_formula
-let validCNFFFormulaProof cnf_formula : Proof =
+let validCNFFormulaProof cnf_formula : Proof =
     let rec disHelper dis_formula literal literal_proof = // Literal is either a predicate or negation of a predicate
         match dis_formula with
         | Dis (A, B) ->

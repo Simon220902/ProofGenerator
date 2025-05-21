@@ -582,7 +582,7 @@ type TestCNFValidityProofs () =
             let pred_fun_arities = extractPredFunArities cnf_formula
             let antecedents = Map.empty
             let succedent = cnf_formula
-            let proof = validCNFFFormulaProof cnf_formula
+            let proof = validCNFFormulaProof cnf_formula
             Assert.Null(check true (pred_fun_arities, antecedents, succedent, proof))
         
         List.iteri (fun i f -> testProofOfValidityForCNFFormula (sprintf "Valid_CNF_Formula_Proof_%i" i) f) valid_CNF_formulas
