@@ -284,35 +284,3 @@ let impExiRight (phi : Formula) assumptions (v_name': VarName) (v_name'': VarNam
     let l41 = NegE (l38, l40)
     let l42 = ExiE (box3_assump, l36, (v_name'', l41))
     PBC ((box1_assump, Neg (Exi (v_name, Imp (f1, f2)))), l42)
-
-let negExiRev (phi : Formula) (v_name': VarName) (proof : Proof) =
-    let box1_assump = pickFreeAssumptionName [proof] "box1_assump"
-    let box2_assump = pickFreeAssumptionName [proof] "box2_assump"
-    let v_name, f1 =
-        match phi with
-        | All (v_name, Neg f1) -> v_name,f1
-        | _ -> failwithf "Expecting All (..., Neg ...) but got %s" (ppFormula phi)
-    let l1 = proof
-    let l2 = Assumption box1_assump
-    let l3 = Var "x'"
-    let l4 = Assumption box2_assump
-    let l5 = AllE (l1, Var v_name')
-    let l6 = NegE (l4, l5)
-    let l7 = ExiE (box2_assump, l2, (v_name', l6))
-    NegI ((box1_assump, Neg (Exi (v_name, f1))), l7)
-
-let negAllRev (phi : Formula) (v_name': VarName) (proof : Proof) =
-    let box1_assump = pickFreeAssumptionName [proof] "box1_assump"
-    let box2_assump = pickFreeAssumptionName [proof] "box2_assump"
-    let v_name, f1 =
-        match phi with
-        | Exi (v_name, Neg f1) -> v_name,f1
-        | _ -> failwithf "Expecting Exi (..., Neg ...) but got %s" (ppFormula phi)
-    let l1 = proof
-    let l2 = Assumption box1_assump
-    let l3 = Var "x'"
-    let l4 = Assumption box2_assump
-    let l5 = AllE (l2, Var v_name')
-    let l6 = NegE (l5, l4)
-    let l7 = ExiE (box2_assump, l1, (v_name', l6))
-    NegI ((box1_assump, Neg (All (v_name, f1))), l7)
