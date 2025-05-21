@@ -53,6 +53,17 @@ let validTruthTable (truth_table : TruthTable) : bool =
 
 let validFormula (formula : Formula) : bool = getTruthTable formula |> validTruthTable
 
+let validFormula_v2 (formula : Formula) : bool =
+    let atoms = getPreds formula |> List.mapi (fun i a -> a, i)
+    let len = atoms.Length
+    let accumulator = if len = 0 then evalFormula Map.empty formula else true
+    List.fold (fun acc i  ->
+        if acc then
+            let map = List.map (fun (atom, p) -> atom, not (2<<<p &&& i = 0)) atoms |> Map.ofList
+            evalFormula map formula
+        else acc
+    ) accumulator (List.init (2<<<len) id)
+
 let validProof antecedents succedent =
     let rec leftSide (antecedents : Formula List) : Formula option = 
         match antecedents with
@@ -65,6 +76,6 @@ let validProof antecedents succedent =
         match leftSide antecedents with
         | Some left_side -> Imp (left_side, succedent)
         | None -> succedent
-
+    // validFormula_v2 formula
     let truth_table = getTruthTable formula
     validTruthTable truth_table
