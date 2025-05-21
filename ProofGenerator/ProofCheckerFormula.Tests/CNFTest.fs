@@ -19,21 +19,21 @@ type TestImplFreeFormula () =
     member this.DirectImplication () =
         let formula = Imp (P, Q)
         let expected = Dis (Neg P, Q)
-        let result = implFreeFormula formula
+        let result = toImplFree formula
         Assert.That((expected = result), Is.True)
     
     [<Test>]
     member this.NegImplication () =
         let formula = Neg (Imp (P, Q))
         let expected = Neg (Dis (Neg P, Q))
-        let result = implFreeFormula formula
+        let result = toImplFree formula
         Assert.That((expected = result), Is.True)
     
     [<Test>]
     member this.NoImplication () =
         let formula = Neg (Con (Dis(P, Q), Q))
         let expected = Neg (Con (Dis(P, Q), Q))
-        let result = implFreeFormula formula
+        let result = toImplFree formula
         Assert.That((expected = result), Is.True)
     
     // Test the rest of the propositional connectives of implFreeFormula, though it is quite a simple function that follows the book's implication very closely.
@@ -47,13 +47,13 @@ type TestImplFreeProofs () =
     [<Test>]
     member this.DirectImplication () =
         let formula = Imp (P, Q)
-        let succedent = implFreeFormula formula
+        let succedent = toImplFree formula
         let antecedents_to_impl_free = Map.ofList [("Premise", formula)]
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
+        let proof_to_impl_free = toImplFreeProof formula succedent premise
+        let proof_from_impl_free = fromImplFreeProof succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -63,13 +63,13 @@ type TestImplFreeProofs () =
     [<Test>]
     member this.NegImplication () =
         let formula = Neg (Imp (P, Q))
-        let succedent = implFreeFormula formula
+        let succedent = toImplFree formula
         let antecedents_to_impl_free = Map.ofList [("Premise", formula)]
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
+        let proof_to_impl_free = toImplFreeProof formula succedent premise
+        let proof_from_impl_free = fromImplFreeProof succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -79,13 +79,13 @@ type TestImplFreeProofs () =
     [<Test>]
     member this.DisConImplication () =
         let formula = Dis (Con (P, Q), Imp (P, Q))
-        let succedent = implFreeFormula formula
+        let succedent = toImplFree formula
         let antecedents_to_impl_free = Map.ofList [("Premise", formula)]
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
+        let proof_to_impl_free = toImplFreeProof formula succedent premise
+        let proof_from_impl_free = fromImplFreeProof succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -95,13 +95,13 @@ type TestImplFreeProofs () =
     [<Test>]
     member this.NegDisConImplication () =
         let formula = Neg (Dis (Con (P, Q), Imp (P, Q)))
-        let succedent = implFreeFormula formula
+        let succedent = toImplFree formula
         let antecedents_to_impl_free = Map.ofList [("Premise", formula)]
         let antecedents_from_impl_free = Map.ofList [("Premise", succedent)]
         
         let premise = Assumption "Premise"
-        let proof_to_impl_free = toImplFree formula succedent premise
-        let proof_from_impl_free = fromImplFree succedent formula premise
+        let proof_to_impl_free = toImplFreeProof formula succedent premise
+        let proof_from_impl_free = fromImplFreeProof succedent formula premise
 
         let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
         let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
@@ -117,21 +117,21 @@ type TestNNFFormula () =
     [<Test>]
     member this.TestPred () =
         let formula = P
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = P
         Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestNegNeg () =
         let formula = Neg (Neg P)
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = P
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestCon () =
         let formula = Con (Neg (Neg P), Q)
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = Con (P, Q)
         Assert.AreEqual(expected, result)
 
@@ -139,7 +139,7 @@ type TestNNFFormula () =
     [<Test>]
     member this.TestDis () =
         let formula = Dis (P, Q)
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = Dis (P, Q)
         Assert.AreEqual(expected, result)
 
@@ -148,21 +148,21 @@ type TestNNFFormula () =
     [<Test>]
     member this.TestNegCon () =
         let formula = Neg (Con (P, Q))
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = Dis (Neg P, Neg Q)
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestNegDis () =
         let formula = Neg (Dis (P, Q))
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = Con (Neg P, Neg Q)
         Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestNegDisNegConCon () =
         let formula = Neg (Dis (Neg (Con (P, Q)), Con (Q, P)))
-        let result = NNFFormula formula
+        let result = toNNF formula
         let expected = Con (Con (P, Q), Dis (Neg Q, Neg P))
         Assert.AreEqual(expected, result)
 
@@ -176,14 +176,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestPred () =
         let formula = P
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -194,14 +194,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestNegNeg () =
         let formula = Neg (Neg P)
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -212,14 +212,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestCon () =
         let formula = Con (Neg (Neg P), Q)
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -230,14 +230,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestDis () =
         let formula = Dis (P, Q)
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -248,14 +248,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestNegCon () =
         let formula = Neg (Con (P, Q))
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -266,14 +266,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestNegDis () =
         let formula = Neg (Dis (P, Q))
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -284,14 +284,14 @@ type TestNNFProof () =
     [<Test>]
     member this.TestNegDisNegConCon () =
         let formula = Neg (Dis (Neg (Con (P, Q)), Con (Q, P)))
-        let succedent = NNFFormula formula
+        let succedent = toNNF formula
         let antecedents_to_NNF = Map.ofList [("Premise", formula)]
         let antecedents_from_NNF = Map.ofList [("Premise", succedent)]
 
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
-        let proof_to_NNF = toNNF formula succedent premise
-        let proof_from_NNF = fromNNF succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
+        let proof_to_NNF = toNNFProof formula succedent premise
+        let proof_from_NNF = fromNNFProof succedent formula premise
 
         let result_to_NNF = check true (pred_fun_arities, antecedents_to_NNF, succedent, proof_to_NNF)
         let result_from_NNF = check true (pred_fun_arities, antecedents_from_NNF, formula, proof_from_NNF)
@@ -308,56 +308,56 @@ type TestCNFFormula () =
     [<Test>]
     member this.TestPred () =
         let formula = P
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = P
         Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestNeg () =
         let formula = Neg P
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = Neg P
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestCon () =
         let formula = Con (P, Q)
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = Con (P, Q)
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDis () =
         let formula = Dis (P, Q)
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = formula
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestNegCon () =
         let formula = Con (Neg P, Neg Q)
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = Con (Neg P, Neg Q)
         Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestConConDis () =
         let formula = Con (Con (P, Q), Dis (Neg Q, Neg P))
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = Con (Con (P, Q), Dis (Neg Q, Neg P))
         Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestDisDisCon () =
         let formula = Dis (Dis (P, Q), Con (Q, P))
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = Con(Dis (Dis (P, Q), Q), Dis (Dis (P, Q), P))
         Assert.AreEqual(expected, result)
     
     [<Test>]
     member this.TestDisConDis () =
         let formula = Dis (Con (P, Q), Dis (Neg Q, Neg P))
-        let result = CNFFormula formula
+        let result = toCNF formula
         let expected = Con (Dis (P, Dis (Neg Q, Neg P)), Dis (Q, Dis (Neg Q, Neg P)))
         Assert.AreEqual(expected, result)
 
@@ -371,14 +371,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestPred () =
         let formula = P
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -389,14 +389,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestNeg () =
         let formula = Neg P
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -407,14 +407,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestCon () =
         let formula = Con (P, Q)
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -425,14 +425,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestDis () =
         let formula = Dis (P, Q)
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -443,14 +443,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestNegCon () =
         let formula = Con (Neg P, Neg Q)
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -461,14 +461,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestConConDis () =
         let formula = Con (Con (P, Q), Dis (Neg Q, Neg P))
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -479,14 +479,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestDisDisCon () =
         let formula = Dis (Dis (P, Q), Con (Q, P))
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)
@@ -497,14 +497,14 @@ type TestCNFProof () =
     [<Test>]
     member this.TestDisConDis () =
         let formula = Dis (Con (P, Q), Dis (Neg Q, Neg P))
-        let succedent = CNFFormula formula
+        let succedent = toCNF formula
         let antecedents_to_CNF = Map.ofList [("Premise", formula)]
         let antecedents_from_CNF = Map.ofList [("Premise", succedent)]
         
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
-        let proof_to_CNF = toCNF formula succedent premise
-        let proof_from_CNF = fromCNF succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
+        let proof_to_CNF = toCNFProof formula succedent premise
+        let proof_from_CNF = fromCNFProof succedent formula premise
 
         let result_to_CNF = check true (pred_fun_arities, antecedents_to_CNF, succedent, proof_to_CNF)
         let result_from_CNF = check true (pred_fun_arities, antecedents_from_CNF, formula, proof_from_CNF)

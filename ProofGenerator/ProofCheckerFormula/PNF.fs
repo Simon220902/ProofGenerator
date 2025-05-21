@@ -621,11 +621,11 @@ let rec toPCNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
         let l1 = ExiI (f1', toPCNFProof f1_sub f1'_sub (Assumption ExiE_assump), Var v_name', v_name)
         ExiE (ExiE_assump, proof, (v_name', l1))
     | _ -> 
-        let impl_free_formula = implFreeFormula f_cur
-        let nnf_formula = NNFFormula impl_free_formula
-        let toImplFreeProof = toImplFree f_cur impl_free_formula proof
-        let toNNFProof = toNNF impl_free_formula nnf_formula toImplFreeProof
-        toCNF nnf_formula f_goal toNNFProof
+        let impl_free_formula = toImplFree f_cur
+        let nnf_formula = toNNF impl_free_formula
+        let toImplFreeProof = toImplFreeProof f_cur impl_free_formula proof
+        let toNNFProof = toNNFProof impl_free_formula nnf_formula toImplFreeProof
+        toCNFProof nnf_formula f_goal toNNFProof
     
 let rec fromPCNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
     let fromPCNFProof = fromPCNFProof (newAssumptionName, newVariableName)
@@ -643,11 +643,11 @@ let rec fromPCNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
         let l1 = ExiI (f1', fromPCNFProof f1_sub f1'_sub (Assumption ExiE_assump), Var v_name', v_name)
         ExiE (ExiE_assump, proof, (v_name', l1))
     | _ ->
-        let impl_free_formula = implFreeFormula f_goal
-        let nnf_formula = NNFFormula impl_free_formula
-        let fromCNFProof = fromCNF f_cur nnf_formula proof
-        let fromNNFProof = fromNNF nnf_formula impl_free_formula fromCNFProof
-        fromImplFree impl_free_formula f_goal fromNNFProof
+        let impl_free_formula = toImplFree f_goal
+        let nnf_formula = toNNF impl_free_formula
+        let fromCNFProof = fromCNFProof f_cur nnf_formula proof
+        let fromNNFProof = fromNNFProof nnf_formula impl_free_formula fromCNFProof
+        fromImplFreeProof impl_free_formula f_goal fromNNFProof
 
 let toPcnfProof f_pnf proof = 
     let f_pcnf = toPCNF f_pnf
