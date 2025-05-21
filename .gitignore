@@ -1,7 +1,8 @@
 *.dll
 *.json
 *.pbd
-
+*/coverage-report/*
+*/*/TestResults/*
 */obj/*
 */*/obj/*
 */bin/*
