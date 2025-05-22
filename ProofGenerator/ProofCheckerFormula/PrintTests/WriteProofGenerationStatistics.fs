@@ -68,7 +68,7 @@ let WriteStatisticsForValidSeqeunts size num_preds =
                 for method_name, proof_method in classical_proof_methods do
                     let proof, time = proof_method proof_refs succedent
                     let proof_depth = getProofDepth proof
-                    let normalized_proof = normalizeProof (pred_fun_arities, Map.ofList ["premise", premise], succedent, proof)
+                    let _, _, _, normalized_proof = normalizeProof (pred_fun_arities, Map.ofList ["premise", premise], succedent, proof)
                     let normalized_proof_depth = getProofDepth normalized_proof
                     let csvRow =
                         sprintf "\"%s\",%d,%.3f,%d,%d"

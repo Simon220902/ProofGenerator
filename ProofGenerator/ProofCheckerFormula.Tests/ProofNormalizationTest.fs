@@ -27,7 +27,7 @@ type TestNormalization () =
         //let box_proof_n = makeBoxProof (pred_fun_arities, antecedents, succedent, normalized_proof)
         //printfn "Normalized:\n%s" (ppBoxProof box_proof_n)
         let result_unnormalized = check true (pred_fun_arities, antecedents, succedent, proof)
-        let result_normalized = check true (pred_fun_arities, antecedents, succedent, normalized_proof)
+        let result_normalized = check true normalized_proof
         Assert.Null result_unnormalized
         Assert.Null result_normalized
     
@@ -43,7 +43,7 @@ type TestNormalization () =
         // let box_proof_n = makeBoxProof (pred_fun_arities, antecedents, succedent, normalized_proof)
         // printfn "Normalized:\n%s" (ppBoxProof box_proof_n)
         let result_unnormalized = check true (pred_fun_arities, antecedents, succedent, proof)
-        let result_normalized = check true (pred_fun_arities, antecedents, succedent, normalized_proof)
+        let result_normalized = check true normalized_proof
         Assert.Null result_unnormalized
         Assert.Null result_normalized
     
@@ -59,6 +59,6 @@ type TestNormalization () =
         // let box_proof_n = makeBoxProof (pred_fun_arities, antecedents, succedent, normalized_proof)
         // printfn "Normalized:\n%s" (ppBoxProof box_proof_n)
         let result_unnormalized = check true (pred_fun_arities, antecedents, succedent, proof)
-        let result_normalized = check true (pred_fun_arities, antecedents, succedent, normalized_proof)
+        let result_normalized = check true normalized_proof
         Assert.Null result_unnormalized
         Assert.Null result_normalized

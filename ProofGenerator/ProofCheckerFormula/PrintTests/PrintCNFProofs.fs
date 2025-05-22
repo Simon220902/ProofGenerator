@@ -36,16 +36,14 @@ let printNormalizedCNFProof () =
 
     let testCNFNormalize formula print_on_success test_name = 
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
-        let (pred_fun_arities1, antecedents1, succedent1, proof1) = proofschema1
-        let normalized_proof1 = normalizeProof (pred_fun_arities1, antecedents1, succedent1, proof1)
-        let (pred_fun_arities2, antecedents2, succedent2, proof2) = proofschema2
-        let normalized_proof2 = normalizeProof (pred_fun_arities2, antecedents2, succedent2, proof2)
+        let normalized_proof1 = normalizeProof proofschema1
+        let normalized_proof2 = normalizeProof proofschema2
         printfn "\n**************************** %s TEST ****************************" test_name
         printfn "CNF(NNF(IMPL_FREE(%s))) ≡ %s" (ppFormula formula) (ppFormula cnf_formula)
         printfn "=========================== PROOF TO CNF ==========================="
-        checkProof_helper print_on_success "Proof to CNF" (pred_fun_arities1, antecedents1, succedent1, normalized_proof1) true
+        checkProof_helper print_on_success "Proof to CNF" normalized_proof1 true
         printfn "=========================== PROOF FROM CNF ==========================="
-        checkProof_helper print_on_success "Proof from CNF" (pred_fun_arities2, antecedents2, succedent2, normalized_proof2) true
+        checkProof_helper print_on_success "Proof from CNF" normalized_proof2 true
     
     let cnf1 =
         //~(P => (~(Q /\ (~P => Q))))
@@ -65,8 +63,7 @@ let printCNFProofsAndGeneratedProofs () =
         printfn "=========================== CNF PROVER PROOF TO CNF ==========================="
         checkProof_helper print_on_success "CNF PROOF: Proof to CNF" proofschema1 true
         let cnf_normalized_proof = normalizeProof proofschema1
-        let (cnf_pred_fun_arities, cnf_antecedents, cnf_succedent, _) = proofschema1
-        checkProof_helper print_on_success "CNF PROOF NORMALIZED: Proof to CNF" (cnf_pred_fun_arities, cnf_antecedents, cnf_succedent, cnf_normalized_proof) true
+        checkProof_helper print_on_success "CNF PROOF NORMALIZED: Proof to CNF" cnf_normalized_proof true
         printfn "=========================== Proof Generator PROOF TO CNF ==========================="
 
         let antecedents = Map.ofList [("Prem", formula)]
@@ -76,7 +73,7 @@ let printCNFProofsAndGeneratedProofs () =
         let proof = iterativeDeepeningWithProofClassical 10000 proof_refs succedent |> Option.get
         checkProof_helper print_on_success "GENERATED PROOF: Proof to CNF" (pred_fun_arities, antecedents, succedent, proof) true
         let normalized_proof = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
-        checkProof_helper print_on_success "GENERATED PROOF NORMALIZED: Proof to CNF" (pred_fun_arities, antecedents, succedent, normalized_proof) true
+        checkProof_helper print_on_success "GENERATED PROOF NORMALIZED: Proof to CNF" normalized_proof true
 
 
     // let cnf1 =

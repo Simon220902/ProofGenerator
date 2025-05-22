@@ -14,12 +14,10 @@ let writeNormalizedCNFBoxProof () =
     File.WriteAllText(filePath, "")
     let testCNFNormalize formula print_on_success test_name = 
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula
-        let (pred_fun_arities1, antecedents1, succedent1, proof1) = proofschema1
-        let normalized_proof1 = normalizeProof (pred_fun_arities1, antecedents1, succedent1, proof1)
-        let (pred_fun_arities2, antecedents2, succedent2, proof2) = proofschema2
-        let normalized_proof2 = normalizeProof (pred_fun_arities2, antecedents2, succedent2, proof2)
-        File.AppendAllText(filePath, (ppBoxProver (test_name+"1") (pred_fun_arities1, antecedents1, succedent1, normalized_proof1)))
-        File.AppendAllText(filePath, (ppBoxProver (test_name+"2") (pred_fun_arities2, antecedents2, succedent2, normalized_proof2)))
+        let normalized_proof1 = normalizeProof proofschema1
+        let normalized_proof2 = normalizeProof proofschema2
+        File.AppendAllText(filePath, (ppBoxProver (test_name+"1") normalized_proof1))
+        File.AppendAllText(filePath, (ppBoxProver (test_name+"2") normalized_proof2))
     
     let cnf1 =
         //~(P => (~(Q /\ (~P => Q))))

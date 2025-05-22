@@ -579,23 +579,6 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         fromRenamed f_renamed_proof
     f_PNF, toPNFProof, fromPNFProof
 
-// let pnfEquvilenceProof f_non_pnf normalize_bool : (ProofSchema * ProofSchema) =
-//     let pred_fun_arities = extractPredFunArities f_non_pnf
-//     let proof_to_renaming : ProofSchema = 
-//         let (p, f_pnf)  = toPnfProof f_non_pnf (Assumption "Premise")
-//         let antecedents_to = Map.ofList ["Premise", f_non_pnf]
-//         let ps = (pred_fun_arities, antecedents_to, f_pnf, p)
-//         if normalize_bool then (pred_fun_arities, antecedents_to, f_pnf, normalizeProof ps)
-//         else ps
-
-//     let proof_from_renaming : ProofSchema = 
-//         let (p, f_pnf) = fromPnfProof f_non_pnf (Assumption "Premise")
-//         let antecedents_from = Map.ofList ["Premise", f_pnf]
-//         let ps = (pred_fun_arities, antecedents_from, f_non_pnf, p)
-//         if normalize_bool then (pred_fun_arities, antecedents_from, f_non_pnf, normalizeProof ps)
-//         else ps
-//     (proof_to_renaming, proof_from_renaming)
-
 let toPCNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toPCNFFormula f = 
         match f with
@@ -666,22 +649,3 @@ let toPCNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         let f_PNF_proof = fromPCNFProof (name_funs proof) f_PCNF f_PNF proof
         fromPNF f_PNF_proof
     f_PCNF, toPNFProof, fromPNFProof
-
-let pcnfEquvilenceProof f normalize_bool : (ProofSchema * ProofSchema) =
-    let pred_fun_arities = extractPredFunArities f
-
-    let f_PCNF, toPCNF, fromPCNF = toPCNF f
-     
-    let proof_to_pcnf_schema = 
-        let antecedents_to_pcnf = Map.ofList ["Premise", f]
-        let ps = (pred_fun_arities, antecedents_to_pcnf, f_PCNF, toPCNF (Assumption "Premise"))
-        if normalize_bool then (pred_fun_arities, antecedents_to_pcnf, f_PCNF, normalizeProof ps)
-        else ps
-
-    let proof_from_pcnf_schema = 
-        let antecedents_from_pcnf = Map.ofList ["Premise", f_PCNF]
-        let ps = (pred_fun_arities, antecedents_from_pcnf, f, fromPCNF (Assumption "Premise"))
-        if normalize_bool then (pred_fun_arities, antecedents_from_pcnf, f, normalizeProof ps)
-        else ps
-
-    (proof_to_pcnf_schema, proof_from_pcnf_schema)
