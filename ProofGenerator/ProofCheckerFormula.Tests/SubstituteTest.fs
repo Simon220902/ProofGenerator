@@ -169,3 +169,20 @@ type TestSubstitute () =
         let result = substitute term v formula
         Assert.AreEqual(expected, result)
 
+    [<Test>]
+    member this.Test19 () =
+        let formula = Bot
+        let expected = Bot
+        let term = Fun ("f", [Var "x"])
+        let v    = "y"
+        let result = substitute term v formula
+        Assert.AreEqual(expected, result)
+
+    [<Test>]
+    member this.Test20 () =
+        let formula = Exi ("y", Pred ("P", [Var "x"]))
+        let expected = Exi ("y", Pred ("P", [Var "x"]))
+        let term = Var "z"
+        let v = "y"
+        let result = substitute term v formula
+        Assert.AreEqual(expected, result)

@@ -6,6 +6,19 @@ open ProofSyntax
 open PNF
 open ProofChecker
 open BoxProofSyntax
+[<TestFixture>]
+type TestExtractTakenNamesP () =
+    [<Test>]
+    member this.TestEqI () =
+        let eqi = EqI (Var "x")
+        let taken_name = extractTakenNamesP eqi
+        Assert.AreEqual (Set.singleton "x", taken_name)
+    
+    [<Test>]
+    member this.TestEqE () =
+        let eqe = EqE ((Eq (Var "a'", Var "b"), "c"), EqI (Var "d"), EqI (Var "e"))
+        let taken_names = extractTakenNamesP eqe
+        Assert.AreEqual (Set.ofList ["c"; "d"; "e"], taken_names)
 
 [<TestFixture>]
 type TestRenaming () =

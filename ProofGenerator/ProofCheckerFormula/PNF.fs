@@ -88,9 +88,6 @@ let toRenamedQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         let renameQuantifiersProof = renameQuantifiersProof (newAssumptionName, newVariableName)
         match f_cur, f_goal with
         | _ when f_cur = f_goal -> proof
-        | Top, Top -> proof
-        | Bot, Top -> proof
-        | Pred _, Pred _ -> proof
         | Neg f1, Neg f1' -> 
             let DisE_assump1 = newAssumptionName ()
             let DisE_assump2 = newAssumptionName ()
@@ -113,13 +110,13 @@ let toRenamedQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | All (v_name, f1), All (v_name', f1') ->
             let v_name'' = newVariableName () 
             let f1_sub = substitute (Var v_name'') v_name f1
-            let f1'_sub = substitute (Var v_name'') v_name f1'
+            let f1'_sub = substitute (Var v_name'') v_name' f1'
             AllI((v_name'', renameQuantifiersProof f1_sub f1'_sub (AllE(proof, Var v_name''))), v_name')
         | Exi (v_name, f1), Exi (v_name', f1') ->
             let ExiE_assump = newAssumptionName ()
             let v_name'' = newVariableName () 
             let f1_sub = substitute (Var v_name'') v_name f1
-            let f1'_sub = substitute (Var v_name'') v_name f1'
+            let f1'_sub = substitute (Var v_name'') v_name' f1'
             ExiE (ExiE_assump, proof, (v_name'', ExiI (f1', renameQuantifiersProof f1_sub f1'_sub (Assumption ExiE_assump), Var v_name'', v_name')))
         | _ -> failwithf "%s and %s differ but match no patterns" (ppFormula f_cur) (ppFormula f_goal)
     
@@ -206,11 +203,8 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toPNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
         let fromPNFProof = fromPNFProof (newAssumptionName, newVariableName)
         let toPNFProof = toPNFProof (newAssumptionName, newVariableName)
-        // printfn "toPnfEqProof: %s to %s" (ppFormula f_cur) (ppFormula f_goal)
         match f_cur, f_goal with
         | _ when f_cur = f_goal -> proof
-        | Eq _, Eq _
-        | Pred _, Pred _ -> proof
         | Neg f1,  _ ->
             match f1 with
             | All (v_name, f1') -> 
@@ -340,8 +334,6 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | All (v_name, f1) -> 
             let v_name' = newVariableName ()
             match f1, f_goal with
-            | Eq _, Eq _
-            | Pred _, Pred _ -> proof
             | Neg f1', Neg f1'' -> 
                 let NegI_assump = newAssumptionName ()
                 let ExiE_assump = newAssumptionName ()
@@ -603,15 +595,8 @@ let toPCNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let f1'_sub = substitute (Var v_name') v_name f1'
             let l1 = ExiI (f1', toPCNFProof f1_sub f1'_sub (Assumption ExiE_assump), Var v_name', v_name)
             ExiE (ExiE_assump, proof, (v_name', l1))
-        | _ -> 
-            // let impl_free_formula = toIFF f_cur
-            // let nnf_formula = toNNF impl_free_formula
-            // let toImplFreeProof = toImplFreeProof f_cur impl_free_formula proof
-            // let toNNFProof = toNNFProof impl_free_formula nnf_formula toImplFreeProof
-            // toCNFProof nnf_formula f_goal toNNFProof
-            
-            let f_cnf, toCNFProof, _ = toCNF f_cur
-            if f_goal <> f_cnf then failwith "CNF problem"
+        | _ ->
+            let _, toCNFProof, _ = toCNF f_cur
             toCNFProof proof
         
     let rec fromPCNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
@@ -630,12 +615,7 @@ let toPCNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let l1 = ExiI (f1', fromPCNFProof f1_sub f1'_sub (Assumption ExiE_assump), Var v_name', v_name)
             ExiE (ExiE_assump, proof, (v_name', l1))
         | _ ->
-            let f_cnf, _, fromCNFProof = toCNF f_goal
-            if f_cur <> f_cnf then failwith "CNF problem"
-            // let nnf_formula = toNNF impl_free_formula
-            // let fromCNFProof = fromCNFProof f_cur nnf_formula proof
-            // let fromNNFProof = fromNNFProof nnf_formula impl_free_formula fromCNFProof
-            // fromImplFreeProof impl_free_formula f_goal fromNNFProof
+            let _, _, fromCNFProof = toCNF f_goal
             fromCNFProof proof
 
     let f_PNF, toPNF, fromPNF = toPNF f

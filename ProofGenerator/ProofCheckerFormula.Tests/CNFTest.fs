@@ -237,3 +237,65 @@ type TestCNFProof () =
                 |> Assert.IsNull 
             | None -> 
                 if is_valid_cnf then failwithf "No proof found but %s is valid" (ppFormula formula)
+    
+    [<Test>]
+    member this.TestCNFFormulaEquivalence () =
+        let formulas = generateAllFormulasOfSize 4 [P; Q]
+        for formula in formulas do
+            let _, (toCNFProofSch, fromCNFProofSch) = CNFFormulaEquivalence formula
+
+            let result_to_CNF = check true toCNFProofSch
+            let result_from_CNF = check true fromCNFProofSch
+
+            Assert.IsNull result_to_CNF
+            Assert.IsNull result_from_CNF
+
+[<TestFixture>]
+type TestCNFSequentProver () =
+    let P = Pred ("P", [])  
+    let Q = Pred ("Q", [])
+    let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0)) ; ("U", (PredType, 0))]  
+    [<Test>]
+    member this.TestZeroAntecedents () =
+        let antecedents = []
+        let succedent = Imp (P, Dis (P, Neg Q))
+        let proof_sch_opt = proveSequentCNF antecedents succedent
+        match proof_sch_opt with
+        | Some proof_sch ->
+            check true proof_sch
+            |> Assert.IsNull
+        | None -> failwithf "%s is invalid" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
+
+    [<Test>]
+    member this.TestTwoAntecedents () =
+        let antecedents = [Imp (Con(P, Q), Bot); Neg (Dis (Neg P, Neg Q))]
+        let succedent = Pred ("U", [])
+        let proof_sch_opt = proveSequentCNF antecedents succedent
+        match proof_sch_opt with
+        | Some proof_sch ->
+            check true proof_sch
+            |> Assert.IsNull
+        | None -> failwithf "%s is invalid" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
+
+    [<Test>]
+    member this.TestInvalid () =
+        let antecedents = [Imp (Con(P, Q), Pred ("U", [])); Neg (Dis (Neg P, Neg Q))]
+        let succedent = Neg (Pred ("U", []))
+        let proof_sch_opt = proveSequentCNF antecedents succedent
+        match proof_sch_opt with
+        | Some proof_sch -> failwithf "%s is invalid, so no proof should be found" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
+        | None -> Assert.Pass ()
+
+    [<Test>]
+    member this.TestInconsistentPredFunUse () =
+        let antecedents = [Imp (Con(P, Q), Pred ("U", [])); Neg (Dis (Neg (Pred ("P", [Var "x"])), Neg Q))]
+        let succedent = Neg (Pred ("U", []))
+        try 
+            let x = proveSequentCNF antecedents succedent
+            Assert.IsNull x
+        with 
+        | ex when ex.Message = "Inconsistent pred fun use in given antecedents and succedent." ->
+            Assert.Pass ()
+        | ex -> 
+            printfn "%s"  ex.Message
+            raise ex

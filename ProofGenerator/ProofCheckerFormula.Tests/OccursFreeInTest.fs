@@ -133,3 +133,42 @@ type TestOccursFreeIn () =
         let formula = All ("x", Pred ("P", [Var "x" ; Var "y"]))
         let test = occursFreeIn "y" formula
         Assert.True(test)
+    
+    [<Test>]
+    member this.Test22 () =
+        let formula = All ("x", Pred ("P", [Var "x"]))
+        let test = occursFreeIn "x" formula
+        Assert.False(test)
+    
+    [<Test>]
+    member this.Test23 () =
+        let formula = All ("x", Pred ("P", [Fun ("f", [Var "x"])]))
+        let test = occursFreeIn "y" formula
+        Assert.False(test)
+    
+    [<Test>]
+    member this.Test24 () =
+        let funF = Fun ("f", [Var "x"])
+        let test = freeVarsInTerm funF
+        Assert.AreEqual (Set.singleton "x", test)
+    
+    [<Test>]
+    member this.Test25 () =
+        let formula = Top
+        let test = freeVars formula
+        let e_set : Set<VarName> = Set.empty
+        Assert.AreEqual (e_set, test)
+    
+    [<Test>]
+    member this.Test26 () =
+        let formula = Bot
+        let test = freeVars formula
+        let e_set : Set<VarName> = Set.empty
+        Assert.AreEqual (e_set, test)
+
+    [<Test>]
+    member this.Test27 () =
+        let formula = Eq (Var "x", Var "y")
+        let test = freeVars formula
+        let e_set : Set<VarName> = Set.ofList ["x"; "y"]
+        Assert.AreEqual (e_set, test)
