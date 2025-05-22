@@ -6,49 +6,38 @@ open ProofSyntax
 open PNF
 open ProofChecker
 open BoxProofSyntax
-open ProofNormalization
-open System.Threading
 
 [<TestFixture>]
 type TestRenaming () =
-    let formulas = FormulaGenerator.FOL_formulas_for_testing
-    static member TestCases =
-        seq { for i in 0 .. 81 -> [| box i |] }
-    [<TestCaseSource("TestCases")>]
-    member this.TestRenamingEquivalenceProofs (i) = 
-        let formula = formulas[i]
-        let proof_to_renaming, actual_suc = toRenamedQuantifiersProof formula (Assumption "Premise")
-        let proof_from_renaming, _ = fromRenamedQuantifiersProof formula (Assumption "Premise")
+    [<Test>]
+    member this.TestRenamingEquivalenceProofs () = 
+        for f in FormulaGenerator.FOL_formulas_for_testing do
+        let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
+        let proof_to_renaming = toRenamed (Assumption "Premise")
+        let proof_from_renaming = fromRenamed (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
-        let antecedents_to = Map.ofList ["Premise", formula]
-        let result_to_renaming   = check true (pred_fun_arities, antecedents_to, actual_suc, proof_to_renaming)
-        let antecedents_from = Map.ofList ["Premise", actual_suc]
-        let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
 
-        Assert.IsNull(result_to_renaming)
-        Assert.IsNull(result_from_renaming)
+        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_renamed, proof_to_renaming)
+        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_renamed], f, proof_from_renaming)
+
+        Assert.IsNull result_to_renaming
+        Assert.IsNull result_from_renaming
 
 [<TestFixture>]
 type TestPNF () =
-    let renamed_formulas = FormulaGenerator.FOL_formulas_for_testing  |> List.map renameQuantifiers
-
-    static member TestCases =
-        seq { for i in 0 .. 81 -> [| box i |] }
-    [<TestCaseSource("TestCases")>]
-    member this.TestPNFEquivalenceProofs (i) = 
-        let f_renamed = renamed_formulas[i]
+    [<Test>]
+    member this.TestPNFEquivalenceProofs () = 
+        for f in FormulaGenerator.FOL_formulas_for_testing do
+        let f_PNF, toPNF, fromPNF = toPNF f
+        let proof_to_renaming = toPNF (Assumption "Premise")
+        let proof_from_renaming = fromPNF (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
 
-        let proof_to_pnf, f_pnf = toPnfProof f_renamed (Assumption "Premise")
-        let antecedents_to = Map.ofList ["Premise", f_renamed]
-        let result_to_pnf   = check true (pred_fun_arities, antecedents_to, f_pnf, proof_to_pnf)
-       
-        let proof_from_pnf, _ = fromPnfProof f_renamed (Assumption "Premise")
-        let antecedents_from = Map.ofList ["Premise", f_pnf]
-        let result_from_pnf = check true (pred_fun_arities, antecedents_from, f_renamed, proof_from_pnf)
+        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PNF, proof_to_renaming)
+        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PNF], f, proof_from_renaming)
 
-        Assert.IsNull(result_to_pnf)
-        Assert.IsNull(result_from_pnf)
+        Assert.IsNull result_to_renaming
+        Assert.IsNull result_from_renaming
 
     [<Test>]
     member this.DifficultTest () =
@@ -57,52 +46,34 @@ type TestPNF () =
         let f3 = All ("c", Pred ("C", [Var "c"]))
         let f4 = Exi ("d", Pred ("D", [Var "d"]))
 
-        let formula = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
+        let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
+        let f_PNF, toPNF, fromPNF = toPNF f
+        let proof_to_renaming = toPNF (Assumption "Premise")
+        let proof_from_renaming = fromPNF (Assumption "Premise")
+        let pred_fun_arities = Map.ofList [("A", (PredType, 1)) ; ("B", (PredType, 1));("C", (PredType, 1)) ; ("D", (PredType, 1))]
 
-        let proof_to_pnf, proof_from_pnf = pnfEquvilenceProof formula false
+        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PNF, proof_to_renaming)
+        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PNF], f, proof_from_renaming)
 
-        let result_to_pnf   = check true proof_to_pnf
-        let result_from_pnf = check true proof_from_pnf
-
-        Assert.IsNull(result_to_pnf)
-        Assert.IsNull(result_from_pnf)
+        Assert.IsNull result_to_renaming
+        Assert.IsNull result_from_renaming
 
 [<TestFixture>]
 type TestPCNF () =
-    let formulas = FormulaGenerator.FOL_formulas_for_testing
-    let pnf_formulas = FormulaGenerator.FOL_formulas_for_testing |> List.map renameQuantifiers |> List.map toPNF
 
-    static member TestCasesPNF =
-        seq { for i in 0 .. 81 -> [| box i |] }
-    [<TestCaseSource("TestCasesPNF")>]
-    member this.TestPCNFEquivalenceProofs (i) = 
-        let f_pnf = pnf_formulas[i]
-        let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
+    [<Test>]
+    member this.TestPCNFEquivalenceProofs () = 
+        for f in FormulaGenerator.FOL_formulas_for_testing do
+            let f_PCNF, toPCNF, fromPCNF = toPCNF f
+            let proof_to_renaming = toPCNF (Assumption "Premise")
+            let proof_from_renaming = fromPCNF (Assumption "Premise")
+            let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
 
-        let proof_to_pcnf, f_pcnf = toPcnfProof f_pnf (Assumption "Premise")
-        let antecedents_to = Map.ofList ["Premise", f_pnf]
-        let result_to_pcnf   = check true (pred_fun_arities, antecedents_to, f_pcnf, proof_to_pcnf)
-       
-        let proof_from_pcnf, _ = fromPcnfProof f_pnf (Assumption "Premise")
-        let antecedents_from = Map.ofList ["Premise", f_pcnf]
-        let result_from_pcnf = check true (pred_fun_arities, antecedents_from, f_pnf, proof_from_pcnf)
+            let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PCNF, proof_to_renaming)
+            let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PCNF], f, proof_from_renaming)
 
-        Assert.IsNull(result_to_pcnf)
-        Assert.IsNull(result_from_pcnf)
-    
-    static member TestCasesUnaltered =
-        seq { for i in 0 .. 81 -> [| box i |] }
-    [<TestCaseSource("TestCasesUnaltered")>]
-    member this.TestPCNFEquivalenceProofsAllTheWay (i) = 
-        let f = formulas[i]
-
-        let proof_schema_to, proof_schema_from = pcnfEquvilenceProof f false
-
-        let result_to_pcnf   = check true proof_schema_to
-        let result_from_pcnf = check true proof_schema_from
-
-        Assert.IsNull(result_to_pcnf)
-        Assert.IsNull(result_from_pcnf)
+            Assert.IsNull result_to_renaming
+            Assert.IsNull result_from_renaming
     
     [<Test>]
     member this.DifficultTestAllTheWayToPCNF () =
@@ -110,11 +81,14 @@ type TestPCNF () =
         let f2 = Exi ("x", Pred ("B", [Var "x"]))
         let f3 = All ("x", Pred ("C", [Var "x"]))
         let f4 = Exi ("x", Pred ("D", [Var "x"]))
-        let formula = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
-        let proof_to_pcnf, proof_from_pcnf = pcnfEquvilenceProof formula true
+        let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
+        let f_PCNF, toPCNF, fromPCNF = toPCNF f
+        let proof_to_renaming = toPCNF (Assumption "Premise")
+        let proof_from_renaming = fromPCNF (Assumption "Premise")
+        let pred_fun_arities = Map.ofList [("A", (PredType, 1)) ; ("B", (PredType, 1));("C", (PredType, 1)) ; ("D", (PredType, 1))]
 
-        let result_to_pcnf       = check true proof_to_pcnf
-        let result_from_pcnf = check true proof_from_pcnf
+        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PCNF, proof_to_renaming)
+        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PCNF], f, proof_from_renaming)
 
-        Assert.IsNull(result_to_pcnf)
-        Assert.IsNull(result_from_pcnf)
+        Assert.IsNull result_to_renaming
+        Assert.IsNull result_from_renaming

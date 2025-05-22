@@ -67,7 +67,7 @@ let ppFormula f =
     | Exi (x, f) -> sprintf "∃%s. %s" x (ppF right_most f Right)
     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
 
-  and addNecessaryParen outer_f right_most inner_f pos= 
+  and addNecessaryParen outer_f right_most inner_f pos = 
     let outer_p = precedence outer_f
     let inner_p = precedence inner_f
     let str = ppFormulaHelper inner_f right_most
