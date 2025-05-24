@@ -1,37 +1,83 @@
 module CNF
 
 open ProofSyntax
+open NewNameFunctions
 
 let toIFF f : Formula * (Proof -> Proof) * (Proof -> Proof) = 
-    let rec toIFFormFormula formula = 
+    let rec toIFFFormula formula = 
         match formula with
         | Top | Bot | Pred _ -> formula
-        | Neg f -> Neg (toIFFormFormula f)
-        | Con (f1, f2) -> Con (toIFFormFormula f1, toIFFormFormula f2)
-        | Dis (f1, f2) -> Dis (toIFFormFormula f1, toIFFormFormula f2)
-        | Imp (f1, f2) -> Dis (Neg (toIFFormFormula f1), toIFFormFormula f2)
+        | Neg f -> Neg (toIFFFormula f)
+        | Con (f1, f2) -> Con (toIFFFormula f1, toIFFFormula f2)
+        | Dis (f1, f2) -> Dis (toIFFFormula f1, toIFFFormula f2)
+        | Imp (f1, f2) -> Dis (Neg (toIFFFormula f1), toIFFFormula f2)
         | _ -> failwith "Can only handle propositional fragment right now."
-    let rec fromIFFormProof impl_free_formula formula proof_of_impl_free_formula : Proof =
+    
+    let rec toIFFProof newAssumptionName formula impl_free_formula proof_of_formula : Proof =
+        let toIFFProof, fromIFFProof = toIFFProof newAssumptionName, fromIFFProof newAssumptionName
+        match (formula, impl_free_formula) with
+        | _ when formula = impl_free_formula -> proof_of_formula
+        | (Neg f, Neg impl_free_f) ->
+            let NegI_assump = newAssumptionName ()
+            let l1 = proof_of_formula
+            let l2 = Assumption NegI_assump
+            let l3 = fromIFFProof impl_free_f f l2
+            let l4 = NegE (l3, l1)
+            NegI ((NegI_assump, impl_free_f), l4)
+        | (Con (f1, f2), Con (impl_free_f1, impl_free_f2)) ->
+            let proof_f1' = toIFFProof f1 impl_free_f1 (ConE1 proof_of_formula)
+            let proof_f2' = toIFFProof f2 impl_free_f2 (ConE2 proof_of_formula)
+            ConI (proof_f1', proof_f2')
+        | (Dis (f1, f2), Dis (impl_free_f1, impl_free_f2)) ->
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
+            let l1 = proof_of_formula
+            let l2 = Assumption box1_assump
+            let l3 = toIFFProof f1 impl_free_f1 l2
+            let box1 = DisI1 (l3, impl_free_f2)
+            let l4 = Assumption box2_assump
+            let l5 = toIFFProof f2 impl_free_f2 l4
+            let box2 = DisI2 (impl_free_f1, l5)
+            DisE (l1, (box1_assump, box1), (box2_assump, box2))
+            
+        | (Imp (f1, f2), Dis (Neg impl_free_f1, impl_free_f2)) ->
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
+            let l1 = proof_of_formula
+            let l2 = LEM f1
+            let l3 = Assumption box1_assump
+            let l4 = ImpE (l1, l3) // f2
+            let l5 = toIFFProof f2 impl_free_f2 l4
+            let box1 = DisI2 (Neg impl_free_f1, l5)
+            let l6 = Assumption box2_assump
+            let l7 = toIFFProof (Neg f1) (Neg impl_free_f1) l6
+            let box2 = DisI1 (l7, impl_free_f2)
+            let l9 = DisE (l2, (box1_assump, box1), (box2_assump, box2))
+            l9
+        | (contains_imp, without_imp) -> failwithf "The formula containing implications is not equivelent to the formula without implications: %s≢%s" (ppFormula formula) (ppFormula impl_free_formula)
+    
+    and fromIFFProof newAssumptionName impl_free_formula formula proof_of_impl_free_formula : Proof =
+        let toIFFProof, fromIFFProof = toIFFProof newAssumptionName, fromIFFProof newAssumptionName
         match (impl_free_formula, formula) with
         | _ when impl_free_formula = formula -> proof_of_impl_free_formula
         | (Dis (Neg (if1), if2), Imp (f1, f2)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let box1 =
                 let neg_if1_proof = Assumption box1_assump
-                let neg_f1_proof = fromIFFormProof (Neg if1) (Neg f1) neg_if1_proof
+                let neg_f1_proof = fromIFFProof (Neg if1) (Neg f1) neg_if1_proof
                 DisI1 (neg_f1_proof, f2)
             let box2 =
                 let if2_proof = Assumption box2_assump
-                let f2_proof = fromIFFormProof if2 f2 if2_proof
+                let f2_proof = fromIFFProof if2 f2 if2_proof
                 DisI2 (Neg f1, f2_proof)
             let neg_f1_dis_f2_proof =
                 DisE (proof_of_impl_free_formula, (box1_assump, box1), (box2_assump, box2))
-            let imp_assump = pickFreeAssumptionName [proof_of_impl_free_formula; neg_f1_dis_f2_proof] "imp"
-            let box3_assump = pickFreeAssumptionName [proof_of_impl_free_formula; neg_f1_dis_f2_proof] "box1"
-            let box4_assump = pickFreeAssumptionName [proof_of_impl_free_formula; neg_f1_dis_f2_proof] "box2"
+            let imp_assump = newAssumptionName ()
+            let box3_assump = newAssumptionName ()
+            let box4_assump = newAssumptionName ()
             let neg_f1_to_f1_impl_f2_proof =
-                let neg_f1_proof = Assumption box4_assump
+                let neg_f1_proof = Assumption box3_assump
                 let f1_proof = Assumption imp_assump
                 let bot_proof = NegE (f1_proof, neg_f1_proof)
                 let f2_proof = BotE (bot_proof, f2)
@@ -39,72 +85,34 @@ let toIFF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let f2_to_f1_impl_f2_proof =
                 let f2_proof = Assumption box4_assump
                 ImpI ((imp_assump, f1), f2_proof)
-            DisE (neg_f1_dis_f2_proof, (box4_assump, neg_f1_to_f1_impl_f2_proof), (box4_assump, f2_to_f1_impl_f2_proof))
+            DisE (neg_f1_dis_f2_proof, (box3_assump, neg_f1_to_f1_impl_f2_proof), (box4_assump, f2_to_f1_impl_f2_proof))
         | (Dis (if1, if2), Dis (f1, f2)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let if1_to_f1_dis_f2_proof =
-                let f1_proof = fromIFFormProof if1 f1 (Assumption box1_assump)
+                let f1_proof = fromIFFProof if1 f1 (Assumption box1_assump)
                 DisI1 (f1_proof, f2)
             let if2_to_f1_dis_f2_proof =
-                let f2_proof = fromIFFormProof if2 f2 (Assumption box2_assump)
+                let f2_proof = fromIFFProof if2 f2 (Assumption box2_assump)
                 DisI2 (f1, f2_proof)
             DisE (proof_of_impl_free_formula, (box1_assump, if1_to_f1_dis_f2_proof), (box2_assump, if2_to_f1_dis_f2_proof))
         | (Con (if1, if2), Con (f1, f2)) ->
-            ConI ((fromIFFormProof if1 f1 (ConE1 proof_of_impl_free_formula)), (fromIFFormProof if2 f2 (ConE2 proof_of_impl_free_formula)))
+            ConI ((fromIFFProof if1 f1 (ConE1 proof_of_impl_free_formula)), (fromIFFProof if2 f2 (ConE2 proof_of_impl_free_formula)))
         | (Neg if1, Neg f1) ->
-            let NegI_assump = pickFreeAssumptionName [proof_of_impl_free_formula] "NegI_assump"
+            let NegI_assump = newAssumptionName ()
             let l1 = proof_of_impl_free_formula
             let l2 = Assumption NegI_assump
-            let l3 = toIFFormProof f1 if1 l2
+            let l3 = toIFFProof f1 if1 l2
             let l4 = NegE (l3, l1)
             NegI ((NegI_assump, f1), l4)
         | _ -> failwithf "fromImplFree gone bad impl_free_formula: %s, formula: %s" (ppFormula impl_free_formula) (ppFormula formula)
 
-    and toIFFormProof formula impl_free_formula proof_of_formula : Proof =
-        match (formula, impl_free_formula) with
-        | _ when formula = impl_free_formula -> proof_of_formula
-        | (Neg f, Neg impl_free_f) ->
-            let NegI_assump = pickFreeAssumptionName [proof_of_formula] "NegI_assump"
-            let l1 = proof_of_formula
-            let l2 = Assumption NegI_assump
-            let l3 = fromIFFormProof impl_free_f f l2
-            let l4 = NegE (l3, l1)
-            NegI ((NegI_assump, impl_free_f), l4)
-        | (Con (f1, f2), Con (impl_free_f1, impl_free_f2)) ->
-            let proof_f1' = toIFFormProof f1 impl_free_f1 (ConE1 proof_of_formula)
-            let proof_f2' = toIFFormProof f2 impl_free_f2 (ConE2 proof_of_formula)
-            ConI (proof_f1', proof_f2')
-        | (Dis (f1, f2), Dis (impl_free_f1, impl_free_f2)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
-            let l1 = proof_of_formula
-            let l2 = Assumption box1_assump
-            let l3 = toIFFormProof f1 impl_free_f1 l2
-            let box1 = DisI1 (l3, impl_free_f2)
-            let l4 = Assumption box2_assump
-            let l5 = toIFFormProof f2 impl_free_f2 l4
-            let box2 = DisI2 (impl_free_f1, l5)
-            DisE (l1, (box1_assump, box1), (box2_assump, box2))
-            
-        | (Imp (f1, f2), Dis (Neg impl_free_f1, impl_free_f2)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
-            let l1 = proof_of_formula
-            let l2 = LEM f1
-            let l3 = Assumption box1_assump
-            let l4 = ImpE (l1, l3) // f2
-            let l5 = toIFFormProof f2 impl_free_f2 l4
-            let box1 = DisI2 (Neg impl_free_f1, l5)
-            let l6 = Assumption box2_assump
-            let l7 = toIFFormProof (Neg f1) (Neg impl_free_f1) l6
-            let box2 = DisI1 (l7, impl_free_f2)
-            let l9 = DisE (l2, (box1_assump, box1), (box2_assump, box2))
-            l9
-        | (contains_imp, without_imp) -> failwithf "The formula containing implications is not equivelent to the formula without implications: %s≢%s" (ppFormula formula) (ppFormula impl_free_formula)
+    let f_IF = toIFFFormula f
+    let name_fun proof = makeAssumptionCreatorFun proof "Assumption_IFF"
+    let toIFFProof proof = toIFFProof (name_fun [proof]) f f_IF proof
+    let fromIFFProof proof = fromIFFProof (name_fun [proof]) f_IF f proof
 
-    let f_IF = toIFFormFormula f
-    f_IF, toIFFormProof f f_IF, fromIFFormProof f_IF f
+    f_IF, toIFFProof , fromIFFProof 
 
 let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toNNFFormula formula =
@@ -118,7 +126,8 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | Neg (Dis (f1, f2)) -> Con (toNNFFormula (Neg f1), toNNFFormula (Neg f2))
         | _ -> failwithf "NNF expects formula to consist only of propositional connectives and be implication free: %s" (ppFormula formula)
     
-    let rec toNNFProof formula nnf_formula proof_of_formula =
+    let rec toNNFProof newAssumptionName formula nnf_formula proof_of_formula =
+        let toNNFProof = toNNFProof newAssumptionName
         match (formula, nnf_formula) with
         | _ when formula = nnf_formula -> proof_of_formula
         | (Neg (Neg f), f_nnf) ->
@@ -130,8 +139,8 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let proof2 = toNNFProof f2 f2_nnf (ConE2 proof_of_formula)
             ConI (proof1, proof2)
         | (Dis (f1, f2), Dis (f1_nnf, f2_nnf)) -> 
-            let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l1 = proof_of_formula
             let l2 = Assumption box1_assump
             let l3 = toNNFProof f1 f1_nnf l2
@@ -143,8 +152,8 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             l8
         | (Neg (Con (f1, f2)), Dis (neg_f1_nnf, neg_f2_nnf)) -> 
             let l1 = DeMorgansLawNegConForward f1 f2 proof_of_formula
-            let box1_assump = pickFreeAssumptionName [proof_of_formula; l1] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula; l1] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l2 = Assumption box1_assump
             let l3 = toNNFProof (Neg f1) neg_f1_nnf l2
             let box1 = DisI1 (l3, neg_f2_nnf)
@@ -162,7 +171,8 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             ConI (neg_f1_to_NNF_proof, neg_f2_to_NNF_proof)
         | _ -> failwithf "NNF expects formula to consist only of propositional connectives and be implication free: %s" (ppFormula formula)
 
-    let rec fromNNFProof nnf_formula formula proof_of_NNF_formula =
+    let rec fromNNFProof newAssumptionName nnf_formula formula proof_of_NNF_formula =
+        let fromNNFProof = fromNNFProof newAssumptionName
         match (nnf_formula, formula) with
         | _ when formula = nnf_formula -> proof_of_NNF_formula
         | (f_nnf, Neg (Neg f)) ->
@@ -173,8 +183,8 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let proof2 = fromNNFProof f2_nnf f2 (ConE2 proof_of_NNF_formula)
             ConI (proof1, proof2)
         | (Dis (f1_nnf, f2_nnf), Dis (f1, f2)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_NNF_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_NNF_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l1 = proof_of_NNF_formula
             let l2 = Assumption box1_assump
             let l3 = fromNNFProof f1_nnf f1 l2
@@ -185,8 +195,8 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let l8 = DisE (l1, (box1_assump, l4), (box2_assump, l7))
             l8
         | (Dis (neg_f1_nnf, neg_f2_nnf), Neg (Con (f1, f2))) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_NNF_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_NNF_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let box1 =
                 let neg_f1_proof = fromNNFProof neg_f1_nnf (Neg f1) (Assumption box1_assump)
                 DisI1 (neg_f1_proof, Neg f2)
@@ -203,9 +213,15 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             DeMorgansLawNegDisBackward f1 f2 neg_f1_con_neg_f2_proof
             
         | _ -> failwithf "NNF expects formula to consist only of propositional connectives and be implication free: %s" (ppFormula formula)
+    
+    let name_fun proof = makeAssumptionCreatorFun proof "Assumption_NNF"
     let f_IF, toIFProof, fromIFProof = toIFF f
     let f_NNF = toNNFFormula f_IF
-    f_NNF, (fun proof -> toNNFProof f_IF f_NNF (toIFProof proof)), (fun proof -> fromIFProof (fromNNFProof f_NNF f_IF proof))
+
+    let toNNFProof  proof  = toNNFProof (name_fun [proof]) f_IF f_NNF (toIFProof proof)
+    let fromNNFProof proof = fromIFProof (fromNNFProof (name_fun [proof]) f_NNF f_IF proof)
+
+    f_NNF, toNNFProof, fromNNFProof
 
 let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toDISTR f1 f2 =
@@ -222,12 +238,13 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | Dis (f1, f2) -> toDISTR (toCNFFormula f1) (toCNFFormula f2)
         | _ -> failwithf "We expect formula given to CNF to only consists of propositional connectives and on NNF: %s" (ppFormula formula)
 
-    let rec toDISTRProof formula distr_formula proof_of_formula =
+    let rec toDISTRProof newAssumptionName formula distr_formula proof_of_formula =
+        let toDISTRProof = toDISTRProof newAssumptionName
         match (formula, distr_formula) with
         | _ when formula = distr_formula -> proof_of_formula
         | (Dis ((Con (f11, f12)), f2), Con (distr_f11_f2, distr_f12_f2)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l1 = proof_of_formula
             let box1 =
                 let l2 = Assumption box1_assump
@@ -247,8 +264,8 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 ConI (l11, l13)
             DisE (l1, (box1_assump, box1), (box2_assump, box2))
         | (Dis (f1, (Con (f21, f22))), Con (distr_f1_f21, distr_f1_f22)) ->
-            let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l1 = proof_of_formula
             let box1 =
                 let l2 = Assumption box1_assump 
@@ -269,7 +286,8 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
             DisE (l1, (box1_assump, box1), (box2_assump, box2))
         | _ -> failwithf "toDISTR only expects propositional connectives or formulas on CNF! %s | distr_formula %s" (ppFormula formula) (ppFormula distr_formula)
 
-    let rec toCNFProof formula cnf_formula proof_of_formula =
+    let rec toCNFProof newAssumptionName formula cnf_formula proof_of_formula =
+        let toCNFProof = toCNFProof newAssumptionName
         match (formula, cnf_formula) with
         | _ when formula = cnf_formula -> proof_of_formula
         | (Con (f1, f2), Con (cnf1, cnf2)) ->
@@ -279,8 +297,8 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | (Dis (f1, f2), Con (_, _)) ->
             let cnf1 = toCNFFormula f1
             let cnf2 = toCNFFormula f2
-            let box1_assump = pickFreeAssumptionName [proof_of_formula] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_formula] "box2"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l1 = proof_of_formula
             let box1 =
                 let l2 = Assumption box1_assump
@@ -291,20 +309,21 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let l5 = toCNFProof f2 cnf2 l4
                 DisI2 (cnf1, l5)
             let cnf1_dis_cnf2 = DisE (l1, (box1_assump, box1), (box2_assump, box2))
-            toDISTRProof (Dis (cnf1, cnf2)) cnf_formula cnf1_dis_cnf2
+            toDISTRProof newAssumptionName (Dis (cnf1, cnf2)) cnf_formula cnf1_dis_cnf2
         | _ -> failwithf "CNF only expects propositional connectives or formulas on NNF! %s to %s" (ppFormula formula) (ppFormula cnf_formula)
 
-    let rec fromDISTRProof distr_formula formula proof_of_distr_formula =
+    let rec fromDISTRProof newAssumptionName distr_formula formula proof_of_distr_formula =
+        let fromDISTRProof = fromDISTRProof newAssumptionName
         match (distr_formula, formula) with
         | _ when formula = distr_formula -> proof_of_distr_formula
         | (Con (distr_f11_f2, distr_f12_f2), Dis ((Con (f11, f12)), f2)) ->
             let l1 = proof_of_distr_formula
             let l2 = fromDISTRProof distr_f11_f2 (Dis (f11, f2)) (ConE1 proof_of_distr_formula)
             let l3 = fromDISTRProof distr_f12_f2 (Dis (f12, f2)) (ConE2 proof_of_distr_formula)
-            let box1_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box1"
-            let box2_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box2"
-            let box3_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box3"
-            let box4_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box4"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
+            let box3_assump = newAssumptionName ()
+            let box4_assump = newAssumptionName ()
             let box3 =
                 let l4 = Assumption box3_assump
                 let box1 =
@@ -323,10 +342,10 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
             let l1 = proof_of_distr_formula
             let l2 = fromDISTRProof distr_f1_f21 (Dis (f1, f21)) (ConE1 proof_of_distr_formula)
             let l3 = fromDISTRProof distr_f1_f22 (Dis (f1, f22)) (ConE2 proof_of_distr_formula)
-            let box1_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box1"
-            let box2_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box2"
-            let box3_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box3"
-            let box4_assump = pickFreeAssumptionName [l1 ; l2 ; l3] "box4"
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
+            let box3_assump = newAssumptionName ()
+            let box4_assump = newAssumptionName ()
             let box1 =
                 let l4 = Assumption box1_assump
                 DisI1 (l4, Con (f21, f22))
@@ -343,7 +362,8 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
             DisE (l2, (box1_assump, box1), (box4_assump, box4))
         | _ -> failwithf "fromDISTR only expects propositional connectives or formulas already distributre! distr_formula %s | target formula %s" (ppFormula distr_formula) (ppFormula formula)
 
-    let rec fromCNFProof cnf_formula formula proof_of_CNF_formula =
+    let rec fromCNFProof newAssumptionName cnf_formula formula proof_of_CNF_formula =
+        let fromCNFProof = fromCNFProof newAssumptionName
         match (cnf_formula, formula) with
         | _ when cnf_formula = formula -> proof_of_CNF_formula
         | (Con (cnf1, cnf2), Con (f1, f2)) ->
@@ -353,9 +373,9 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | (Con (distr_cnf1, distr_cnf2), Dis (f1, f2)) ->
             let cnf1 = toCNFFormula f1
             let cnf2 = toCNFFormula f2
-            let cnf1_dis_cnf2 = fromDISTRProof cnf_formula (Dis (cnf1, cnf2)) proof_of_CNF_formula
-            let box1_assump = pickFreeAssumptionName [proof_of_CNF_formula ; cnf1_dis_cnf2] "box1"
-            let box2_assump = pickFreeAssumptionName [proof_of_CNF_formula ; cnf1_dis_cnf2] "box2"
+            let cnf1_dis_cnf2 = fromDISTRProof newAssumptionName cnf_formula (Dis (cnf1, cnf2)) proof_of_CNF_formula
+            let box1_assump = newAssumptionName ()
+            let box2_assump = newAssumptionName ()
             let l1 = cnf1_dis_cnf2
             let box1 =
                 let l2 = Assumption box1_assump
@@ -368,10 +388,14 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
             DisE (l1, (box1_assump, box1), (box2_assump, box2))
         | _ -> failwithf "fromCNF only expects propositional connectives or formulas already on CNF! CNF formula %s | target formula %s" (ppFormula cnf_formula) (ppFormula formula)
 
+    let name_fun proof = makeAssumptionCreatorFun proof "Assumption_CNF"
     let f_NNF, toNNFProof, fromNNFProof = toNNF f
     let f_CNF = toCNFFormula f_NNF
-    f_CNF, (fun proof -> toCNFProof f_NNF f_CNF (toNNFProof proof)), (fun proof -> fromNNFProof (fromCNFProof f_CNF f_NNF proof))
 
+    let toCNFProof  proof  = toCNFProof (name_fun [proof]) f_NNF f_CNF (toNNFProof proof)
+    let fromCNFProof proof = fromNNFProof (fromCNFProof (name_fun [proof]) f_CNF f_NNF proof)
+
+    f_CNF, toCNFProof, fromCNFProof
 let CNFFormulaEquivalence formula : Formula * (ProofSchema * ProofSchema) =
     let cnf_formula, toCNFProof, fromCNFProof = toCNF formula
     let pred_fun_arities = extractPredFunArities formula
@@ -383,7 +407,7 @@ let CNFFormulaEquivalence formula : Formula * (ProofSchema * ProofSchema) =
 
 type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
 
-let validFormulaUsingCNF f : bool * Proof Option =
+let validFormulaUsingCNF f : bool * Option<Proof> =
     let rec disHelperFormula pred_set cnf_formula =
         match cnf_formula with
         | Dis (f1, f2) -> 

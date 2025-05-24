@@ -21,7 +21,8 @@ let testClassicalProvedIntuitionistically () =
             let omega =
                 Map.toList proof_refs
                 |> List.map fst
-            match searchProcedureWithProof Map.empty max_depth proof_refs ((Set.empty, omega), (Active, succedent)) with
+            let newAssumptionName = NewNameFunctions.makeAssumptionCreatorFun (proof_refs |> Map.toList |> List.map snd) "AssumptionInversionProof"
+            match searchProcedureWithProof newAssumptionName Map.empty max_depth proof_refs ((Set.empty, omega), (Active, succedent)) with
             | Found proofs -> proofs
             | CutOff -> failwithf "This can't be proven - %s" proof_and_sequent
             | MaxDepth -> failwithf "This was not proven (hit max depth) - %s" proof_and_sequent

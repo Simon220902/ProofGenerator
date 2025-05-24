@@ -33,31 +33,6 @@ let rec usingAssumption assump_name proof : bool =
     | EqI   _ -> false
     | EqE   ((f, v_name), p1, p2) -> ra p1 || ra p2
 
-// let rec assumptionsUsed proof : Set<AssumpName> =
-//     let au = assumptionsUsed
-//     match proof with
-//     | Assumption an -> Set.singleton
-//     | EqE   (_, p1, p2)
-//     | Cut   (p1, (_, _, p2))
-//     | ExiE  (_, p1, (_, p2))
-//     | NegE  (p1, p2)
-//     | ImpE  (p1, p2)
-//     | ConI  (p1, p2) -> Set.union (au p1) (au p2)
-//     | DisE  (dis_p, (a1, p1), (a2, p2)) -> Set.unionMany [au dis_p; au p1; au p2]
-//     | ConE1 p
-//     | ConE2 p
-//     | ExiI  (_, p, _, _)
-//     | AllE  (p, _)
-//     | AllI  ((_,p), _)
-//     | ImpI  ((_, _), p)
-//     | NegI  ((_, _), p)
-//     | PBC   ((_, _), p)
-//     | BotE  (p, _)
-//     | DisI1 (p, _)
-//     | DisI2 (_, p) -> au p
-//     | TopI
-//     | EqI   _ -> Set.empty
-
 let rec alphaRenaming renamings active_assumptions proof =
     let ar = alphaRenaming renamings active_assumptions
     match proof with
