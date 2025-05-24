@@ -6,6 +6,8 @@ open ProofSyntax
 open PNF
 open ProofChecker
 open BoxProofSyntax
+open NewNameFunctions
+
 [<TestFixture>]
 type TestExtractTakenNamesP () =
     [<Test>]
