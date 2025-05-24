@@ -17,6 +17,7 @@
     <Compile Include="FormulaPrintingTest.fs" />
     <Compile Include="BoxProverTest.fs" />
     <Compile Include="ProofNormalizationTest.fs" />
+    <Compile Include="TruthTableTest.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

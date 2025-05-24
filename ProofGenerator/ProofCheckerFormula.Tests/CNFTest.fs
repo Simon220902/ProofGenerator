@@ -229,7 +229,7 @@ type TestCNFProof () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do
             let is_valid_cnf, validity_proof_opt = validFormulaUsingCNF formula
-            let is_valid_truth_table = validFormula_v2 formula
+            let is_valid_truth_table = validFormula formula |> fst
             Assert.AreEqual (is_valid_cnf, is_valid_truth_table)
             match validity_proof_opt with
             | Some proof -> 

@@ -3,22 +3,7 @@ namespace ProofCheckerFormula.Tests
 open System
 open NUnit.Framework
 open ProofSyntax
-// let rec ppFormulaHelper f i =
-//     let ppF = addNecessaryParen (i+1) f
-//     match f with
-//     | Top -> "⊤"
-//     | Bot -> "⊥"
-//     | Neg (Eq  (t1, t2)) -> sprintf "%s ≠ %s" (ppTerm t1) (ppTerm t2)
-//     | Neg f' -> sprintf "¬%s" (ppF f' Right)
-//     | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right) //⋀ ∧
-//     | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right) //⋁ ∨
-//     | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right) 
-//     | Pred (pn, terms) ->
-//       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
-//       else pn
-//     | All (x, f) -> sprintf "∀%s. %s" x (ppF f Right)
-//     | Exi (x, f) -> sprintf "∃%s. %s" x (ppF f Right)
-//     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
+
 [<TestFixture>]
 type FormulaPrintingTest () =
     let P = Pred ("P", [])

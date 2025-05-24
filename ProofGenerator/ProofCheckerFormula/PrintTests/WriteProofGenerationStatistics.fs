@@ -62,7 +62,7 @@ let WriteStatisticsForValidSeqeunts size num_preds =
     let formulas = generateAllFormulasOfSize size predicates
     List.iter (fun premise ->
         List.iter (fun succedent -> 
-            if validFormula_v2 (Imp (premise, succedent)) then
+            if validFormula (Imp (premise, succedent)) |> fst then
                 let sequent_size = getFormulaSize premise + getFormulaSize succedent
                 let proof_refs = Map.ofList [(premise, Assumption "premise")]
                 for method_name, proof_method in classical_proof_methods do
