@@ -3,7 +3,7 @@ module RiegerNishimuraExperiment
 open ProofSyntax
 open IntuitionisticCounterModels
 open DrawIntuitionisticCounterModels
-open InversionFocusedDerivations
+open InversionDerivation
 
 let rec generateCanonicalCounterModel n : WorldTree =
     let gen = generateCanonicalCounterModel

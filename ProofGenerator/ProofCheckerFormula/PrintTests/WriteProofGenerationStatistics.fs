@@ -6,7 +6,7 @@ open System.IO
 open ProofSyntax
 open FormulaGenerator
 open ProofNormalization
-open InversionFocusedDerivations
+open InversionDerivation
 open CNF
 open TruthTable
 

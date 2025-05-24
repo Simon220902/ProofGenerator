@@ -4,7 +4,7 @@ open ProofSyntax
 open ProofCheckHelper
 open CNF
 open ProofNormalization
-open InversionFocusedDerivations
+open InversionDerivation
 
 let printCNFProofs () =
     let P = Pred ("P", [])

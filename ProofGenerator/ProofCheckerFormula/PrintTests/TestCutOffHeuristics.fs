@@ -2,7 +2,7 @@ module TestCutOffHeuristics
 
 open ProofSyntax
 open ProofChecker
-open InversionFocusedDerivations
+open InversionDerivation
 open BoxProofSyntax
 
 let testClassicalProvedIntuitionistically () =

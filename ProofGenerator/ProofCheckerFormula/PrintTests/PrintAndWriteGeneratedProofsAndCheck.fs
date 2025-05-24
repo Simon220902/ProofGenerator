@@ -3,7 +3,7 @@ module PrintAndWriteGeneratedProofsAndCheck
 open ProofSyntax
 open BoxProofSyntax
 open ProofChecker
-open InversionFocusedDerivations
+open InversionDerivation
 open System.IO
 open ProofNormalization
 open PNF

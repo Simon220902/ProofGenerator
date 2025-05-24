@@ -1,4 +1,4 @@
-module InversionFocusedDerivations
+module InversionDerivation
 
 open ProofSyntax
 

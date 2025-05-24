@@ -3,7 +3,7 @@ module PrintIntuitionisticCounterModels
 open ProofSyntax
 open IntuitionisticCounterModels
 open TruthTable
-open InversionFocusedDerivations
+open InversionDerivation
 open DrawIntuitionisticCounterModels
 open FormulaGenerator
 
