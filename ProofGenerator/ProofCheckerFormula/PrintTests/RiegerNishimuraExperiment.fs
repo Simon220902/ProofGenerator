@@ -21,7 +21,6 @@ let rec phi_psi n : Formula*Formula =
         (Imp (phi_n_min_1, psi_n_min_1), (Dis (phi_n_min_1, psi_n_min_1)))
 
 let checkRiegerNishimuraFormulas () =
-    let disprove = disprove_iterative_deepening //disprove_alternative
     let check_in_counter_models f =
         let counter_models =
             let ø = Set.empty

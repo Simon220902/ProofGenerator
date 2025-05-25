@@ -10,7 +10,7 @@ open IntuitionisticCounterModels
 // type Transition = Set<PredName> * WorldID
 // type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
 
-let makeDotForKripkeModel (((w0, initial_atoms), relations) : KripkeModel') =
+let makeDotForKripkeModel (((w0, initial_atoms), relations) : KripkeModel) =
     let set_atoms_to_label atoms = String.concat ", " atoms
     
     let initial_arrow = sprintf "    start -> %i [label=\"%s\"];" w0 (set_atoms_to_label initial_atoms)

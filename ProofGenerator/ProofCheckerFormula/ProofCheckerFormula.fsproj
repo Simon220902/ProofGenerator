@@ -18,8 +18,9 @@
     <Compile Include="PNF.fs" />
     <Compile Include="TruthTable.fs" />
     <Compile Include="FormulaGenerator.fs" />
-    <Compile Include="InversionFocusedDerivations.fs" />
+    <Compile Include="InversionDerivation.fs" />
     <Compile Include="FocusedDerivations.fs" />
+    <Compile Include="LICSProofConstrutor.fs" />
     <Compile Include="LatexGenerator.fs" />
     <Compile Include="LambdaPrettyPrinter.fs" />
     <Compile Include="IntuitionisticCounterModels.fs" />
@@ -37,7 +38,6 @@
     <Compile Include="PrintTests/JSONFormula.fs" />
     <Compile Include="PrintTests/TestCutOffHeuristics.fs" />
     <Compile Include="PrintTests/PrintIntuitionisticCounterModels.fs" />
-    <Compile Include="PrintTests/PrintAllModels.fs" />
     <Compile Include="PrintTests/PrintPNFProofs.fs" />
     <Compile Include="PrintTests/RiegerNishimuraExperiment.fs" />
     <Compile Include="PrintTests/WriteProofGenerationStatistics.fs" />

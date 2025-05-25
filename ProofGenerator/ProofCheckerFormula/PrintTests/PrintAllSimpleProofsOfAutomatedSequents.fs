@@ -1,7 +1,7 @@
 module PrintAllSimpleProofsOfAutomatedSequents
 
 open System.Diagnostics
-open InversionFocusedDerivations
+open InversionDerivation
 open FormulaGenerator
 open ProofSyntax
 open ProofChecker
@@ -19,6 +19,13 @@ type testCount = Intuitionistic | Classical | Invalid
 let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
 let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
 let max_depth = 1000
+
+let checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent =
+    let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise'
+    let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent'
+    if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
+    then failwithf "Classically invalid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
+
 let testSequentMinimal premise succedent : testCount * int * int = 
     let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
@@ -32,16 +39,12 @@ let testSequentMinimal premise succedent : testCount * int * int =
         Map.toList antecedents
         |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
         |> Map.ofList
-    if not (validProof prem_lst succedent) then
-        let CRIP_opt = disprove_alternative (gamma, delta)
+    if not (validProof prem_lst succedent |> fst) then
+        let CRIP_opt = disprove (gamma, delta)
         if Option.isNone CRIP_opt then 
             failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
-        let (kripkeCounterModel,world_count) = makeCounterModel' (Option.get CRIP_opt)
-
-        let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise'
-        let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent'
-        if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
-        then failwithf "Classically invalid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
+        let (kripkeCounterModel,world_count) = makeCounterModel (Option.get CRIP_opt)
+        checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
         Invalid, world_count, -1
     else
         match iterativeDeepeningWithProof max_depth proof_refs succedent with
@@ -50,15 +53,11 @@ let testSequentMinimal premise succedent : testCount * int * int =
             let proof_depth = getProofDepth proof
             Intuitionistic, -1, proof_depth
         | None ->
-            let CRIP_opt = disprove_alternative (gamma, delta)
+            let CRIP_opt = disprove (gamma, delta)
             if Option.isNone CRIP_opt then 
                 failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
-            let (kripkeCounterModel, world_count) = makeCounterModel' (Option.get CRIP_opt) 
-
-            let antecedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel premise 
-            let succedent_forced_in_w1 = checkFormulaInModel kripkeCounterModel succedent 
-            if not (antecedent_forced_in_w1 &&  not succedent_forced_in_w1)
-            then failwithf "Classically valid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
+            let (kripkeCounterModel, world_count) = makeCounterModel (Option.get CRIP_opt) 
+            checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
                 check true (pred_fun_arities, antecedents, succedent, proof)
@@ -82,10 +81,10 @@ let testSequentMaximal premise succedent : testCount * int * int =
 
     let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
-    let intuitionistic_counter_model_opt = disprove_alternative (gamma, delta) |> Option.map makeCounterModel
-    let classic_counter_model = not (validProof prem_lst succedent)
+    let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
+    let classic_counter_model = not (validProof prem_lst succedent |> fst)
     let classical_cnf_proof = proveSequentCNF [premise] succedent
-
+    // let classical_LICS_proof = constructProofLICS proof_refs succedent
     match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model, classical_cnf_proof with
     | _, _, false, None -> failwithf "No cnf proof found for the classically valid sequent %s" (ppSequent antecedents succedent)
     | Some intuitionistic_proof, Some classical_proof, false, Some cnf_proof -> 
@@ -100,12 +99,14 @@ let testSequentMaximal premise succedent : testCount * int * int =
         check true cnf_proof
         let proof_depth = getProofDepth classical_proof
         if Option.isSome intuitionistic_counter_model_opt then
-            let world_count = intuitionistic_counter_model_opt |> Option.get |> Map.count 
+            let kripkeCounterModel,world_count = Option.get intuitionistic_counter_model_opt
+            checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
             Classical, world_count, proof_depth
         else failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
     | None, None, true, None ->
         if Option.isSome intuitionistic_counter_model_opt then 
-            let world_count = intuitionistic_counter_model_opt |> Option.get |> Map.count 
+            let kripkeCounterModel,world_count = Option.get intuitionistic_counter_model_opt
+            checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
             Invalid, world_count, -1
         else failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
     | Some intuitionistic_proof, None, _, _ -> failwithf "Found intuitionistic proof but not classical proof for %s" (ppSequent antecedents succedent)
