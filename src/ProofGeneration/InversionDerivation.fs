@@ -222,7 +222,8 @@ let rec searchProcedureWithProof newAssumptionName sequents_already_tried depth 
                 match Map.tryFind prem proof_refs with
                 | Some proof -> proof
                 | None -> failwithf "%s was not in already recorded proofs/premises." (ppFormula prem)
-            Found (BotL, BotE (bot_proof, f))
+            if f = Bot then Found (BotL, bot_proof)
+            else Found (BotL, BotE (bot_proof, f))
         | Exi _ | All _ -> failwithf "Only expecting propositional rules but got %s" (ppFormula f)
         | L ->
             ppRuleSeq "LL" seq
