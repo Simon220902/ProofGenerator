@@ -16,5 +16,6 @@ testreport:
 		-reports:"**/coverage.cobertura.xml" \
 		-targetdir:"coverage-report" \
 		-reporttypes:Html \
+
 clean:
 	dotnet clean
