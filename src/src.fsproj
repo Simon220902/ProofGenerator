@@ -39,6 +39,7 @@
     <Compile Include="PrintTests/PrintPNFProofs.fs" />
     <Compile Include="PrintTests/RiegerNishimuraExperiment.fs" />
     <Compile Include="PrintTests/WriteProofGenerationStatistics.fs" />
+    <Compile Include="PrintTests/PrintLICSExercises.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

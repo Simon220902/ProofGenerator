@@ -2,7 +2,6 @@ module FocusedDerivations
 
 open ProofSyntax
 
-
 (*
 The system presented in ATP chapter 4.3
 *)

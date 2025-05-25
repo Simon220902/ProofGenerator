@@ -176,7 +176,7 @@ let rec replaceNegationWithImplicationBot f =
 let ppSequent (antecedents : Map<AssumpName, Formula>) (succedent : Formula) =
   let antecedents_str =
     let antecedents_formulas = Map.toList antecedents |> List.map snd |> List.map ppFormula
-    if antecedents_formulas.Length > 0 then sprintf "%s " (String.concat "," antecedents_formulas)
+    if antecedents_formulas.Length > 0 then sprintf "%s " (String.concat ", " antecedents_formulas)
     else ""
   sprintf "%s⊢ %s" antecedents_str (ppFormula succedent)
 
