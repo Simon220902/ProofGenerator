@@ -9,7 +9,7 @@ let writeBoxProverProof () =
     let Q = Pred ("Q", [])
     let R = Pred ("R", [])
 
-    let filePath = "box_prover_proofs.elf"
+    let filePath = "generated/box_prover_proofs.elf"
 
     let check_1_2_1_y =
         let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0));("R", (PredType, 0))]

@@ -10,7 +10,7 @@ open System.IO
 let writeNormalizedCNFBoxProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
-    let filePath = "cnf_proofs.elf"
+    let filePath = "generated/cnf_proofs.elf"
     File.WriteAllText(filePath, "")
     let testCNFNormalize formula print_on_success test_name = 
         let (cnf_formula, (proofschema1, proofschema2)) = CNFFormulaEquivalence formula

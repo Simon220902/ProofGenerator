@@ -8,7 +8,7 @@ open System.IO
 
 let printAndWriteGeneratedProofsAndCheck () =
     let max_depth = 100
-    let filePath = "generated_proofs_focused.elf"
+    let filePath = "generated/generated_proofs_focused.elf"
     File.WriteAllText(filePath, "")
     let generateAndCheckProof proof_name (pred_fun_arities, antecedents, succedent) print_on_success =
 

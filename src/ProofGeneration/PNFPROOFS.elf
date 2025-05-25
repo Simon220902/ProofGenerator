@@ -1,0 +1,367 @@
+%abbrev
+neg_imp_to_dis : {p}{q}
+  ref (|- ~ (p => q)) -> proof (|- p /\ ~ q) =
+[p][q][@ref]
+(   ~ p \/ q assumption; [l1]
+    (   ~ p assumption; [l2]
+        (   p assumption; [l3]
+            bot by neg_e l3 l2 ; [l4]
+            q by bot_e l4
+        ) ; [imp_i_box]
+        p => q by imp_i imp_i_box
+    ) ; [dis_e_box1]
+    (   q assumption; [l5]
+        (   p assumption; [l6]
+            q by copy l5
+        ) ; [imp_i_box]
+        p => q by imp_i imp_i_box
+    ) ; [dis_e_box2]
+    p => q by dis_e l1 dis_e_box1 dis_e_box2 ; [l7]
+    bot by neg_e l7 @ref 
+) ; [neg_i_box_outer]
+~ (~ p \/ q) by neg_i neg_i_box_outer ; [l8]
+(   ~ (p /\ ~ q) assumption; [l9]
+    (   p assumption; [l10]
+        (   q assumption; [l11]
+            ~ p \/ q by dis_i2 l11 ; [l12]
+            bot by neg_e l12 l8
+        ) ; [neg_i_box1]
+        ~ q by neg_i neg_i_box1 ; [l13]
+        p /\ ~ q by con_i l10 l13 ; [l14]
+        bot by neg_e l14 l9
+    ) ; [neg_i_box2]
+    ~ p by neg_i neg_i_box2 ; [l15]
+    ~ p \/ q by dis_i1 l15 ; [l16]
+    bot by neg_e l16 l8
+) ; [pbc_box_outer]
+p /\ ~ q by pbc pbc_box_outer.
+
+% NEG %
+neg_exi : {P} 
+    proof (~ exi ([x] P x) , |- all ([x] ~ P x)) = 
+    [P]
+~ exi ([x] P x) premise; [l0]
+(   var [x']
+    (   P x' assumption; [l1]
+        exi ([x] P x) by exi_i x' l1 ; [l2]
+        bot by neg_e l2 l0
+    ) ; [case0]
+    ~ P x' by neg_i case0
+) ; [case1]
+all ([x] (~ P x)) by all_i case1.
+
+neg_exi_rev : {P} 
+    proof (all ([x] ~ P x) , |- ~ exi ([x] P x)) = 
+    [P]
+all ([x] ~ P x) premise; [l0]
+(   exi ([x] P x) assumption; [l1]
+    (   var [y]
+        P y assumption; [l2]
+        ~ P y by all_e y l0 ; [l3]
+        bot by neg_e l2 l3
+    ) ; [case2]
+    bot by exi_e l1 case2
+) ; [case1]
+~ exi ([x] P x) by neg_i case1.
+
+neg_all : {P}
+    proof (~ all ([x] P x) , |- exi ([x] ~ P x)) = 
+    [P]
+~ all ([x] P x) assumption; [l0]
+(   ~ exi ([x] ~ P x) assumption; [l1]
+    (   var [x']
+        (   ~ P x' assumption; [l2]
+            exi ([x] ~ P x) by exi_i x' l2 ; [l3]
+            bot by neg_e l3 l1
+        ) ; [case1]
+        P x' by pbc case1
+    ) ; [case2]
+    all ([x] P x) by all_i case2 ; [l5]
+    bot by neg_e l5 l0
+) ; [case3]
+exi ([x] ~ P x) by pbc case3.
+
+neg_all_rev : {P}
+    proof (exi ([x] ~ P x) , |- ~ all ([x] P x)) = 
+    [P]
+exi ([x] ~ P x) premise; [l0]
+(   all ([x] P x) assumption; [l1]
+    (   var [x]
+        ~ P x assumption; [l2]
+        P x by all_e x l1 ; [l3]
+        bot by neg_e l3 l2
+    ) ; [case1]
+    bot by exi_e l0 case1
+) ; [case2]
+~ all ([x] P x) by neg_i case2.
+
+% CON %
+
+con_all_left : {P}{q}
+    proof (((all ([x] P x)) /\ q) , |- all ([x] (P x /\ q))) = 
+    [P][q]
+(all ([x] P x)) /\ q premise; [l0]
+all ([x] P x) by con_e1 l0 ; [l1]
+q by con_e2 l0 ; [l2]
+(var [x']
+    P x' by all_e x' l1 ; [l3]
+    P x' /\ q by con_i l3 l2
+) ; [case1]
+all ([x] (P x /\ q)) by all_i case1.
+
+con_all_left_rev : {P}{q}{x'}
+    proof (all ([x] (P x /\ q)) , |- (all ([x] P x)) /\ q) = 
+    [P][q][x']
+all ([x] (P x /\ q)) premise; [l0]
+P x' /\ q by all_e x' l0 ; [l1]
+q by con_e2 l1 ; [l2]
+(   var [x'']
+    P x'' /\ q by all_e x'' l0 ; [l2]
+    P x'' by con_e1 l2
+) ; [case1]
+all ([x] P x) by all_i case1 ; [l3]
+(all ([x] P x)) /\ q by con_i l3 l2.
+
+con_exi_left: {P}{q}
+    proof (((exi ([x] P x)) /\ q) , |- exi ([x] (P x /\ q))) = 
+    [P][q]
+((exi ([x] P x)) /\ q) premise; [l0]
+exi ([x] P x) by con_e1 l0 ; [l1]
+q by con_e2 l0 ; [l2]
+(   var [x']
+    P x' assumption; [l3]
+    P x' /\ q by con_i l3 l2 ; [l4]
+    exi ([x] (P x /\ q)) by exi_i x' l4
+) ; [case1]
+exi ([x] (P x /\ q)) by exi_e l1 case1.
+
+con_exi_left_rev : {P}{q}
+    proof (exi ([x] P x /\ q) , |- exi ([x] P x) /\ q) = 
+    [P][q]
+exi ([x] P x /\ q) premise; [l0]
+(   var [x']
+    P x' /\ q assumption; [l1]
+    P x' by con_e1 l1 ; [l2]
+    exi ([x] P x) by exi_i x' l2 ; [l3]
+    q by con_e2 l1 ; [l4]
+    exi ([x] P x) /\ q by con_i l3 l4
+) ; [case1]
+exi ([x] P x) /\ q by exi_e l0 case1.
+
+% DIS %
+
+dis_all_left : {P}{q} 
+    proof ((all ([x] P x)) \/ q , |- all ([x] (P x \/ q))) = 
+    [P][q]
+all ([x] P x) \/ q premise; [l0]
+(   all ([x] P x) assumption; [l1]
+    (var [x']
+        P x' by all_e x' l1 ; [l2]
+        P x' \/ q by dis_i1 l2
+    ) ; [case1]
+    all ([x] (P x \/ q)) by all_i case1
+) ; [case2]
+(   q assumption; [l3]
+    (var [x']
+        P x' \/ q by dis_i2 l3
+    ) ; [case3]
+    all ([x] (P x \/ q)) by all_i case3
+) ; [case4]
+all ([x] (P x \/ q)) by dis_e l0 case2 case4.
+
+dis_all_left_rev : {P}{q}
+    proof (all ([x] (P x \/ q)) , |- (all ([x] P x)) \/ q) = 
+    [P][q]
+all ([x] (P x \/ q)) premise; [l0]
+q \/ ~ q by lem ; [l1]
+(   q assumption; [l2]
+    all ([x] P x) \/ q by dis_i2 l2
+) ; [case1]
+(   ~ q assumption; [l3]
+    (   var [x']
+        P x' \/ q by all_e x' l0 ; [l4]
+        (   P x' assumption; [l5]
+            P x' by copy l5
+        ) ; [case11]
+        (   q assumption; [l6]
+            bot by neg_e l6 l3 ; [l7]
+            P x' by bot_e l7
+        ) ; [case12]
+        P x' by dis_e l4 case11 case12
+    ) ; [box1]
+    all ([x] P x) by all_i box1 ; [l8]
+    all ([x] P x) \/ q by dis_i1 l8
+) ; [case2]
+all ([x] P x) \/ q by dis_e l1 case1 case2.
+
+dis_exi_left: {P}{q}{x'}
+    proof (((exi ([x] P x)) \/ q) , |- exi ([x] (P x \/ q))) = 
+    [P][q][x']
+(exi ([x] P x)) \/ q premise; [l0]
+(   exi ([x] P x) assumption; [l1]
+    (var[x'']
+        P x'' assumption; [l2]
+        P x'' \/ q by dis_i1 l2 ; [l3]
+        exi ([x] (P x \/ q)) by exi_i x'' l3
+    ) ; [case11]
+    exi ([x] (P x \/ q)) by exi_e l1 case11
+) ; [case1]
+(   q assumption; [l4]
+    P x' \/ q by dis_i2 l4 ; [l5]
+    exi ([x] (P x \/ q)) by exi_i x' l5
+) ; [case2]
+exi ([x] (P x \/ q)) by dis_e l0 case1 case2.
+
+dis_exi_left_rev: {P}{q}
+    proof (exi ([x] P x \/ q) , |- exi ([x] P x) \/ q) = 
+    [P][q]
+exi ([x] P x \/ q) premise; [l0]
+(   var [x']
+    P x' \/ q assumption; [l1]
+    (   P x' assumption; [l2]
+        exi ([x] P x) by exi_i x' l2 ; [l3]
+        exi ([x] P x) \/ q by dis_i1 l3 
+    ) ; [case1]
+    (   q assumption; [l4]
+        exi ([x] P x) \/ q by dis_i2 l4 
+    ) ; [case2]
+    exi ([x] P x) \/ q by dis_e l1 case1 case2
+) ; [case3]
+exi ([x] P x) \/ q by exi_e l0 case3.  
+
+% IMP %
+
+imp_exi_left: {P}{q}
+     proof (exi ([x] P x) => q , |- all ([x] P x => q)) = 
+    [P][q]
+exi ([x] P x) => q assumption; [l0]
+(   var [x']
+    (   P x' assumption; [l1]
+        exi ([x] P x) by exi_i x' l1 ; [l2]
+        q by imp_e l2 l0
+    ) ; [case1]
+    P x' => q by imp_i case1
+) ; [case2]
+all ([x] P x => q) by all_i case2.
+
+imp_exi_left_rev: {P}{q}
+     proof (all ([x] (P x => q)) , |- ((exi ([x] P x)) => q)) = 
+    [P][q]
+all ([x] (P x => q)) premise; [l0]
+
+(   exi ([x] P x) assumption; [l2]
+    (   var [x]
+        P x assumption; [l3]
+        P x => q by all_e x l0 ; [l4]
+        q by imp_e l3 l4
+    ) ; [case1]
+    q by exi_e l2 case1
+) ; [case2]
+((exi ([x] P x)) => q) by imp_i case2.
+   
+imp_exi_right: {p}{Q}{x''}
+     proof (p => exi ([x] Q x) , |- exi ([x] (p => Q x))) = 
+    [p][Q][x'']
+p => exi ([x] Q x) assumption; [l0]
+(   ~ exi ([x] (p => Q x)) assumption; [l1]
+    (   var [x']
+        (   p => Q x' assumption; [l2]
+            exi ([x] p => Q x) by exi_i x' l2 ; [l3]
+            bot by neg_e l3 l1
+        ) ; [case3]
+        ~ (p => Q x') by neg_i case3 ; [l4]
+        p /\ ~ Q x' by neg_imp_to_dis (p) (Q x') l4
+    ) ; [case2]
+    all ([x] p /\ ~ Q x) by all_i case2 ; [l5]
+    p /\ ~ Q x'' by all_e x'' l5 ; [l6]
+    p by con_e1 l6 ; [l8]
+    exi ([x] Q x) by imp_e l8 l0 ; [l9]
+    (   var [x''']
+        Q x''' assumption; [l10]
+        p /\ ~ Q x''' by all_e x''' l5 ; [l11]
+        ~ Q x''' by con_e2 l11 ; [l12]
+        bot by neg_e l10 l12
+    ) ; [exi_e_box]
+    bot by exi_e l9 exi_e_box
+) ; [case1]
+exi ([x] (p => Q x)) by pbc case1.   
+
+imp_exi_right_rev: {p}{Q}  
+   proof (exi ([x] p => Q x) , |- p => exi ([x] Q x)) = 
+    [p][Q]
+exi ([x] p => Q x) premise; [l0]
+(   p assumption; [l1]
+    (   var [x]
+        p => Q x assumption; [l2]
+        Q x by imp_e l1 l2 ; [l3]
+        exi ([x] Q x) by exi_i x l3
+    ) ; [case2]
+    exi ([x] Q x) by exi_e l0 case2
+) ; [case3]
+p => exi ([x] Q x) by imp_i case3.
+
+imp_all_left: {P}{q}{x''}
+    proof (all ([x] P x) => q , |- exi ([x] P x => q)) = 
+    [P][q][x'']
+all ([x] P x) => q premise; [l0]
+(   ~ exi ([x] P x => q) assumption; [l1]
+    (   var [x']
+        (   P x' => q assumption; [l2]
+            exi ([x] P x => q) by exi_i x' l2 ; [l3]
+            bot by neg_e l3 l1
+        ) ; [case1]
+        ~ (P x' => q) by neg_i case1 ; [l4]
+        P x' /\ ~ q by neg_imp_to_dis (P x') q l4
+    ) ; [all_i_box]
+    all ([x] P x /\ ~ q) by all_i all_i_box ; [l21]
+    P x'' /\ ~ q by all_e x'' l21 ; [l22]
+    ~ q by con_e2 l22 ; [l23]
+    (   var [x']
+        P x' /\ ~ q by all_e x' l21 ; [l24]
+        P x' by con_e1 l24
+    ) ; [case12]
+    all ([x] P x) by all_i case12 ; [l25]
+    q by imp_e l25 l0 ; [l26]
+    bot by neg_e l26 l23
+) ; [pbc_box]
+exi ([x] P x => q) by pbc pbc_box.
+
+imp_all_left_rev: {P}{q}
+    proof (exi ([x] P x => q) , |- all ([x] P x) => q) = 
+    [P][q]
+exi ([x] P x => q) premise; [l0]
+(   var [x']
+    P x' => q assumption; [l1]
+    (   all ([x] P x) assumption; [l2]
+        P x' by all_e x' l2 ; [l3]
+        q by imp_e l3 l1
+    ) ; [case2]
+    all ([x] P x) => q by imp_i case2
+) ; [case1]
+all ([x] P x) => q by exi_e l0 case1.
+
+all_imp_right: {p}{Q}
+     proof (p => ((all ([x] Q x))) , |- all ([x] (p => Q x))) = 
+    [p][Q]
+p => ((all ([x] Q x))) premise; [l0]
+(   var [x']
+    (   p assumption; [l1]
+        all ([x] Q x) by imp_e l1 l0 ; [l2]
+        Q x' by all_e x' l2
+    ) ; [case1]
+    p => Q x' by imp_i case1
+) ; [case2]
+all ([x] (p => Q x)) by all_i case2.
+
+imp_all_right_rev: {p}{Q}
+     proof (all ([x] (p => Q x)) , |- p => all ([x] Q x)) = 
+    [p][Q]
+all ([x] (p => Q x)) premise; [l0]
+(   p assumption; [l1]
+    (   var [x]
+        p => Q x by all_e x l0 ; [l2]
+        Q x by imp_e l1 l2
+    ) ; [case1]
+    all ([x] Q x) by all_i case1
+) ; [case2]
+p => all ([x] Q x) by imp_i case2.

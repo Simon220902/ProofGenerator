@@ -10,7 +10,7 @@ open PNF
 
 let printAndWriteGeneratedProofsAndCheck () =
     let max_depth = 2000
-    let filePath = "generated_proofs.elf"
+    let filePath = "generated/generated_proofs.elf"
     File.WriteAllText(filePath, "")
     let generateAndCheckProof proof_name (pred_fun_arities, antecedents, succedent) print_on_success =
         let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
