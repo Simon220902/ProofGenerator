@@ -1,7 +1,6 @@
 module NewNameFunctions
 
 open ProofSyntax
-open ProofChecker
 
 let rec pickNewName taken name =
     if Set.contains name taken then pickNewName taken (name + "'")

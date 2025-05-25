@@ -7,13 +7,13 @@
 
   <ItemGroup>
     <Compile Include="Core/ProofSyntax.fs" />
+    <Compile Include="Core/NewNameFunctions.fs" />
     <Compile Include="Core/OccursFreeIn.fs" />
     <Compile Include="Core/Substitute.fs" />
     <Compile Include="Core/ProofChecker.fs" />
     <Compile Include="Core/ProofNormalization.fs" />
     <Compile Include="CounterModels/TruthTable.fs" />
     <Compile Include="Core/FormulaGenerator.fs" />
-    <Compile Include="Core/NewNameFunctions.fs" />
     <Compile Include="Printing/BoxProofSyntax.fs" />
     <Compile Include="Printing/LatexGenerator.fs" />
     <Compile Include="Printing/LambdaPrettyPrinter.fs" />

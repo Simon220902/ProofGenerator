@@ -209,6 +209,22 @@ type TestCNFProof () =
     let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]   
 
     [<Test>]
+    member this.TestConCNFProofs () =
+        let formula = Con (Dis (Con (P,Q), Neg Q), P)
+
+        let succedent, toCNFProof, fromCNFProof = toCNF formula
+
+        let premise = Assumption "Premise"
+        let proof_to_CNF = toCNFProof premise
+        let proof_from_CNF = fromCNFProof premise
+
+        let result_to_CNF = check true (pred_fun_arities, Map.ofList [("Premise", formula)], succedent, proof_to_CNF)
+        let result_from_CNF = check true (pred_fun_arities, Map.ofList [("Premise", succedent)], formula, proof_from_CNF)
+
+        Assert.IsNull result_to_CNF
+        Assert.IsNull result_from_CNF
+
+    [<Test>]
     member this.TestMultipleCNFProofs () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do

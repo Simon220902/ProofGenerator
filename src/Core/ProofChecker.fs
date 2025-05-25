@@ -7,23 +7,6 @@ exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula
 exception ConsistencyError of string
 exception ProofError of string * Formula
 
-let rec extractVariablesTerm (term : Term) = 
-    match term with
-    | Var x -> Set.singleton x
-    | Fun (fn, terms) -> List.map extractVariablesTerm terms |> Set.unionMany
-
-let rec extractVariables (formula : Formula) : Set<VarName> =  
-  match formula with
-  | Top | Bot -> Set.empty
-  | Neg f' -> extractVariables f'
-  | Con (f1, f2)
-  | Dis (f1, f2)
-  | Imp (f1, f2) -> Set.union (extractVariables f1) (extractVariables f2)
-  | Pred (_, terms)-> List.map extractVariablesTerm terms |> Set.unionMany
-  | All (var_name, f')
-  | Exi (var_name, f') -> Set.remove var_name (extractVariables f')
-  | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
-
 let rec extractTopLevelActiveVariables (introduced : Set<VarName>) (proof : Proof) : Set<VarName> =
   let used_variables =
     match proof with

@@ -1,11 +1,7 @@
 module ProofNormalization
 
 open ProofSyntax
-let rec newName active_assumptions old_name =
-    let new_name = old_name + "'"
-    if Set.contains new_name active_assumptions 
-    then newName active_assumptions new_name
-    else new_name
+open NewNameFunctions
 
 // USING ATP Reduction rules: pp. 7-14
 let rec usingAssumption assump_name proof : bool =
@@ -39,51 +35,51 @@ let rec alphaRenaming renamings active_assumptions proof =
     | Assumption a ->
         match Map.tryFind a renamings with
         | Some new_name -> Assumption new_name
-        | None -> Assumption a
+        | None -> proof
     | DisE  (dis_p, (a1, p1), (a2, p2)) ->
         let (a1', p1') =
             if Set.contains a1 active_assumptions then
-                let a1' = newName active_assumptions a1
+                let a1' = pickNewName active_assumptions a1
                 (a1', alphaRenaming (Map.add a1 a1' renamings) (Set.add a1' active_assumptions) p1)
             else  (a1, alphaRenaming renamings (Set.add a1 active_assumptions) p1)
         let (a2', p2') =
             if Set.contains a2 active_assumptions then
-                let a2' = newName active_assumptions a2
+                let a2' = pickNewName active_assumptions a2
                 (a2', alphaRenaming (Map.add a2 a2' renamings) (Set.add a2' active_assumptions) p2)
             else  (a2, alphaRenaming renamings (Set.add a2 active_assumptions) p2)
         DisE (ar dis_p, (a1', p1'), (a2', p2'))
     | ImpI  ((a, f), p) ->
         let (a', p') =
             if Set.contains a active_assumptions then
-                let a' = newName active_assumptions a
+                let a' = pickNewName active_assumptions a
                 (a', alphaRenaming (Map.add a a' renamings) (Set.add a' active_assumptions) p)
             else (a, alphaRenaming renamings (Set.add a active_assumptions) p)
         ImpI  ((a', f), p')
     | NegI  ((a, f), p) ->
         let (a', p') =
             if Set.contains a active_assumptions then
-                let a' = newName active_assumptions a
+                let a' = pickNewName active_assumptions a
                 (a', alphaRenaming (Map.add a a' renamings) (Set.add a' active_assumptions) p)
             else (a, alphaRenaming renamings (Set.add a active_assumptions) p)
         NegI  ((a', f), p')
     | Cut   (p1, (a2, f2, p2)) ->
         let (a2', p2') =
             if Set.contains a2 active_assumptions then
-                let a2' = newName active_assumptions a2
+                let a2' = pickNewName active_assumptions a2
                 (a2', alphaRenaming (Map.add a2 a2' renamings) (Set.add a2' active_assumptions) p2)
             else  (a2, alphaRenaming renamings (Set.add a2 active_assumptions) p2)
         Cut (ar p1, (a2', f2, p2'))
     | PBC   ((a, f), p) ->
         let (a', p') =
             if Set.contains a active_assumptions then
-                let a' = newName active_assumptions a
+                let a' = pickNewName active_assumptions a
                 (a', alphaRenaming (Map.add a a' renamings) (Set.add a' active_assumptions) p)
             else (a, alphaRenaming renamings (Set.add a active_assumptions) p)
         PBC  ((a', f), p')
     | ExiE  (a2, p1, (v2, p2)) ->
         let (a2', p2') =
             if Set.contains a2 active_assumptions then
-                let a2' = newName active_assumptions a2
+                let a2' = pickNewName active_assumptions a2
                 (a2', alphaRenaming (Map.add a2 a2' renamings) (Set.add a2' active_assumptions) p2)
             else  (a2, alphaRenaming renamings (Set.add a2 active_assumptions) p2)
         ExiE (a2', ar p1, (v2, p2'))
@@ -110,8 +106,6 @@ let rec replaceAssumption assump_name replacement_proof proof : Proof = //active
     | ConE2 p ->  ConE2 (ra p)
     | ConI  (p1, p2) -> ConI  (ra p1, ra p2) 
     | DisE  (dis_p, (a1, p1), (a2, p2)) ->
-        // let p1' = if Set.contains a1 dangerous_assumptions then ra (replaceAssumption active_assumptions dangerous_assumptions a1 (Assumption "new_name") p1) else ra p1
-        // let p2' = if a2 = assump_name then p2 else ra p2
         let p1' = if a1 = assump_name then p1 else ra p1
         let p2' = if a2 = assump_name then p2 else ra p2
         DisE  (ra dis_p, (a1, p1'), (a2, p2'))
@@ -128,7 +122,7 @@ let rec replaceAssumption assump_name replacement_proof proof : Proof = //active
     | BotE  (bot_p, f) -> BotE  (ra bot_p, f)
     | Cut (p1, (a, f, p2)) ->
         let p2' = if a = assump_name then p2 else ra p2
-        Cut (p1, (a, f, p2'))
+        Cut (ra p1, (a, f, p2'))
     // Classic Propositional Rules
     | PBC   ((a_name, f), p) -> 
         let p' = if a_name = assump_name then p else ra p
@@ -159,25 +153,17 @@ let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSch
             | ConI (_, p') -> p'
             | p' -> ConE2 p'
         | ConI  (p1, p2) -> ConI (np p1, np p2)
-            // match (np p1, np p2) with
-            // | (ConE1 (p_and1) , ConE2 (p_and2)) when p_and1 = p_and2 -> p_and1 // Corresponds to opposite direction of expansion rule p. 8, will this ever be hit?
-            // | (p1', p2') -> ConI (p1', p2')
-        
         | DisE  (dis_p, (a1, p1), (a2, p2)) ->
             match np dis_p with
             | DisI1 (dis1_p, _) -> replaceAssumption a1 dis1_p p1 |> np
             | DisI2 (_, dis2_p) -> replaceAssumption a2 dis2_p p2 |> np
             | dis_p' -> DisE (dis_p', (a1, np p1), (a2, np p2))
-        
         | DisI1 (p1, f2) -> DisI1 (np p1, f2)
         | DisI2 (f1, p2) -> DisI2 (f1, np p2) 
-        
-        
         | ImpE  (p1, p2) ->
             match (np p1, np p2) with
             | (ImpI ((lhs_a, lhs_f), rhs_p), p2') -> np (replaceAssumption lhs_a p2' rhs_p)
             | (p1', p2') -> ImpE (p1', p2')
-
         | ImpI  ((a_name, lhs_f), p) -> ImpI  ((a_name, lhs_f), np p)
         | NegE  (p, neg_p) -> 
             let p' = np p
@@ -193,7 +179,6 @@ let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSch
             match np p with
             | NegE (p1, p1_neg) when p1_neg = Assumption a_name && (not (usingAssumption a_name p1)) -> np p1
             | p' -> PBC   ((a_name, f), p') 
-            // PBC   ((a_name, f), np p)
         // Intuitionistic First-Order Rules
         | ExiE  (a_name, p1, (v_name, p2)) -> ExiE  (a_name, np p1, (v_name, np p2))
         | ExiI  (f, p, t, v_name) -> ExiI  (f, np p, t, v_name)

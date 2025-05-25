@@ -11,6 +11,7 @@ test:
 	dotnet test
 
 testreport:
+	-rm -rf UNITtests/TestResults/*
 	dotnet test --collect:"XPlat Code Coverage"
 	reportgenerator \
 		-reports:"**/coverage.cobertura.xml" \
