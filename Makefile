@@ -12,7 +12,9 @@ test:
 
 testreport:
 	dotnet test --collect:"XPlat Code Coverage"
-	reportgenerator -reports:"**/coverage.cobertura.xml" -targetdir:"coverage-report" -reporttypes:Html
-
+	reportgenerator \
+		-reports:"**/coverage.cobertura.xml" \
+		-targetdir:"coverage-report" \
+		-reporttypes:Html \
 clean:
 	dotnet clean
