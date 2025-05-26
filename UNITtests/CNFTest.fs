@@ -229,7 +229,9 @@ type TestCNFProof () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do
             let succedent, toCNFProof, fromCNFProof = toCNF formula
-
+            let b, counter_opt = equivalentFormulas formula succedent
+            if not b then Assert.Fail ()
+            if Option.isSome counter_opt then Assert.Fail ()
             let premise = Assumption "Premise"
             let proof_to_CNF = toCNFProof premise
             let proof_from_CNF = fromCNFProof premise

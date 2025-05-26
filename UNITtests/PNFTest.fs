@@ -107,7 +107,7 @@ type TestPCNF () =
         let result_to_PCNF   = check true proof_schema_to
         let result_from_PCNF = check true proof_schema_from
 
-        let boxproof = makeBoxProof proof_schema_to
-        printfn "%s" (ppBoxProof boxproof)
+        // let boxproof = makeBoxProof proof_schema_to
+        // printfn "%s" (ppBoxProof boxproof)
         Assert.IsNull result_to_PCNF
         Assert.IsNull result_from_PCNF

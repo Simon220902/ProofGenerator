@@ -158,3 +158,11 @@ type TestValidProof () =
         let antecedents = [Pred ("A", []); Pred ("B", [])]
         let succedent = Imp (Pred ("A", []), Pred ("B", []))
         Assert.AreEqual ((true, None), validProof antecedents succedent)
+
+[<TestFixture>]
+type TestPpTruthTable () =
+    [<Test>]
+    member this.Test1 () =   
+        let f =  Con (Imp (Pred ("A", []), Pred ("B", [])), Dis (Pred ("C", []), Pred ("D", [])))
+        let s = ppTruthTable f
+        Assert.IsNotNull s
