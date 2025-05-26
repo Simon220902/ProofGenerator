@@ -22,25 +22,7 @@ type Formula =
   | Exi of VarName * Formula
   | Eq  of Term * Term
 
-let precedence = function
-  | Top | Bot | Pred _ -> 6
-  | Eq _ -> 5
-  | Neg _ -> 4
-  | Con _ -> 3
-  | Dis _ -> 2
-  | Imp _ -> 1
-  | All _ | Exi _ -> 0
-
 type associativity = NonAssociative | LeftAssociative | RightAssociative
-
-let associativity = function
-  | Top | Bot | Pred _ -> NonAssociative
-  | Neg _ -> NonAssociative 
-  | Eq _ -> RightAssociative
-  | Con _ -> LeftAssociative
-  | Dis _ -> LeftAssociative
-  | Imp _ -> RightAssociative
-  | All _ | Exi _ -> NonAssociative 
 
 type Pos = | Left | Right
 
@@ -68,6 +50,22 @@ let ppFormula f =
     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
 
   and addNecessaryParen outer_f right_most inner_f pos = 
+    let precedence = function
+      | Top | Bot | Pred _ -> 6
+      | Eq _ -> 5
+      | Neg _ -> 4
+      | Con _ -> 3
+      | Dis _ -> 2
+      | Imp _ -> 1
+      | All _ | Exi _ -> 0
+    let associativity = function
+      | Top | Bot | Pred _ -> NonAssociative
+      | Neg _ -> NonAssociative 
+      | Eq _ -> RightAssociative
+      | Con _ -> LeftAssociative
+      | Dis _ -> LeftAssociative
+      | Imp _ -> RightAssociative
+      | All _ | Exi _ -> NonAssociative 
     let outer_p = precedence outer_f
     let inner_p = precedence inner_f
     let str = ppFormulaHelper inner_f right_most
@@ -170,8 +168,6 @@ let rec replaceNegationWithImplicationBot f =
   | Imp (f1, f2) -> Imp (rni f1, rni f2)
   | All (v, f) -> All (v, rni f)
   | Exi (v, f) -> Exi (v, rni f)
-
-
 
 let ppSequent (antecedents : Map<AssumpName, Formula>) (succedent : Formula) =
   let antecedents_str =
