@@ -6,6 +6,7 @@ open ProofSyntax
 open CNF
 open ProofChecker
 open BoxProofSyntax
+open ProofMacros
 
 
 [<TestFixture>]

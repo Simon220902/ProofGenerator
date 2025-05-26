@@ -2,6 +2,7 @@ module PrintProofsAndCheck
 
 open ProofSyntax
 open ProofCheckHelper
+open ProofMacros
 
 let printProofsAndCheck () = 
     printfn "\n============ TESTING OF proof checker ============"

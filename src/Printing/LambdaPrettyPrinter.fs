@@ -3,6 +3,8 @@ module LambdaPrettyPrinter
 open ProofSyntax
 open ProofChecker
 open Substitute
+open NewNameFunctions
+
 (*
   Goals:
   - Ensuring "minimal syntax" is sufficient we want to be able to do Bi-directional type-checking.

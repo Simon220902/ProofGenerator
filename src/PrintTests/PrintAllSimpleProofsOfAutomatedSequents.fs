@@ -4,15 +4,13 @@ open System.Diagnostics
 open InversionDerivation
 open FormulaGenerator
 open ProofSyntax
+open ProofUtilityFunctions
 open ProofChecker
 open TruthTable
 open FSharp.Collections.ParallelSeq
 open System.Threading
-open BoxProofSyntax
 open IntuitionisticCounterModels
-open DrawIntuitionisticCounterModels
 open System
-open GeneratingAllIntuitionisticCounterModels
 open CNF
 
 type testCount = Intuitionistic | Classical | Invalid

@@ -1,8 +1,10 @@
 module LICSProofConstructor
 
 open ProofSyntax
+open ProofUtilityFunctions
 open NewNameFunctions
 open TruthTable
+open ProofMacros
 let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let pred_names =
         List.fold (fun pred_names formula ->

@@ -3,6 +3,7 @@ module WriteBoxProverProof
 open ProofSyntax
 open BoxProofSyntax
 open System.IO
+open ProofMacros
 
 let writeBoxProverProof () =
     let P = Pred ("P", [])

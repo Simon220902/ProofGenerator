@@ -6,20 +6,20 @@ open ProofSyntax
 open PNF
 open ProofChecker
 open BoxProofSyntax
-open NewNameFunctions
+open ProofUtilityFunctions
 
 [<TestFixture>]
 type TestExtractTakenNamesP () =
     [<Test>]
     member this.TestEqI () =
         let eqi = EqI (Var "x")
-        let taken_name = extractTakenNamesP eqi
+        let taken_name = extractAllVariableNames eqi
         Assert.AreEqual (Set.singleton "x", taken_name)
     
     [<Test>]
     member this.TestEqE () =
         let eqe = EqE ((Eq (Var "a'", Var "b"), "c"), EqI (Var "d"), EqI (Var "e"))
-        let taken_names = extractTakenNamesP eqe
+        let taken_names = extractAllVariableNames eqe
         Assert.AreEqual (Set.ofList ["c"; "d"; "e"], taken_names)
 
 [<TestFixture>]
@@ -98,12 +98,16 @@ type TestPCNF () =
         let f4 = Exi ("x", Pred ("D", [Var "x"]))
         let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let f_PCNF, toPCNF, fromPCNF = toPCNF f
-        let proof_to_renaming = toPCNF (Assumption "Premise")
-        let proof_from_renaming = fromPCNF (Assumption "Premise")
+        let proof_to_PCNF = toPCNF (Assumption "Premise")
+        let proof_from_PCNF = fromPCNF (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("A", (PredType, 1)) ; ("B", (PredType, 1));("C", (PredType, 1)) ; ("D", (PredType, 1))]
+        
+        let proof_schema_to = (pred_fun_arities, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF) |> ProofNormalization.normalizeProof
+        let proof_schema_from = (pred_fun_arities, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF) |> ProofNormalization.normalizeProof
+        let result_to_PCNF   = check true proof_schema_to
+        let result_from_PCNF = check true proof_schema_from
 
-        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PCNF, proof_to_renaming)
-        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PCNF], f, proof_from_renaming)
-
-        Assert.IsNull result_to_renaming
-        Assert.IsNull result_from_renaming
+        let boxproof = makeBoxProof proof_schema_to
+        printfn "%s" (ppBoxProof boxproof)
+        Assert.IsNull result_to_PCNF
+        Assert.IsNull result_from_PCNF

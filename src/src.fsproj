@@ -7,7 +7,9 @@
 
   <ItemGroup>
     <Compile Include="Core/ProofSyntax.fs" />
+    <Compile Include="Core/ProofUtilityFunctions.fs" />
     <Compile Include="Core/NewNameFunctions.fs" />
+    <Compile Include="Core/ProofMacros.fs" />
     <Compile Include="Core/OccursFreeIn.fs" />
     <Compile Include="Core/Substitute.fs" />
     <Compile Include="Core/ProofChecker.fs" />
@@ -20,7 +22,6 @@
     <Compile Include="CounterModels/IntuitionisticCounterModels.fs" />
     <Compile Include="CounterModels/GeneratingAllIntuitionisticCounterModels.fs" />
     <Compile Include="ProofGeneration/CNF.fs" />
-    <Compile Include="ProofGeneration/PNFMacros.fs" />
     <Compile Include="ProofGeneration/PNF.fs" />
     <Compile Include="ProofGeneration/InversionDerivation.fs" />
     <Compile Include="ProofGeneration/LICSProofConstrutor.fs" />

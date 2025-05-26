@@ -1,7 +1,9 @@
 module CNF
 
 open ProofSyntax
+open ProofUtilityFunctions
 open NewNameFunctions
+open ProofMacros
 
 let toIFF f : Formula * (Proof -> Proof) * (Proof -> Proof) = 
     let rec toIFFFormula formula = 

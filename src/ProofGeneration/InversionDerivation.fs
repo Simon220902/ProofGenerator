@@ -1,6 +1,7 @@
 module InversionDerivation
 
 open ProofSyntax
+open ProofMacros
 
 (*
 The system presented in ATP chapter 4.1

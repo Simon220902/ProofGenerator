@@ -1,6 +1,7 @@
 module RiegerNishimuraExperiment
 
 open ProofSyntax
+open ProofUtilityFunctions
 open IntuitionisticCounterModels
 open DrawIntuitionisticCounterModels
 open InversionDerivation

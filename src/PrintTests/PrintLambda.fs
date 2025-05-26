@@ -2,8 +2,9 @@ module PrintLambda
 
 open LambdaPrettyPrinter
 open ProofSyntax
+open ProofUtilityFunctions
 open ProofChecker
-open BoxProofSyntax
+open ProofMacros
 
 let lambdaPPHelper proof_name (pred_fun_arities, antecedents, succedent, proof) =
     printfn "\n%s: %s" proof_name (ppSequent antecedents succedent)

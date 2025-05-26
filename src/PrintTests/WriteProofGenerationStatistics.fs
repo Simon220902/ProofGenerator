@@ -1,26 +1,14 @@
 module WriteProofGenerationStatistics
 
-open System
 open System.Diagnostics
 open System.IO
 open ProofSyntax
+open ProofUtilityFunctions
 open FormulaGenerator
 open ProofNormalization
 open InversionDerivation
 open CNF
 open TruthTable
-
-let rec getFormulaSize f =
-    match f with
-    | Top | Bot | Pred _ | Eq _ -> 1
-    | Neg f
-    | All (_, f)
-    | Exi (_, f) ->
-      getFormulaSize f + 1
-    | Con (f1, f2)
-    | Dis (f1, f2)
-    | Imp (f1, f2) ->
-        getFormulaSize f2 + getFormulaSize f1 + 1
 
 let inversionMethod proof_refs succedent = 
     iterativeDeepeningWithProof 1000 proof_refs succedent |> ignore
