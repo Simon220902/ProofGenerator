@@ -161,11 +161,11 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             match f1 with
             | All (v_name, f1') -> 
                 let new_var_name = newVariableName ()
-                let reformed_proof = negAll f_cur (newAssumptionName (), newAssumptionName ()) new_var_name proof
+                let reformed_proof = negAll (v_name, f1') newAssumptionName new_var_name proof
                 toPNFProof (Exi (v_name, Neg f1')) f_goal reformed_proof
             | Exi (v_name, f1') -> 
                 let new_var_name = newVariableName ()
-                negExi f_cur (newAssumptionName ()) new_var_name proof
+                negExi (v_name, f1') newAssumptionName new_var_name proof
                 |> toPNFProof (All (v_name, Neg f1')) f_goal
             | _ -> 
                 let f1' = toPNFFormula f1
@@ -177,21 +177,21 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             match f1 with
             | All (v_name, f1') ->
                 let new_var_name = newVariableName ()
-                conAllLeft f_cur new_var_name proof
+                conAllLeft v_name new_var_name proof
                 |> toPNFProof (All (v_name, Con (f1', f2))) f_goal
             | Exi (v_name, f1') -> 
                 let new_var_name = newVariableName ()
-                conExiLeft f_cur (newAssumptionName ()) new_var_name proof
+                conExiLeft (v_name, f1', f2) newAssumptionName new_var_name proof
                 |> toPNFProof (Exi (v_name, Con (f1', f2))) f_goal
             | _->   
                 match f2 with
                 | All (v_name, f2') ->
                     let new_var_name = newVariableName ()
-                    conAllRight f_cur new_var_name proof
+                    conAllRight v_name new_var_name proof
                     |> toPNFProof (All (v_name, Con (f1, f2'))) f_goal
                 | Exi (v_name, f2') -> 
                     let new_var_name = newVariableName ()
-                    conExiRight f_cur (newAssumptionName ()) new_var_name proof
+                    conExiRight (v_name, f1, f2') newAssumptionName new_var_name proof
                     |> toPNFProof (Exi (v_name, Con (f1, f2'))) f_goal
                 | _->  
                     let p1 = ConE1 proof
@@ -204,21 +204,21 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             match f1 with
             | All (v_name, f1') ->
                 let new_var_name = newVariableName ()
-                disAllLeft f_cur (newAssumptionName (), newAssumptionName ()) new_var_name proof
+                disAllLeft (v_name, f1', f2) newAssumptionName new_var_name proof
                 |> toPNFProof (All (v_name, Dis (f1', f2))) f_goal
             | Exi (v_name, f1') -> 
                 let new_var_name = newVariableName ()
-                disExiLeft f_cur (newAssumptionName (), newAssumptionName (), newAssumptionName ()) new_var_name proof
+                disExiLeft (v_name, f1', f2) newAssumptionName new_var_name proof
                 |> toPNFProof (Exi (v_name, Dis (f1', f2))) f_goal
             | _-> 
                 match f2 with
                 | All (v_name, f2') ->
                     let new_var_name = newVariableName ()
-                    disAllRight f_cur (newAssumptionName (), newAssumptionName ()) new_var_name proof
+                    disAllRight (v_name, f1, f2') newAssumptionName new_var_name proof
                     |> toPNFProof (All (v_name, Dis (f1, f2'))) f_goal
                 | Exi (v_name, f2') -> 
                     let new_var_name = newVariableName ()
-                    disExiRight f_cur (newAssumptionName (), newAssumptionName (), newAssumptionName ()) new_var_name proof
+                    disExiRight (v_name, f1, f2') newAssumptionName new_var_name proof
                     |> toPNFProof (Exi (v_name, Dis (f1, f2'))) f_goal
                 | _-> 
                     let f1' = toPNFFormula f1
@@ -234,24 +234,22 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             | All (v_name, f1') -> 
                 let new_var_name1 = newVariableName ()
                 let new_var_name2 = newVariableName ()
-                let assumptions = List.init 10 (fun i -> newAssumptionName ())
-                impAllLeft f_cur assumptions new_var_name1 new_var_name2 proof
+                impAllLeft (v_name, f1', f2) newAssumptionName new_var_name1 new_var_name2 proof
                 |> toPNFProof (Exi (v_name, Imp (f1', f2))) f_goal
             | Exi (v_name, f1') -> 
                 let new_var_name = newVariableName ()
-                impExiLeft f_cur (newAssumptionName ()) new_var_name proof
+                impExiLeft (v_name, f1') newAssumptionName new_var_name proof
                 |> toPNFProof (All (v_name, Imp (f1', f2))) f_goal
             | _->  
                 match f2 with
                 | All (v_name, f2') -> 
                     let new_var_name = newVariableName ()
-                    impAllRight f_cur (newAssumptionName ()) new_var_name proof
+                    impAllRight (v_name, f1) newAssumptionName new_var_name proof
                     |> toPNFProof (All (v_name, Imp (f1, f2'))) f_goal
                 | Exi (v_name, f2') ->
                     let new_var_name1 = newVariableName ()
                     let new_var_name2 = newVariableName ()
-                    let assumptions = List.init 11 (fun i -> newAssumptionName ())
-                    impExiRight f_cur assumptions new_var_name1 new_var_name2 proof
+                    impExiRight (v_name, f1, f2') newAssumptionName new_var_name1 new_var_name2 proof
                     |> toPNFProof (Exi (v_name, Imp (f1, f2'))) f_goal
                 | _-> 
                     let f1' = toPNFFormula f1

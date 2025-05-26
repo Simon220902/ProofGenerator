@@ -3,11 +3,9 @@ module PNFMacros
 open ProofSyntax
 open Substitute
     
-let negAll (phi : Formula) (box1_assump, box2_assump) (v_name': VarName) (proof : Proof) =
-    let v_name, f1 =
-        match phi with
-        | Neg (All (v_name, f1)) -> v_name, f1
-        | _ -> failwith "psi was not an neg(all(...))"
+let negAll (v_name, f1) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Assumption box1_assump
     let l3 = Assumption box2_assump
@@ -20,11 +18,8 @@ let negAll (phi : Formula) (box1_assump, box2_assump) (v_name': VarName) (proof 
     let l9 = NegE (l8, l1)
     PBC ((box1_assump, Neg (Exi (v_name, Neg f1))), l9)
 
-let negExi (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
-    let v_name, f1 =
-        match phi with
-        | Neg (Exi (v_name, f1)) -> v_name, f1
-        | _ -> failwith "psi was not an neg(exi(...))"
+let negExi (v_name, f1) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
     let l1 = proof
     let l3 = Assumption box1_assump
     let l4 = ExiI (f1, l3, Var v_name', v_name)
@@ -33,11 +28,7 @@ let negExi (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
     let l6 = NegI ((box1_assump, f1'), l5)
     AllI ((v_name', l6), v_name)
 
-let conAllLeft (phi : Formula) (v_name': VarName) (proof : Proof) =
-    let v_name =
-        match phi with
-        | Con (All (v_name, _), _) -> v_name
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let conAllLeft (v_name : VarName) (v_name': VarName) (proof : Proof) =
     let l1 = proof
     let l2 = ConE1 l1
     let l3 = ConE2 l1
@@ -46,11 +37,8 @@ let conAllLeft (phi : Formula) (v_name': VarName) (proof : Proof) =
     let l6 = ConI (l5, l3)
     AllI ((v_name', l6), v_name)
 
-let conExiLeft (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Con (Exi (v_name, f1), f2) -> v_name, f1, f2
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let conExiLeft (v_name, f1, f2) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
     let l1 = proof
     let l2 = ConE1 l1
     let l3 = ConE2 l1
@@ -60,11 +48,7 @@ let conExiLeft (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
     let l7 = ExiI (Con (f1, f2), l6, Var v_name', v_name)
     ExiE (box1_assump, l2, (v_name', l7))
 
-let conAllRight (phi : Formula) (v_name': VarName) (proof : Proof) =
-    let v_name =
-        match phi with
-        | Con (_, All (v_name, _)) -> v_name
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let conAllRight v_name (v_name': VarName) (proof : Proof) =
     let l1 = proof
     let l2 = ConE1 l1
     let l3 = ConE2 l1
@@ -73,11 +57,8 @@ let conAllRight (phi : Formula) (v_name': VarName) (proof : Proof) =
     let l6 = ConI (l2, l5)
     AllI ((v_name', l6), v_name)
 
-let conExiRight (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Con (f1, Exi (v_name, f2)) -> v_name, f1, f2
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let conExiRight (v_name, f1, f2) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
     let l1 = proof
     let l2 = ConE1 l1
     let l3 = ConE2 l1
@@ -87,11 +68,9 @@ let conExiRight (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
     let l7 = ExiI (Con (f1, f2), l6, Var v_name', v_name)
     ExiE (box1_assump, l3, (v_name', l7))
 
-let disAllLeft (phi : Formula) (box1_assump, box2_assump) (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Dis (All (v_name, f1), f2) -> v_name, f1, f2
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let disAllLeft (v_name, f1, f2) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Assumption box1_assump
     // Var x'
@@ -105,11 +84,10 @@ let disAllLeft (phi : Formula) (box1_assump, box2_assump) (v_name': VarName) (pr
     let l10 = AllI ((v_name', l9), v_name)
     DisE (l1, (box1_assump, l6), (box2_assump, l10))
 
-let disExiLeft (phi : Formula) (box1_assump, box2_assump, box3_assump) (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Dis (Exi (v_name, f1), f2) -> v_name, f1, f2
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let disExiLeft (v_name, f1, f2) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
+    let box3_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Assumption box1_assump
     // Var x'
@@ -122,11 +100,9 @@ let disExiLeft (phi : Formula) (box1_assump, box2_assump, box3_assump) (v_name':
     let l10 = ExiI (Dis(f1, f2), l9, Var v_name, v_name)
     DisE (l1, (box1_assump, l7), (box3_assump, l10))
 
-let disAllRight (phi : Formula) (box1_assump, box2_assump) (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Dis (f1, All (v_name, f2)) -> v_name, f1, f2
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let disAllRight (v_name, f1, f2) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Assumption box1_assump
     // Var x'
@@ -140,11 +116,10 @@ let disAllRight (phi : Formula) (box1_assump, box2_assump) (v_name': VarName) (p
     let l10 = AllI ((v_name', l9), v_name)
     DisE (l1, (box1_assump, l5), (box2_assump, l10))
 
-let disExiRight (phi : Formula) (box1_assump, box2_assump, box3_assump) (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Dis (f1, Exi (v_name, f2)) -> v_name, f1, f2
-        | _ -> failwith "psi was not an Con(All(...), ...)"
+let disExiRight (v_name, f1, f2) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
+    let box3_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Assumption box1_assump
     let l3 = DisI1 (l2, f2)
@@ -157,19 +132,15 @@ let disExiRight (phi : Formula) (box1_assump, box2_assump, box3_assump) (v_name'
     let l10 = ExiE (box3_assump, l5, (v_name', l9))
     DisE (l1, (box1_assump, l4), (box2_assump, l10))
 
-let negImpToDisNeg (phi : Formula) (assumptions : List<string>) (proof : Proof) =
-    let box1_assump = assumptions.[0]
-    let box2_assump = assumptions.[1]
-    let box3_assump = assumptions.[2]
-    let box4_assump = assumptions.[3]
-    let box5_assump = assumptions.[4]
-    let box6_assump = assumptions.[5]
-    let box7_assump = assumptions.[6]
-    let box8_assump = assumptions.[7]
-    let f1, f2 =
-        match phi with
-        | Neg (Imp(f1,f2)) -> f1,f2
-        | _ -> failwithf "Expecting Neg (Imp) but got %s" (ppFormula phi)
+let negImpToDisNeg (f1, f2) newAssumptionName (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
+    let box3_assump = newAssumptionName ()
+    let box4_assump = newAssumptionName ()
+    let box5_assump = newAssumptionName ()
+    let box6_assump = newAssumptionName ()
+    let box7_assump = newAssumptionName ()
+    let box8_assump = newAssumptionName ()
     let l1 = Assumption box1_assump
     let l2 = Assumption box2_assump
     let l3 = Assumption box3_assump
@@ -196,15 +167,9 @@ let negImpToDisNeg (phi : Formula) (assumptions : List<string>) (proof : Proof) 
     let l24 = NegE (l23, l13)
     PBC ((box6_assump, Neg (Con(f1, Neg f2))), l24)
 
-let impAllLeft (phi : Formula) assumptions (v_name': VarName) (v_name'': VarName) (proof : Proof) =
-    let box1_assump, box2_assump, assumptions' = 
-        match assumptions with
-        | a1::a2::rst -> a1, a2, rst
-        | _ -> failwithf "Expected 10 assumptions but got %A" assumptions
-    let v_name, f1, f2 =
-        match phi with
-        | Imp (All (v_name, f1),f2) -> v_name,f1,f2
-        | _ -> failwithf "Expecting Imp (All ..., ...) but got %s" (ppFormula phi)
+let impAllLeft (v_name, f1, f2) newAssumptionName (v_name': VarName) (v_name'': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
     
     let l1 = proof
     let l2 = Assumption box1_assump
@@ -214,7 +179,7 @@ let impAllLeft (phi : Formula) assumptions (v_name': VarName) (v_name'': VarName
     let l6 = NegE (l5, l2)
     let f1' = substitute (Var v_name') v_name f1
     let l7 = NegI ((box2_assump, Imp (f1' ,f2)), l6)
-    let l32 = negImpToDisNeg (Neg (Imp (f1', f2))) assumptions' l7
+    let l32 = negImpToDisNeg (f1', f2) newAssumptionName l7
     let l33 = AllI ((v_name', l32), v_name)
     let l34 = AllE (l33, Var v_name)
     let l35 = ConE2 l34
@@ -226,11 +191,8 @@ let impAllLeft (phi : Formula) assumptions (v_name': VarName) (v_name'': VarName
     let l41 = NegE (l40, l35)
     PBC ((box1_assump, Neg (Exi (v_name, Imp (f1, f2)))), l41)
 
-let impExiLeft (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Imp (Exi (v_name, f1), f2) -> v_name,f1,f2
-        | _ -> failwithf "Expecting Imp (All ..., ...) but got %s" (ppFormula phi)
+let impExiLeft (v_name, f1) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Var "x'"
     let l3 = Assumption box1_assump
@@ -240,11 +202,8 @@ let impExiLeft (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
     let l6 = ImpI ((box1_assump, f1'), l5)
     AllI ((v_name', l6), v_name)
 
-let impAllRight (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
-    let v_name, f1, f2 =
-        match phi with
-        | Imp (f1, All (v_name, f2)) -> v_name,f1,f2
-        | _ -> failwithf "Expecting Imp (All ..., ...) but got %s" (ppFormula phi)
+let impAllRight (v_name, f1) newAssumptionName (v_name': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Var "x'"
     let l3 = Assumption box1_assump
@@ -253,17 +212,10 @@ let impAllRight (phi : Formula) box1_assump (v_name': VarName) (proof : Proof) =
     let l6 = ImpI ((box1_assump, f1), l5)
     AllI ((v_name', l6), v_name)
 
-let impExiRight (phi : Formula) assumptions (v_name': VarName) (v_name'': VarName) (proof : Proof) =
-    let box1_assump, box2_assump, box3_assump, assumptions' = 
-        match assumptions with
-        | a1::a2::a3::rst -> a1, a2, a3, rst
-        | _ -> failwithf "Expected 11 assumptions but got %A" assumptions
-    
-    let v_name, f1, f2 =
-        match phi with
-        | Imp (f1,Exi (v_name, f2)) -> v_name,f1,f2
-        | _ -> failwithf "Expecting Imp (All ..., ...) but got %s" (ppFormula phi)
-    
+let impExiRight (v_name, f1, f2) newAssumptionName (v_name': VarName) (v_name'': VarName) (proof : Proof) =
+    let box1_assump = newAssumptionName ()
+    let box2_assump = newAssumptionName ()
+    let box3_assump = newAssumptionName ()
     let l1 = proof
     let l2 = Assumption box1_assump
     let l3 = Var "x'"
@@ -272,7 +224,7 @@ let impExiRight (phi : Formula) assumptions (v_name': VarName) (v_name'': VarNam
     let l6 = NegE (l5, l2)
     let f2' = substitute (Var v_name') v_name f2
     let l7 = NegI ((box2_assump, Imp (f1, f2')), l6)
-    let l32 = negImpToDisNeg (Neg (Imp (f1, f2'))) assumptions' l7
+    let l32 = negImpToDisNeg (f1, f2') newAssumptionName l7
     let l33 = AllI ((v_name', l32), v_name)
     let l34 = AllE (l33, Var v_name)
     let l35 = ConE1 l34
