@@ -1,7 +1,9 @@
 module ProofChecker
 open ProofSyntax
+open ProofUtilityFunctions
 open OccursFreeIn
 open Substitute
+open NewNameFunctions
 
 exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
 exception ConsistencyError of string
@@ -171,31 +173,45 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
     match f1 with
     | Exi (x, f) ->
       // x' does not occur in Gamma, f.
-      if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
-      // Gamma, P[x'/x]
-      let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-      let active_variables' = Set.add x' active_variables
-      let f2 = cp_consistency classical pred_fun_arities active_variables' active_assumptions' proof2
-      if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
-      else f2
+      if Set.contains x' active_variables then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
+        let x' = pickNewName active_variables (x' + "'")
+        let proof' = failwith "Not yet implemented" //In proof substitute all mentions of x with x'
+        let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
+        let active_variables' = Set.add x' active_variables
+        let f2 = cp_consistency classical pred_fun_arities active_variables' active_assumptions' proof2
+        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
+        else f2
+      else
+        let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
+        let active_variables' = Set.add x' active_variables
+        let f2 = cp_consistency classical pred_fun_arities active_variables' active_assumptions' proof2
+        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
+        else f2
     | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
   
   | ExiI (f', proof, term, x') -> 
     let f = cp proof
-    if (substitute term x' f') =  f then Exi (x', f')
+    if (substitute term x' f') =  f then Exi (x', f') // Check that term only uses parameters or bound variables
     else raise (CheckingError (sprintf "Proof of %A, did not match (%A)[%A/%s]" f f' term x', active_assumptions, proof, Some f))
 
   | AllE  (proof, term) ->
     match cp proof with
-    | All (x, f) -> substitute term x f
+    | All (x, f) -> substitute term x f // Check that term only uses parameters or bound variables
     | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
 
   | AllI ((x', proof), x) ->
-    if Set.contains x' active_variables then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
-    let active_variables' = Set.add x' active_variables
-    let f = cp_consistency classical pred_fun_arities active_variables' active_assumptions proof
-    if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
-    All (x, substitute (Var x) x' f)
+    if Set.contains x' active_variables then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
+      let x' = pickNewName active_variables (x' + "'")
+      let active_variables' = Set.add x' active_variables
+      let proof' = failwith "Not yet implemented" //In proof substitute all mentions of x with x'
+      let f = cp_consistency classical pred_fun_arities active_variables' active_assumptions proof
+      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
+      All (x, substitute (Var x) x' f)
+    else 
+      let active_variables' = Set.add x' active_variables
+      let f = cp_consistency classical pred_fun_arities active_variables' active_assumptions proof
+      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
+      All (x, substitute (Var x) x' f)
 
   | EqI t -> Eq (t, t)
 
@@ -207,10 +223,6 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
       if f2 <> substitute t1 x f' then raise (CheckingError ("Antecedent contained non valid replacements of the variable x in EqE", active_assumptions, proof, Some f1))
       else substitute t2 x f'
     | not_eq_f -> raise (CheckingError ("Antecedent to EqE was not an equal formula", active_assumptions, proof, Some not_eq_f))
-
-
-let getActiveVariables antecedents =
-  Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
 
 /// Checks the correctness of a ProofSchema.
 ///
