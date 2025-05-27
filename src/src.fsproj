@@ -25,6 +25,7 @@
     <Compile Include="ProofGeneration/PNF.fs" />
     <Compile Include="ProofGeneration/InversionDerivation.fs" />
     <Compile Include="ProofGeneration/LICSProofConstrutor.fs" />
+    <Compile Include="ProofGeneration/Skolemization.fs" />
     <Compile Include="Printing/DrawIntuitionisticCounterModels.fs" />
     <Compile Include="PrintTests/ProofCheckHelper.fs" />
     <Compile Include="PrintTests/PrintCNFProofs.fs" />

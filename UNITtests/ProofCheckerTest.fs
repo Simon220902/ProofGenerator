@@ -300,11 +300,14 @@ type TestTestOverlapingParameters () =
     member this.TestFail1 () =
         let antecedent = Pred ("P", [Var "x"])
         let succedent = All ("x", Pred ("P", [Var "x"]))
-        let assumptions = Map.ofList [("premise", antecedent)]
+        let antecedents = Map.ofList [("premise", antecedent)]
         let proof = AllI (("x", (Assumption "premise")), "x")
         let pred_fun_arities = extractPredFunArities antecedent
+        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+        // printfn "1"
+        // printfn "%s" (ppBoxProof boxProof)
         try
-            check false (pred_fun_arities, assumptions, succedent, proof)
+            check false (pred_fun_arities, antecedents, succedent, proof)
             Assert.Fail ()
         with
             |_ -> Assert.Pass ()  
@@ -323,6 +326,9 @@ type TestTestOverlapingParameters () =
         let proof = ConI (l3, l2)
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
+        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+        // printfn "2"
+        // printfn "%s" (ppBoxProof boxProof)
         Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, proof))
 
 
@@ -340,6 +346,9 @@ type TestTestOverlapingParameters () =
         
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
+        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+        // printfn "3"
+        // printfn "%s" (ppBoxProof boxProof)
         Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, proof))
 
     [<Test>]
@@ -362,6 +371,9 @@ type TestTestOverlapingParameters () =
         let succedent = All ("x", Dis (Pred ("P", [Var "x"]), Pred ("Q", [])))
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
+        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l11)
+        // printfn "4"
+        // printfn "%s" (ppBoxProof boxProof)
         Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, l11))
 
     [<Test>]
@@ -393,6 +405,9 @@ type TestTestOverlapingParameters () =
         let l43 = PBC ((box1_assump, Neg (Exi ("x", Imp (P, Qx)))), l42)
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
+        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l43)
+        // printfn "5"
+        // printfn "%s" (ppBoxProof boxProof)
         Assert.IsNull (check true (pred_fun_arities, antecedents, succedent, l43))
 
     [<Test>]
@@ -409,6 +424,7 @@ type TestTestOverlapingParameters () =
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
         // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l7)
+        // printfn "6"
         // printfn "%s" (ppBoxProof boxProof)
         Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, l7))
      
