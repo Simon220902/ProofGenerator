@@ -24,6 +24,7 @@ let DblNegI (phi : Formula) (proof : Proof) =
   let DblNegI_assump = pickFreeAssumptionName [proof] "DblNegI_assump"
   NegI ((DblNegI_assump, Neg (phi)), NegE (proof, Assumption DblNegI_assump))
 
+// ~(phi \/ psi) |- ~phi /\ ~psi
 let DeMorgansLawNegDisForward (phi : Formula) (psi : Formula) (proof : Proof) =
   let newAssumptionName = makeAssumptionCreatorFun [proof] "DeMorgansLawNegDisForward"
   let box1_assump = newAssumptionName ()
@@ -39,6 +40,7 @@ let DeMorgansLawNegDisForward (phi : Formula) (psi : Formula) (proof : Proof) =
   let l7 = NegI ((box2_assump, psi), box2)
   ConI (l4, l7)
 
+// ~phi /\ ~psi |- ~(phi \/ psi)
 let DeMorgansLawNegDisBackward (phi : Formula) (psi : Formula) (proof : Proof) =
   let newAssumptionName = makeAssumptionCreatorFun [proof] "DeMorgansLawNegDisBackward"
   let box1_assump = newAssumptionName ()
@@ -55,6 +57,7 @@ let DeMorgansLawNegDisBackward (phi : Formula) (psi : Formula) (proof : Proof) =
   let box3 = DisE (l2, (box1_assump, box1), (box2_assump, box2))
   NegI ((box3_assump, Dis (phi, psi)), box3)
 
+// ~(phi /\ psi) |- ~phi \/ ~psi
 let DeMorgansLawNegConForward (phi : Formula) (psi : Formula) (proof : Proof) =
   let newAssumptionName = makeAssumptionCreatorFun [proof] "DeMorgansLawNegConForward"
   let box1_assump = newAssumptionName ()
@@ -72,6 +75,7 @@ let DeMorgansLawNegConForward (phi : Formula) (psi : Formula) (proof : Proof) =
   let box3 = DisI1 (l7, Neg psi)
   DisE (l2, (box2_assump, box2), (box3_assump, box3))
 
+// ~phi \/ ~psi |- ~(phi /\ psi)
 let DeMorgansLawNegConBackward (phi : Formula) (psi : Formula) (proof : Proof) =
   let newAssumptionName = makeAssumptionCreatorFun [proof] "DeMorgansLawNegConBackward"
   let box1_assump = newAssumptionName ()
@@ -134,3 +138,57 @@ let negImpToDisNeg (phi : Formula) newAssumptionName (proof : Proof) =
     let l23 = DisI1 (l22, f2)
     let l24 = NegE (l23, l13)
     PBC ((box6_assump, Neg (Con(f1, Neg f2))), l24)
+
+// ~phi \/ psi |- phi => psi
+let disToImp (phi : Formula) (psi : Formula) (proof : Proof) =
+  let newAssumptionName = makeAssumptionCreatorFun [proof] "disToImp"
+  let box1_assump = newAssumptionName ()
+  let impi1_assump = newAssumptionName ()
+  let box2_assump = newAssumptionName ()
+  let impi2_assump = newAssumptionName ()
+  let l1 = proof
+  let box1 =
+    let l2 = Assumption box1_assump
+    let impi1 =
+      let l3 = Assumption impi1_assump
+      let l4 = NegE (l3, l2)
+      BotE (l4, psi)
+    ImpI ((impi1_assump, phi), impi1)
+  let box2 =
+    let l5 = Assumption box2_assump
+    let l6 = Assumption impi2_assump
+    ImpI ((impi2_assump, phi), l6)
+  DisE (proof, (box1_assump, box1), (box2_assump, box2))
+
+let impToDis (phi : Formula) (psi : Formula) (proof : Proof) =
+  let newAssumptionName = makeAssumptionCreatorFun [proof] "impToDis"
+  let box1_assump = newAssumptionName ()
+  let box2_assump = newAssumptionName ()
+  let l1 = proof
+  let l2 = LEM phi
+  let box1 =
+    let l3 = Assumption box1_assump
+    let l4 = ImpE (l1, l3)
+    DisI2 (Neg phi, l4)
+  let box2 =
+    let l5 = Assumption box2_assump
+    DisI1 (l5, psi)
+  DisE (l2, (box1_assump, box1), (box2_assump, box2))
+
+(*
+impToDis: {phi}{psi}
+    proof (phi => psi , |- ~ phi \/ psi) =
+[phi][psi]
+phi => psi              assumption; [l1]
+phi \/ ~ phi            by lem ; [l2]
+(
+    phi                 assumption; [l3]
+    psi                 by imp_e l3 l1 ; [l4]
+    ~ phi \/ psi        by dis_i2 l4
+) ; [box1]
+(
+    ~ phi               assumption; [l5]
+    ~ phi \/ psi        by dis_i1 l5
+) ; [box2]
+~ phi \/ psi            by dis_e l2 box1 box2.
+*)

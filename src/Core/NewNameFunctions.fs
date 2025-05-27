@@ -17,10 +17,12 @@ let makeNameIteratorFun (base_name : string) : (unit -> string) =
     fun () -> 
         counter <- counter + 1
         sprintf "%s%i" base_name (counter - 1)
+
 let makeAssumptionCreatorFun (proofs : Proof List) (base_name: string) : (unit -> string) =
     let assumptions = List.map getAssumptions proofs |> Set.unionMany
     findFreeBaseName assumptions base_name 
     |> makeNameIteratorFun
+
 let makeVariableCreatorFun (f : Formula) (proofs : Proof List) (base_name: string) : (unit -> string)= 
     let active_variables = Set.union (extractParametersFormula f) (List.map extractAllVariableNames proofs |> Set.unionMany)
     findFreeBaseName active_variables base_name
