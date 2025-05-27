@@ -157,7 +157,7 @@ let disToImp (phi : Formula) (psi : Formula) (proof : Proof) =
   let box2 =
     let l5 = Assumption box2_assump
     let l6 = Assumption impi2_assump
-    ImpI ((impi2_assump, phi), l6)
+    ImpI ((impi2_assump, phi), l5)
   DisE (proof, (box1_assump, box1), (box2_assump, box2))
 
 let impToDis (phi : Formula) (psi : Formula) (proof : Proof) =

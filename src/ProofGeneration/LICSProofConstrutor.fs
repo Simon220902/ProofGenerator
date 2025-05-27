@@ -58,6 +58,7 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
         let pt = proveTautology' active_assumptions
         let pnt = proveNotTautology' active_assumptions 
         match unnegated_succedent with
+        | Top -> None
         | Bot -> Some (NegI (("bot", Bot), Assumption "bot"))
         | Pred _ -> Map.tryFind (Neg unnegated_succedent) active_assumptions
         | Neg f ->
