@@ -12,6 +12,7 @@ open System.Threading
 open IntuitionisticCounterModels
 open System
 open CNF
+open LICSProofConstructor
 
 type testCount = Intuitionistic | Classical | Invalid
 let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
@@ -81,20 +82,22 @@ let testSequentMaximal premise succedent : testCount * int * int =
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
     let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
     let classic_counter_model = not (validProof prem_lst succedent |> fst)
-    let classical_cnf_proof = proveSequentCNF [premise] succedent
+    let classical_cnf_proof = constructProofLICS proof_refs succedent//proveSequentCNF [premise] succedent
     // let classical_LICS_proof = constructProofLICS proof_refs succedent
     match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model, classical_cnf_proof with
     | _, _, false, None -> failwithf "No cnf proof found for the classically valid sequent %s" (ppSequent antecedents succedent)
     | Some intuitionistic_proof, Some classical_proof, false, Some cnf_proof -> 
         check false (pred_fun_arities, antecedents, succedent, intuitionistic_proof)
         check true (pred_fun_arities, antecedents, succedent, classical_proof)
-        check true cnf_proof
+        check true (pred_fun_arities, antecedents, succedent, cnf_proof)
+        // check true cnf_proof
         let proof_depth = getProofDepth intuitionistic_proof
         if Option.isNone intuitionistic_counter_model_opt then Intuitionistic, -1, proof_depth
         else failwithf "Intuitionistically Valid: Found counter model %A for %s" intuitionistic_counter_model_opt (ppSequent antecedents succedent)
     | None, Some classical_proof, false, Some cnf_proof ->
         check true (pred_fun_arities, antecedents, succedent, classical_proof)
-        check true cnf_proof
+        check true (pred_fun_arities, antecedents, succedent, cnf_proof)
+        // check true cnf_proof
         let proof_depth = getProofDepth classical_proof
         if Option.isSome intuitionistic_counter_model_opt then
             let kripkeCounterModel,world_count = Option.get intuitionistic_counter_model_opt
