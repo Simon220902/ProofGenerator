@@ -109,20 +109,56 @@ let rec extractVariablesTerm (term : Term) =
     | Var x -> Set.singleton x
     | Fun (fn, terms) -> List.map extractVariablesTerm terms |> Set.unionMany
 
-let rec extractVariables (formula : Formula) : Set<VarName> =  
+let rec extractParametersFormula (formula : Formula) : Set<VarName> =  
   match formula with
   | Top | Bot -> Set.empty
-  | Neg f' -> extractVariables f'
+  | Neg f' -> extractParametersFormula f'
   | Con (f1, f2)
   | Dis (f1, f2)
-  | Imp (f1, f2) -> Set.union (extractVariables f1) (extractVariables f2)
+  | Imp (f1, f2) -> Set.union (extractParametersFormula f1) (extractParametersFormula f2)
   | Pred (_, terms)-> List.map extractVariablesTerm terms |> Set.unionMany
   | All (var_name, f')
-  | Exi (var_name, f') -> Set.remove var_name (extractVariables f')
+  | Exi (var_name, f') -> Set.remove var_name (extractParametersFormula f')
   | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
 
-let getActiveVariables antecedents =
-  Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
+let rec extractParametersProof (introduced : Set<VarName>) (proof : Proof) : Set<VarName> =
+  let used_variables =
+    match proof with
+    | TopI -> Set.empty
+    | EqI t -> extractVariablesTerm t
+    | Assumption a_n -> Set.empty
+    | DisI1 (p, f)
+    | DisI2 (f, p) 
+    | ImpI  ((_, f), p) 
+    | NegI  ((_, f), p) 
+    | BotE  (p, f)
+    | PBC   ((_, f), p) ->
+      Set.union (extractParametersProof introduced p) (extractParametersFormula f)
+    | ExiI  (f, p, t, v_n) ->
+      extractParametersProof introduced p
+    | AllE  (p, t) ->
+      Set.union (extractVariablesTerm t) (extractParametersProof introduced p)
+    | AllI  ((v_n1, p), v_n2) ->
+      extractParametersProof (Set.add v_n1 introduced) p 
+    | ConE1 p
+    | ConE2 p -> extractParametersProof introduced p
+    | ConI  (p1, p2) 
+    | ImpE  (p1, p2) 
+    | NegE  (p1, p2) ->
+      Set.union (extractParametersProof introduced p1) (extractParametersProof introduced p2)
+    | Cut   (p1, (a_n, f, p2)) ->
+      Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersFormula f]
+    | ExiE  (f, p1, (v_n, p2)) -> 
+      Set.union (extractParametersProof introduced p1) (extractParametersProof (Set.add v_n introduced) p2)
+    | EqE  ((f, v_n), p1, p2) ->
+      extractParametersProof introduced p1
+    | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
+      Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersProof introduced p3]
+  Set.difference used_variables introduced
+
+
+let extractParametersFormulas antecedents =
+  Map.toList antecedents |> List.map snd |> List.map extractParametersFormula |> Set.unionMany
 
 let rec extractAllVariableNames proof =
     match proof with

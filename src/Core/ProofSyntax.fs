@@ -46,7 +46,7 @@ type Proof =
   // Classic Propositional Rules
   | PBC   of (AssumpName * Formula) * Proof
   // Intuitionistic First-Order Rules
-  | ExiE  of AssumpName * Proof * (VarName * Proof)                // PAssumpName ; Gamma |- Exi x. P ; (x' ; Gamma,P[x'/x] |- Q)  ==>  Q
+  | ExiE  of AssumpName * Proof * (VarName * Proof)   // PAssumpName ; Gamma |- Exi x. P ; (x' ; Gamma,P[x'/x] |- Q)  ==>  Q
   | ExiI  of Formula * Proof * Term * VarName         // P ; Gamma |- P[x'/x] ; x' ; x                  ==>  Exi x.P
   | AllE  of Proof * Term                             // Gamma |- All x. P ; t                          ==>  P[t/x]
   | AllI  of (VarName * Proof) * VarName              // (x' ; Gamma |- P[x'/x]) ; x                    ==>  All x. P

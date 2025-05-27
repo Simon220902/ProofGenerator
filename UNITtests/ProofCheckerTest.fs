@@ -3,10 +3,13 @@ namespace ProofCheckerFormula.Tests
 open System
 open NUnit.Framework
 open ProofSyntax
+open ProofUtilityFunctions
+open NewNameFunctions
 open CNF
 open ProofChecker
 open BoxProofSyntax
 open ProofMacros
+open Substitute
 
 
 [<TestFixture>]
@@ -286,3 +289,126 @@ type TestProofCheckerSomeProofs () =
             ImpI (("Assump_S", S), l8)
         let result = check true (pred_fun_arities, antecedents, succedent, proof)
         Assert.Null result 
+
+[<TestFixture>]
+type TestTestOverlapingParameters () =
+    let Px = Pred ("P", [Var "x"])
+    let P = Pred ("P", [])
+    let Qx = Pred ("Q", [Var "x"])
+    let Q = Pred ("Q", [])
+    [<Test>]
+    member this.TestFail1 () =
+        let antecedent = Pred ("P", [Var "x"])
+        let succedent = All ("x", Pred ("P", [Var "x"]))
+        let assumptions = Map.ofList [("premise", antecedent)]
+        let proof = AllI (("x", (Assumption "premise")), "x")
+        let pred_fun_arities = extractPredFunArities antecedent
+        try
+            check false (pred_fun_arities, assumptions, succedent, proof)
+            Assert.Fail ()
+        with
+            |_ -> Assert.Pass ()  
+
+    [<Test>]
+    member this.TestConAllLeftRev () =
+        let antecedent = All ("x", Con (Px, Q))
+        let succedent = Con (All ("x", Px), Q)
+        let l0 = Assumption "premise"
+        let l1 = AllE (l0, Var "x")
+        let l2 = ConE2 l1
+        let l3 =
+            let l2' = AllE (l0, Var "x")
+            let l2'' = ConE1 l2'
+            AllI (("x", l2''), "x")
+        let proof = ConI (l3, l2)
+        let pred_fun_arities = extractPredFunArities antecedent
+        let antecedents = Map.ofList ["premise", antecedent]
+        Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, proof))
+
+
+    [<Test>]
+    member this.TestConExiLeftRev () =
+        let antecedent = Exi ("x", Con (Px, Q))
+        let succedent = Con (Exi ("x", Px), Q)
+        let l0 = Assumption "premise"
+        let l1 = Assumption "Px_con_Q"
+        let l2 = ConE1 l1
+        let l3 = ExiI (Px, l2, Var "x", "x")
+        let l4 = ConE2 l1
+        let l5 = ConI (l3, l4)
+        let proof = ExiE ("Px_con_Q", l0, ("x", l5))
+        
+        let pred_fun_arities = extractPredFunArities antecedent
+        let antecedents = Map.ofList ["premise", antecedent]
+        Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, proof))
+
+    [<Test>]
+    member this.TestDisAllLeft () =     
+        let box1_assump = "a1"
+        let box2_assump = "a2"
+        let l1 = Assumption "premise"
+        let l2 = Assumption box1_assump
+        // Var x'
+        let l4 = AllE (l2, Var "x")
+        let l5 = DisI1 (l4, Q)
+        let l6 = AllI (("x", l5), "x")
+        let l7 = Assumption box2_assump
+        // Var x'
+        let l9 = DisI2 (Px, l7)
+        let l10 = AllI (("x", l9), "x")
+        let l11 = DisE (l1, (box1_assump, l6), (box2_assump, l10))
+
+        let antecedent = Dis (All ("x", Pred ("P", [Var "x"])), Pred ("Q", []))
+        let succedent = All ("x", Dis (Pred ("P", [Var "x"]), Pred ("Q", [])))
+        let pred_fun_arities = extractPredFunArities antecedent
+        let antecedents = Map.ofList ["premise", antecedent]
+        Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, l11))
+
+    [<Test>]
+    member this.TestImpExiRight () =  
+        let box1_assump = "a1"
+        let box2_assump = "a2"
+        let box3_assump = "a3"
+        let antecedent = Imp (P, Exi ("x", Qx))
+        let succedent = Exi ("x", Imp (P, Qx))
+        let newAssumptionName = makeVariableCreatorFun antecedent [] "macros_assumps" 
+        let l1 = Assumption "premise"
+        let l2 = Assumption box1_assump
+        let l3 = Var "x"
+        let l4 = Assumption box2_assump
+        let l5 = ExiI (Imp (P, Qx), l4, Var "x", "x")
+        let l6 = NegE (l5, l2)
+        let l7 = NegI ((box2_assump, Imp (P, Qx)), l6)
+        let l32 = negImpToDisNeg (Neg (Imp (P, Qx))) newAssumptionName l7
+        let l33 = AllI (("x", l32), "x")
+        let l34 = AllE (l33, Var "x")
+        let l35 = ConE1 l34
+        let l36 = ImpE (l1, l35) 
+        let l37 = Var "x" 
+        let l38 = Assumption box3_assump
+        let l39 = AllE (l33, Var "x")
+        let l40 = ConE2 l39
+        let l41 = NegE (l38, l40)
+        let l42 = ExiE (box3_assump, l36, ("x", l41))
+        let l43 = PBC ((box1_assump, Neg (Exi ("x", Imp (P, Qx)))), l42)
+        let pred_fun_arities = extractPredFunArities antecedent
+        let antecedents = Map.ofList ["premise", antecedent]
+        Assert.IsNull (check true (pred_fun_arities, antecedents, succedent, l43))
+
+    [<Test>]
+    member this.TestImpExiLeft () =
+        let l1 = Assumption "premise"
+        let l2 = Var "x"
+        let l3 = Assumption "imp_i_assump"
+        let l4 = ExiI (Pred ("P", [Var "x"]), l3, Var "x", "x")
+        let l5 = ImpE (l1, l4)
+        let l6 = ImpI (("imp_i_assump", Pred ("P", [Var "x"])), l5)
+        let l7 = AllI (("x", l6), "x")
+        let antecedent = Imp (Exi ("x", Pred ("P", [Var "x"])), Pred ("Q", []))
+        let succedent = All ("x", Imp (Pred ("P", [Var "x"]), Pred ("Q", [])))
+        let pred_fun_arities = extractPredFunArities antecedent
+        let antecedents = Map.ofList ["premise", antecedent]
+        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l7)
+        // printfn "%s" (ppBoxProof boxProof)
+        Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, l7))
+     

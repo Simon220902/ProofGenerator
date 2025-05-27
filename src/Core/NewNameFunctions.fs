@@ -22,7 +22,7 @@ let makeAssumptionCreatorFun (proofs : Proof List) (base_name: string) : (unit -
     findFreeBaseName assumptions base_name 
     |> makeNameIteratorFun
 let makeVariableCreatorFun (f : Formula) (proofs : Proof List) (base_name: string) : (unit -> string)= 
-    let active_variables = Set.union (extractVariables f) (List.map extractAllVariableNames proofs |> Set.unionMany)
+    let active_variables = Set.union (extractParametersFormula f) (List.map extractAllVariableNames proofs |> Set.unionMany)
     findFreeBaseName active_variables base_name
     |> makeNameIteratorFun
 

@@ -9,45 +9,67 @@ exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula
 exception ConsistencyError of string
 exception ProofError of string * Formula
 
-let rec extractTopLevelActiveVariables (introduced : Set<VarName>) (proof : Proof) : Set<VarName> =
-  let used_variables =
-    match proof with
-    | TopI -> Set.empty
-    | EqI t -> extractVariablesTerm t
-    | Assumption a_n -> Set.empty
-    | DisI1 (p, f)
-    | DisI2 (f, p) 
-    | ImpI  ((_, f), p) 
-    | NegI  ((_, f), p) 
-    | BotE  (p, f)
-    | PBC   ((_, f), p) ->
-      Set.union (extractTopLevelActiveVariables introduced p) (extractVariables f)
-    | ExiI  (f, p, t, v_n) ->
-      extractTopLevelActiveVariables introduced p
-    | AllE  (p, t) ->
-      Set.union (extractVariablesTerm t) (extractTopLevelActiveVariables introduced p)
-    | AllI  ((v_n1, p), v_n2) ->
-      extractTopLevelActiveVariables (Set.add v_n1 introduced) p 
-    | ConE1 p
-    | ConE2 p -> extractTopLevelActiveVariables introduced p
-    | ConI  (p1, p2) 
-    | ImpE  (p1, p2) 
-    | NegE  (p1, p2) ->
-      Set.union (extractTopLevelActiveVariables introduced p1) (extractTopLevelActiveVariables introduced p2)
-    | Cut   (p1, (a_n, f, p2)) ->
-      Set.unionMany [extractTopLevelActiveVariables introduced p1; extractTopLevelActiveVariables introduced p2; extractVariables f]
-    | ExiE  (f, p1, (v_n, p2)) -> 
-      Set.union (extractTopLevelActiveVariables introduced p1) (extractTopLevelActiveVariables (Set.add v_n introduced) p2)
-    | EqE  ((f, v_n), p1, p2) ->
-      extractTopLevelActiveVariables introduced p1
-    | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
-      Set.unionMany [extractTopLevelActiveVariables introduced p1; extractTopLevelActiveVariables introduced p2; extractTopLevelActiveVariables introduced p3]
-  Set.difference used_variables introduced
-let rec consistentPredFunUse pred_fun_arities active_variables formula =
+
+let rec proofSubstituteVariable (prev_var : VarName) (new_var : VarName) (proof : Proof) : Proof =
+  let sub = proofSubstituteVariable prev_var new_var
+  match proof with
+  | Assumption _ | TopI -> proof
+  | DisE (p1, (a1, p2), (a2, p3)) -> DisE (sub p1, (a1, sub p2), (a2, sub p3))
+  | ConE1 p1 -> ConE1 (sub p1)
+  | ConE2 p1 -> ConE2 (sub p1)
+  | ConI (p1, p2) -> ConI (sub p1, sub p2)
+  | ImpE (p1, p2) -> ImpE (sub p1, sub p2)
+  | NegE (p1, p2) -> NegE (sub p1, sub p2)
+  | Cut (p1, (a1, f1, p2)) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    Cut (sub p1, (a1, f1', sub p2))
+  | ImpI ((a1, f1), p1) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    ImpI ((a1, f1'), sub p1)
+  | NegI ((a1, f1), p1) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    NegI ((a1, f1'), sub p1)
+  | PBC ((a1, f1), p1) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    PBC ((a1, f1'), sub p1)
+  | DisI1 (p1, f1) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    DisI1 (sub p1, f1')
+  | DisI2 (f1, p1) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    DisI2 (f1', sub p1)
+  | BotE  (p1, f1) ->
+    let f1' = substitute (Var new_var) prev_var f1
+    BotE  (sub p1, f1')
+  | ExiE (a1, p1, (v1, p2)) ->
+    if v1 = prev_var then ExiE (a1, sub p1, (v1, p2))
+    else ExiE (a1, sub p1, (v1,  sub p2))
+  | ExiI (f1, p1, t1, v1) -> 
+    // P ; Gamma |- P[x'/x] ; x' ; x                  ==>  Exi x.P
+    let f1' = 
+      if v1 = prev_var then f1
+      else substitute (Var new_var) prev_var f1
+    let t1' = termSub (Var new_var) prev_var t1
+    let v1' = v1//if v1 = prev_var then new_var else v1
+    ExiI (f1', sub p1, t1', v1')
+  | AllE  (p1, t1) -> AllE (sub p1, termSub (Var new_var) prev_var t1)
+  | AllI ((v1, p1), v2) -> 
+    let v2' = if v2 = prev_var then new_var else v2
+    if v1 = prev_var then AllI ((v1, p1), v2')
+    else AllI ((v1, sub p1), v2')
+  | EqE ((f1, v1), p1, p2) -> 
+    let f1' = substitute (Var new_var) prev_var f1
+    let v1' = if v1 = prev_var then new_var else v1
+    let p1' = sub p1
+    let p2' = sub p2
+    EqE ((f1', v1'), p1', p2')
+  | EqI t1 -> EqI (termSub (Var new_var) prev_var t1)
+  
+let rec consistentPredFunUse pred_fun_arities parameters formula =
   let consistentTermUse term =
     match term with
     | Var var_name ->
-      if Set.contains var_name active_variables then ()
+      if Set.contains var_name parameters then ()
       else raise (ConsistencyError (sprintf "Variable %s is not active." var_name)) // THIS BREAKS IF IN_ACTIVE!!!
     | Fun (fn, terms) ->
       match Map.tryFind fn pred_fun_arities with
@@ -58,14 +80,14 @@ let rec consistentPredFunUse pred_fun_arities active_variables formula =
 
   match formula with
   | Top | Bot -> ()
-  | Neg f -> consistentPredFunUse pred_fun_arities active_variables f
+  | Neg f -> consistentPredFunUse pred_fun_arities parameters f
   | All (x, f)
-  | Exi (x, f) -> consistentPredFunUse pred_fun_arities (Set.add x active_variables) f
+  | Exi (x, f) -> consistentPredFunUse pred_fun_arities (Set.add x parameters) f
   | Con (f1, f2)
   | Dis (f1, f2)
   | Imp (f1, f2) ->
-    (consistentPredFunUse pred_fun_arities active_variables f1) |> ignore
-    (consistentPredFunUse pred_fun_arities active_variables f2)
+    (consistentPredFunUse pred_fun_arities parameters f1) |> ignore
+    (consistentPredFunUse pred_fun_arities parameters f2)
   | Pred (pn, terms) -> // Check terms for consistent term usage.
     match Map.tryFind pn pred_fun_arities with
     | Some (PredType, n) when n = terms.Length -> List.iter consistentTermUse terms
@@ -76,14 +98,14 @@ let rec consistentPredFunUse pred_fun_arities active_variables formula =
     (consistentTermUse t1) |> ignore
     (consistentTermUse t2)
 
-let rec cp_consistency classical pred_fun_arities active_variables active_assumptions proof = 
-  let f = checkProof classical pred_fun_arities active_variables active_assumptions proof
-  consistentPredFunUse pred_fun_arities active_variables f |> ignore
+let rec cp_consistency classical pred_fun_arities parameters active_assumptions proof = 
+  let f = checkProof classical pred_fun_arities parameters active_assumptions proof
+  consistentPredFunUse pred_fun_arities parameters f |> ignore
   f
 
-and checkProof classical pred_fun_arities active_variables active_assumptions proof : Formula =
+and checkProof classical pred_fun_arities parameters active_assumptions proof : Formula =
     
-  let cp proof = cp_consistency classical pred_fun_arities active_variables active_assumptions proof
+  let cp proof = cp_consistency classical pred_fun_arities parameters active_assumptions proof
   
   match proof with
   | Assumption assump_name ->
@@ -108,8 +130,8 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
     | Dis (f1, f2) ->
       let active_assumptions1 = Map.add assump_name1 f1 active_assumptions //active_assumptions @ [f1]
       let active_assumptions2 = Map.add assump_name2 f2 active_assumptions //@ [f2]
-      let f_p1 = cp_consistency classical pred_fun_arities active_variables active_assumptions1 proof1
-      let f_p2 = cp_consistency classical pred_fun_arities active_variables active_assumptions2 proof2
+      let f_p1 = cp_consistency classical pred_fun_arities parameters active_assumptions1 proof1
+      let f_p2 = cp_consistency classical pred_fun_arities parameters active_assumptions2 proof2
       if f_p1 <> f_p2 then raise (CheckingError (sprintf "The two proofs in DisE did not prove the same formula: %s VS. %s" (ppFormula f_p1) (ppFormula f_p2), active_assumptions, proof, Some f_p1))
       else f_p1
     | f -> raise (CheckingError ("Antecedent to DisE was not a disjuction", active_assumptions, dis_proof, Some f))    
@@ -127,7 +149,7 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
   
   | ImpI ((assump_name, assump_f), proof) ->
     let active_assumptions' = Map.add assump_name assump_f active_assumptions
-    let rhs = cp_consistency classical pred_fun_arities active_variables active_assumptions' proof
+    let rhs = cp_consistency classical pred_fun_arities parameters active_assumptions' proof
     Imp (assump_f, rhs)
   
   | NegE (proof1, proof2) ->
@@ -139,7 +161,7 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
   
   | NegI ((assump_name, assump_f), proof) ->
     let active_assumptions' = Map.add assump_name assump_f active_assumptions
-    match (assump_f, cp_consistency classical pred_fun_arities active_variables active_assumptions' proof) with
+    match (assump_f, cp_consistency classical pred_fun_arities parameters active_assumptions' proof) with
     | (f1, Bot) -> Neg f1
     | (_, not_bot_f) -> raise (CheckingError ("The proof in NegI did not prove Bot", active_assumptions', proof, Some not_bot_f))
   
@@ -153,14 +175,14 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
     match cp proof1 with
     | f1 when f1 = assump_f ->
       let active_assumptions' = Map.add assump_name assump_f active_assumptions
-      cp_consistency classical pred_fun_arities active_variables active_assumptions' proof2
+      cp_consistency classical pred_fun_arities parameters active_assumptions' proof2
     | f1 -> raise (CheckingError (sprintf "Antecedent to Cut did not match assumption formula %s, %s" (ppFormula f1) (ppFormula assump_f), active_assumptions, proof1, Some f1))
   // Classic Propositional Rules
   | PBC ((assump_name, assump_f), proof) when classical ->
     match assump_f with
     | Neg (res_f) ->
       let active_assumptions' = Map.add assump_name assump_f active_assumptions
-      match cp_consistency classical pred_fun_arities active_variables active_assumptions' proof with
+      match cp_consistency classical pred_fun_arities parameters active_assumptions' proof with
       | Bot -> res_f
       | not_bot_f -> raise (CheckingError ("Antecedent to PBC was not bottom", active_assumptions, proof, Some not_bot_f))
     | not_neg_assump -> raise (CheckingError ("Assumption for PBC was not a negation of some formula", active_assumptions, proof, Some not_neg_assump))
@@ -173,18 +195,18 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
     match f1 with
     | Exi (x, f) ->
       // x' does not occur in Gamma, f.
-      if Set.contains x' active_variables then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
-        let x' = pickNewName active_variables (x' + "'")
-        let proof' = failwith "Not yet implemented" //In proof substitute all mentions of x with x'
-        let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-        let active_variables' = Set.add x' active_variables
-        let f2 = cp_consistency classical pred_fun_arities active_variables' active_assumptions' proof2
-        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
+      if Set.contains x' parameters then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
+        let x'' = pickNewName parameters (x' + "'")
+        let proof2' = proofSubstituteVariable x' x'' proof2 //In proof substitute all mentions of x with x'
+        let active_assumptions' = Map.add assump_name (substitute (Var x'') x f) active_assumptions
+        let parameters' = Set.add x'' parameters
+        let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2'
+        if occursFreeIn x'' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x'' f2, active_assumptions, proof2', Some f2))
         else f2
       else
         let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-        let active_variables' = Set.add x' active_variables
-        let f2 = cp_consistency classical pred_fun_arities active_variables' active_assumptions' proof2
+        let parameters' = Set.add x' parameters
+        let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
         if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
         else f2
     | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
@@ -200,16 +222,16 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
     | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
 
   | AllI ((x', proof), x) ->
-    if Set.contains x' active_variables then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
-      let x' = pickNewName active_variables (x' + "'")
-      let active_variables' = Set.add x' active_variables
-      let proof' = failwith "Not yet implemented" //In proof substitute all mentions of x with x'
-      let f = cp_consistency classical pred_fun_arities active_variables' active_assumptions proof
-      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
-      All (x, substitute (Var x) x' f)
+    if Set.contains x' parameters || x' = x then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
+      let x'' = pickNewName parameters (x' + "'")
+      let parameters' = Set.add x'' parameters
+      let proof' = proofSubstituteVariable x' x'' proof //In proof substitute all mentions of x with x'
+      let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof'
+      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof', Some f))
+      All (x, substitute (Var x) x'' f)
     else 
-      let active_variables' = Set.add x' active_variables
-      let f = cp_consistency classical pred_fun_arities active_variables' active_assumptions proof
+      let parameters' = Set.add x' parameters
+      let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof
       if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
       All (x, substitute (Var x) x' f)
 
@@ -234,17 +256,16 @@ and checkProof classical pred_fun_arities active_variables active_assumptions pr
 /// ## Returns
 /// Returns () if the proof is correct else raises an error.
 let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : unit =
-  let initially_active_variables = Set.union (getActiveVariables antecedents) (extractTopLevelActiveVariables Set.empty proof) //Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
-  // let initially_active_variables = getActiveVariables antecedents
+  let initial_parameters = Set.unionMany [extractParametersFormulas antecedents; extractParametersProof Set.empty proof; extractParametersFormula succedent] //Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
   // We check that the pred/fun symbols are used consistently in the antecedents.
   (Map.iter (fun assump_name assump ->
     try
-      consistentPredFunUse pred_fun_arities initially_active_variables assump
+      consistentPredFunUse pred_fun_arities initial_parameters assump
     with
     | ConsistencyError error_msg ->
       raise (ProofError ((sprintf "Assumption \"%s\" has a consistency error: %s" assump_name error_msg),  assump))
   ) antecedents) |> ignore
-  let final_formula = cp_consistency classical pred_fun_arities initially_active_variables antecedents proof
+  let final_formula = cp_consistency classical pred_fun_arities initial_parameters antecedents proof
   if final_formula = succedent then ()
   else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
       raise (ProofError ("The proof did not prove the sequent but proved",  final_formula))

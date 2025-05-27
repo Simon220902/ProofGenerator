@@ -8,14 +8,14 @@ open ProofMacros
 
 let lambdaPPHelper proof_name (pred_fun_arities, antecedents, succedent, proof) =
     printfn "\n%s: %s" proof_name (ppSequent antecedents succedent)
-    let active_variables = getActiveVariables antecedents
+    let active_variables = extractParametersFormulas antecedents
     let introTerm = proofToIntro pred_fun_arities active_variables antecedents proof
     let elimTerm = proofToElim pred_fun_arities active_variables antecedents proof
     printfn "LAMBDA INTRO:\n%s\n" (ppLambdaIntro introTerm)
     printfn "LAMBDA ELIM:\n%s\n" (ppLambdaElim elimTerm)
     printfn "Checking/Inferring the Intro/Elim terms:"
     let f =
-        let initially_active_variables = getActiveVariables antecedents
+        let initially_active_variables = extractParametersFormulas antecedents
         cp_consistency true pred_fun_arities initially_active_variables antecedents proof
     printfn "Checking intro term has type %s: %b" (ppFormula f) (LambdaPrettyPrinter.check antecedents introTerm f)
     printfn "Inferring type of elim term with type %s are they the same: %b" (ppFormula f) ((LambdaPrettyPrinter.infer antecedents elimTerm) = (Some f))
