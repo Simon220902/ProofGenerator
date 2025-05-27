@@ -117,6 +117,28 @@ type TestProofCheckerMacros () =
         let proof = DeMorgansLawNegConBackward phi psi (Assumption "Premise")
         let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
         let result = check false (pred_fun_arities, antecedents, succedent, proof)
+        Assert.Null result
+    [<Test>]
+    member this.impToDis () =
+        let phi = P
+        let psi = Q
+        let formula = Imp (phi, psi)
+        let antecedents = Map.ofList [("Premise", formula)]
+        let succedent  = Dis (Neg phi, psi)
+        let proof = impToDis phi psi (Assumption "Premise")
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
+        let result = check true (pred_fun_arities, antecedents, succedent, proof)
+        Assert.Null result
+    [<Test>]
+    member this.disToImp () =
+        let phi = P
+        let psi = Q
+        let formula = Dis (Neg phi, psi)
+        let antecedents = Map.ofList [("Premise", formula)]
+        let succedent  = Imp (phi, psi)
+        let proof = disToImp phi psi (Assumption "Premise")
+        let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
+        let result = check true (pred_fun_arities, antecedents, succedent, proof)
         Assert.Null result 
     
 

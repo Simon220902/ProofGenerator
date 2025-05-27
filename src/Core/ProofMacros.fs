@@ -159,7 +159,7 @@ let disToImp (phi : Formula) (psi : Formula) (proof : Proof) =
     let l6 = Assumption impi2_assump
     ImpI ((impi2_assump, phi), l5)
   DisE (proof, (box1_assump, box1), (box2_assump, box2))
-
+// phi => psi |- ~phi \/ psi
 let impToDis (phi : Formula) (psi : Formula) (proof : Proof) =
   let newAssumptionName = makeAssumptionCreatorFun [proof] "impToDis"
   let box1_assump = newAssumptionName ()
@@ -174,21 +174,3 @@ let impToDis (phi : Formula) (psi : Formula) (proof : Proof) =
     let l5 = Assumption box2_assump
     DisI1 (l5, psi)
   DisE (l2, (box1_assump, box1), (box2_assump, box2))
-
-(*
-impToDis: {phi}{psi}
-    proof (phi => psi , |- ~ phi \/ psi) =
-[phi][psi]
-phi => psi              assumption; [l1]
-phi \/ ~ phi            by lem ; [l2]
-(
-    phi                 assumption; [l3]
-    psi                 by imp_e l3 l1 ; [l4]
-    ~ phi \/ psi        by dis_i2 l4
-) ; [box1]
-(
-    ~ phi               assumption; [l5]
-    ~ phi \/ psi        by dis_i1 l5
-) ; [box2]
-~ phi \/ psi            by dis_e l2 box1 box2.
-*)
