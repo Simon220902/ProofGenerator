@@ -246,7 +246,7 @@ let convertToTree formula =
   with
     | ConversionError -> None
 
-let makeBoxProof ((_, antecedents, succedent, proof) : ProofSchema) : BoxProof =
+let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProof =
   let premises = List.map (fun (name, antecedent) -> (0, convert antecedent, Premise_b)) (Map.toList antecedents)
   let assumption_map = Map.ofList (List.mapi (fun i (name, antecedent) -> (name, (i+1, convert antecedent))) (Map.toList antecedents)) 
   let len = List.length
@@ -607,7 +607,7 @@ let rec findTermOfVarSubstitution var var_formula term_formula : Term option  =
 
 
 let ppBoxProver proof_name (proof_schema : ProofSchema) =
-  let (pred_fun_arities, antecedents, succedent, proof) = proof_schema
+  let (pred_fun_arities, parameters, antecedents, succedent, proof) = proof_schema
 
   let box_proof = makeBoxProof proof_schema
   let ppIndent i = String.replicate i "  "
@@ -696,10 +696,10 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
   let vars_curly_brackets = String.concat "" (Set.map (sprintf "{%s}") all_variables)
   let vars_square_brackets = String.concat "" (Set.map (sprintf "[%s]") all_variables)
   let pred_fun_curly_brackets =
-    List.map (fun (n, (pred_or_fun, arity)) ->
-                match pred_or_fun with
-                | PredType -> pred_to_boxprover n arity          
-                | FunType -> fun_to_boxprover n arity
+    List.map (fun (n, (sort_opt, sort_lst: List<Sort>)) ->
+                match sort_opt with
+                | None -> pred_to_boxprover n sort_lst.Length         
+                | Some _ -> fun_to_boxprover n sort_lst.Length   
     ) (Map.toList pred_fun_arities)
     |> String.concat ""
   let pred_fun_square_brackets =

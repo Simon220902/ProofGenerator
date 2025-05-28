@@ -733,43 +733,43 @@ type TestNormalization () =
     let S = Pred ("S", [])
     let T = Pred ("T", [])
     let Q_pred x = Pred ("Q", [Var x])
-
+    let parameters : Map<VarName, Sort> = Map.empty
     let pred_fun_arities = Map.ofList []
     let antecedents = Map.ofList []
     let succedent = Top
 
     [<Test>]
     member this.Test1 () =
-        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0))]
+        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Premise", P)]
         let succedent = Dis (Q, P)
         let proof = DisE (DisI2 (Q, Assumption ("Premise")), ("Assump_name", ImpE (ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name")), Assumption "Premise")), ("Assump_name", ImpE (ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name")), Assumption "Premise")))
-        let normalized_proof = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
-        let result_unnormalized = check true (pred_fun_arities, antecedents, succedent, proof)
+        let normalized_proof = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
+        let result_unnormalized = check true (pred_fun_arities, parameters, antecedents, succedent, proof)
         let result_normalized = check true normalized_proof
         Assert.Null result_unnormalized
         Assert.Null result_normalized
     
     [<Test>]
     member this.Test2 () =
-        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0))]
+        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Premise", P)]
         let succedent = Imp(P, Dis (Q, P))
         let proof = DisE (DisI1 (Assumption ("Premise"), Q), ("Assump_name", ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name"))), ("Assump_name", ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name"))))
-        let normalized_proof = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
-        let result_unnormalized = check true (pred_fun_arities, antecedents, succedent, proof)
+        let normalized_proof = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
+        let result_unnormalized = check true (pred_fun_arities, parameters, antecedents, succedent, proof)
         let result_normalized = check true normalized_proof
         Assert.Null result_unnormalized
         Assert.Null result_normalized
     
     [<Test>]
     member this.TestFailReplaceAssumption () =
-        let pred_fun_arities = Map.ofList [("P", (PredType, 0)); ("Q", (PredType, 0))]
+        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Q", P)]
         let succedent = Imp(Q, Con(P, Q))
         let proof = ImpE (ImpI (("P", P), ImpI (("Q", Q), ConI (Assumption "P", Assumption "Q"))), Assumption "Q") ///(AssumpName * Formula) * Proof
-        let normalized_proof = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
-        let result_unnormalized = check true (pred_fun_arities, antecedents, succedent, proof)
+        let normalized_proof = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
+        let result_unnormalized = check true (pred_fun_arities, parameters, antecedents, succedent, proof)
         let result_normalized = check true normalized_proof
         Assert.Null result_unnormalized
         Assert.Null result_normalized
@@ -778,212 +778,212 @@ type TestNormalization () =
     member this.TestConE1_1 () =
         let proof          = ConE1 (TopI)
         let expected_proof = ConE1 (TopI)
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestConE1_2 () =
         let proof          = ConE1 (ConI (TopI, TopI))
         let expected_proof = TopI
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestConE2_1 () =
         let proof          = ConE2 (TopI)
         let expected_proof = ConE2 (TopI)
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestConE2_2 () =
         let proof          = ConE2 (ConI (TopI, TopI))
         let expected_proof = TopI
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     [<Test>]
     member this.TestConI () =
         let proof          = ConI (ConE2 (ConI (TopI, TopI)), ConE2 (ConI (TopI, TopI)))
         let expected_proof = ConI (TopI, TopI)
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     [<Test>]
     member this.TestDisE_1 () =
         let proof          = DisE (DisI1 (Assumption "c", Bot), ("a", Assumption "a"), ("b", Assumption "b"))
         let expected_proof = Assumption "c"
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestDisE_2 () =
         let proof          = DisE (DisI2 (Bot, Assumption "c"), ("a", Assumption "a"), ("b", Assumption "b"))
         let expected_proof = Assumption "c"
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestDisE_3 () =
         let proof          = DisE (Assumption "c", ("a", Assumption "a"), ("b", Assumption "b"))
         let expected_proof = DisE (Assumption "c", ("a", Assumption "a"), ("b", Assumption "b"))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestImpE_1 () =
         let proof          = ImpE (ImpI (("a", Top), TopI), TopI)
         let expected_proof = TopI
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
 
     [<Test>]
     member this.TestImpE_2 () =
         let proof          = ImpE (ConE2 (ConI (TopI, TopI)), ConE2 (ConI (TopI, TopI)))
         let expected_proof = ImpE (TopI, TopI)
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestNegE_1 () =
         let proof          = NegE (Assumption "b", NegI (("a", Bot), Assumption "a"))
         let expected_proof = Assumption "b"
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
 
     [<Test>]
     member this.TestNegE_2 () =
         let proof          = NegE (ConE2 (ConI (TopI, Assumption "a")), ConE2 (ConI (TopI, Assumption "b")))
         let expected_proof = NegE (Assumption "a", Assumption "b")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestBotE_1 () =
         let proof          = BotE (Assumption "a", Bot)
         let expected_proof = Assumption "a"
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestBotE_2 () =
         let proof          = BotE (ConE2 (ConI (TopI, Assumption "a")), Con (Bot, Bot))
         let expected_proof = BotE (Assumption "a", Con (Bot, Bot))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestCut () =
         let proof          = Cut (ConE2 (ConI (TopI, Assumption "a")), ("a", Bot, ConE2 (ConI (TopI, Assumption "b"))))
         let expected_proof = Cut (Assumption "a", ("a", Bot, Assumption "b"))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestPBC1 () =
         let proof          = PBC (("a", Bot), ConE2 (ConI (TopI, Assumption "b")))
         let expected_proof = PBC (("a", Bot), Assumption "b")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestPBC2 () =
         let proof          = PBC (("b", Bot), NegE (Assumption "a", Assumption "b"))
         let expected_proof = Assumption "a"
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestPBC3 () =
         let proof          = PBC (("b", Bot), NegE (Assumption "b", Assumption "b"))
         let expected_proof = PBC (("b", Bot), NegE (Assumption "b", Assumption "b"))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestPBC4 () =
         let proof          = PBC (("a", Bot), NegE (Assumption "b", Assumption "b"))
         let expected_proof = PBC (("a", Bot), NegE (Assumption "b", Assumption "b"))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestPBC5 () =
         let proof          = PBC (("a", Bot), NegE (Assumption "a", Assumption "b"))
         let expected_proof = PBC (("a", Bot), NegE (Assumption "a", Assumption "b"))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
 
     [<Test>]
     member this.TestExiE () =
         let proof          = ExiE ("b", ConE2 (ConI (TopI, Assumption "a")), ("x", ConE2 (ConI (TopI, Assumption "b"))))
         let expected_proof = ExiE ("b", Assumption "a", ("x", Assumption "b"))
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestExiI () =
         let proof          = ExiI (Top, ConE2 (ConI (TopI, Assumption "b")), Var "x", "x")
         let expected_proof = ExiI (Top, Assumption "b", Var "x", "x")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestAllE () =
         let proof          = AllE (ConE2 (ConI (TopI, Assumption "b")), Var "x")
         let expected_proof = AllE (Assumption "b", Var "x")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestAllI () =
         let proof          = AllI (("x", ConE2 (ConI (TopI, Assumption "b"))), "x")
         let expected_proof = AllI (("x", Assumption "b"), "x")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestTopI () =
         let proof          = TopI
         let expected_proof = TopI
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestEqI () =
         let proof          = EqI (Var "x")
         let expected_proof = EqI (Var "x")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)
     
     [<Test>]
     member this.TestEqE () =
         let proof          = EqE ((Top, ""), ConE2 (ConI (TopI, Assumption "a")), ConE2 (ConI (TopI, Assumption "b")))
         let expected_proof = EqE ((Top, ""), Assumption "a", Assumption "b")
-        let expected = (pred_fun_arities, antecedents, succedent, expected_proof)
-        let result = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
+        let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)

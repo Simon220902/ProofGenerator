@@ -8,25 +8,32 @@ open NewNameFunctions
 exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
 exception ConsistencyError of string
 exception ProofError of string * Formula
-  
-let rec consistentPredFunUse pred_fun_arities parameters formula =
-  let consistentTermUse term =
+
+let rec consistentPredFunUse (pred_fun_arities : Map<Name, Option<Sort> * List<Sort>>) (parameters : Map<VarName, Sort>) formula =
+  let rec consistentTermUse term : Sort =
     match term with
     | Var var_name ->
-      if Set.contains var_name parameters then ()
-      else raise (ConsistencyError (sprintf "Variable %s is not active." var_name)) // THIS BREAKS IF IN_ACTIVE!!!
+      match Map.tryFind var_name parameters with
+      | Some sort -> sort
+      | _ -> raise (ConsistencyError (sprintf "Variable %s is not active." var_name)) // THIS BREAKS IF IN_ACTIVE!!!
     | Fun (fn, terms) ->
       match Map.tryFind fn pred_fun_arities with
-      | Some (FunType, n) when n = terms.Length -> ()
-      | Some (FunType, n) -> raise (ConsistencyError (sprintf "Function symbol %s has arity %i but is given %i terms: %s " fn n terms.Length (ppTerm term)))
-      | Some (PredType, _) -> raise (ConsistencyError (sprintf "The predicate symbol %s was used as a function symbol: %s" fn (ppTerm term)))
+      | Some (Some sort, sorts) ->
+        if sorts.Length = terms.Length then
+          List.iter2 (fun sort1 term1 ->
+            if sort1 = consistentTermUse term1 then ()
+            else raise (ConsistencyError (sprintf "Function symbol %s's list of sorts does not match the arguments terms %A" fn (List.map ppTerm terms)))
+          ) sorts terms
+          sort
+        else raise (ConsistencyError (sprintf "Function symbol %s has arity %i but is given %i terms: %s " fn (sorts.Length) terms.Length (ppTerm term)))
+      | Some (None, sorts) -> raise (ConsistencyError (sprintf "The predicate symbol %s was used as a function symbol: %s" fn (ppTerm term)))
       | None -> raise (ConsistencyError (sprintf "Function symbol %s was not defined." fn))
 
   match formula with
   | Top | Bot -> ()
   | Neg f -> consistentPredFunUse pred_fun_arities parameters f
   | All (x, f)
-  | Exi (x, f) -> consistentPredFunUse pred_fun_arities (Set.add x parameters) f
+  | Exi (x, f) -> consistentPredFunUse pred_fun_arities (Map.add x Unit parameters) f
   | Con (f1, f2)
   | Dis (f1, f2)
   | Imp (f1, f2) ->
@@ -34,13 +41,22 @@ let rec consistentPredFunUse pred_fun_arities parameters formula =
     (consistentPredFunUse pred_fun_arities parameters f2)
   | Pred (pn, terms) -> // Check terms for consistent term usage.
     match Map.tryFind pn pred_fun_arities with
-    | Some (PredType, n) when n = terms.Length -> List.iter consistentTermUse terms
-    | Some (PredType, n) -> raise (ConsistencyError (sprintf "Predicate symbol %s has arity %i but is given %i terms: %s " pn n terms.Length (ppFormula formula)))
-    | Some (FunType, _) ->  raise (ConsistencyError (sprintf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)))
-    | None ->               raise (ConsistencyError (sprintf "Predicate symbol %s was not defined." pn))
+    | Some (None, sorts) -> 
+      if sorts.Length = terms.Length then
+        List.iter2 (fun sort1 term1 ->
+          if sort1 = consistentTermUse term1 then ()
+          else raise (ConsistencyError (sprintf "Predicate symbol %s's list of sorts does not match the arguments terms %s" pn (ppTerm term1)))
+        ) sorts terms
+        ()
+      else raise (ConsistencyError (sprintf "Function symbol %s has arity %i but is given %i terms: %A " pn (sorts.Length) terms.Length (List.map ppTerm terms)))
+    | Some (Some sort, _) -> 
+      raise (ConsistencyError (sprintf "The function symbol %s was used as a predicate symbol: %s" pn (ppFormula formula)))
+    | None ->               
+      raise (ConsistencyError (sprintf "Predicate symbol %s was not defined." pn))
+
   | Eq (t1, t2) ->
     (consistentTermUse t1) |> ignore
-    (consistentTermUse t2)
+    (consistentTermUse t2) |> ignore
 
 let rec cp_consistency classical pred_fun_arities parameters active_assumptions proof = 
   let f = checkProof classical pred_fun_arities parameters active_assumptions proof
@@ -139,12 +155,14 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
     match f1 with
     | Exi (x, f) ->
       // x' is not in set of parameters (delta), f.
-      if Set.contains x' parameters then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
-      let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-      let parameters' = Set.add x' parameters
-      let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
-      if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
-      else f2
+      match Map.tryFind x' parameters with
+      | Some _ -> raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
+      | None ->
+        let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
+        let parameters' = Map.add x' Unit parameters
+        let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
+        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
+        else f2
     | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
   
   | ExiI (f', proof, term, x') -> 
@@ -159,11 +177,13 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
 
   | AllI ((x', proof), x) ->
     // x' is not in set of parameters (delta), f.
-    if Set.contains x' parameters then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
-    let parameters' = Set.add x' parameters
-    let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof
-    if x <> x' && occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
-    All (x, substitute (Var x) x' f)
+    match Map.tryFind x' parameters with
+    | Some _ -> raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
+    | None ->
+      let parameters' = Map.add x' Unit parameters
+      let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof
+      if x <> x' && occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
+      All (x, substitute (Var x) x' f)
 
   | EqI t -> Eq (t, t)
 
@@ -185,17 +205,17 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
 ///
 /// ## Returns
 /// Returns () if the proof is correct else raises an error.
-let check classical ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : unit =
-  let initial_parameters = Set.unionMany [extractParametersFormulas antecedents; extractParametersProof Set.empty proof; extractParametersFormula succedent] //Map.toList antecedents |> List.map snd |> List.map extractVariables |> Set.unionMany
+let check classical ((pred_fun_sorts, parameters, antecedents, succedent, proof) : ProofSchema) : unit =
+  let initial_parameters = parameters
   // We check that the pred/fun symbols are used consistently in the antecedents.
   (Map.iter (fun assump_name assump ->
     try
-      consistentPredFunUse pred_fun_arities initial_parameters assump
+      consistentPredFunUse pred_fun_sorts initial_parameters assump
     with
     | ConsistencyError error_msg ->
       raise (ProofError ((sprintf "Assumption \"%s\" has a consistency error: %s" assump_name error_msg),  assump))
   ) antecedents) |> ignore
-  let final_formula = cp_consistency classical pred_fun_arities initial_parameters antecedents proof
+  let final_formula = cp_consistency classical pred_fun_sorts initial_parameters antecedents proof
   if final_formula = succedent then ()
   else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
       raise (ProofError ("The proof did not prove the sequent but proved",  final_formula))

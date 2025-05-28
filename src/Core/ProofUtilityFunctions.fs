@@ -2,19 +2,19 @@ module ProofUtilityFunctions
 
 open ProofSyntax
 
-let extractPredFunArities formula =
-  let rec extractFromTerm (m : Map<Name, PredOrFun * arity>) (term : Term) =
+let extractPredFunArities formula : Map<Name, Option<Sort> * List<Sort>> =
+  let rec extractFromTerm (m : Map<Name, Option<Sort> * List<Sort>>) (term : Term) : Map<Name, Option<Sort> * List<Sort>> =
     match term with
     | Var _ -> m
     | Fun (fn, terms) ->
       match Map.tryFind fn m with
-      | Some (FunType, n) when n = terms.Length ->
+      | Some (Some sort, sorts) when sorts.Length = terms.Length ->
         List.fold extractFromTerm m terms
-      | Some (FunType, n) -> failwithf "Function symbol %s was already recorded as having arity %i but is also used with arity %i" fn n terms.Length
-      | Some (PredType, _) -> failwithf "Function symbol %s was already recorded as a predicate" fn
+      | Some (Some sort, sorts) -> failwithf "Function symbol %s was already recorded as having arity %i but is also used with arity %i" fn sorts.Length terms.Length
+      | Some (None, _) -> failwithf "Function symbol %s was already recorded as a predicate" fn
       | None ->
-        List.fold extractFromTerm (Map.add fn (FunType, terms.Length) m) terms
-  let rec extractFromFormula m formula =
+        List.fold extractFromTerm (Map.add fn (Some Unit, List.init terms.Length (fun _ -> Unit)) m) terms
+  let rec extractFromFormula (m : Map<Name, Option<Sort> * List<Sort>>) formula : Map<Name, Option<Sort> * List<Sort>> =
     match formula with
     | Top | Bot -> m
     | Neg f
@@ -28,12 +28,11 @@ let extractPredFunArities formula =
       extractFromFormula m1 f2
     | Pred (pn, terms) ->
       match Map.tryFind pn m with
-      | Some (PredType, n) when n = terms.Length ->
+      | Some (None, sorts) when sorts.Length = terms.Length ->
         List.fold extractFromTerm m terms
-      | Some (PredType, n) -> failwithf "Predicate symbol %s was already recorded as having arity %i but is also used with arity %i" pn n terms.Length
-      | Some (FunType, _) -> failwithf "Predicate symbol %s was already recorded as a function symbol" pn
-      | None ->
-        List.fold extractFromTerm (Map.add pn (PredType, terms.Length) m) terms
+      | Some (None, sorts) -> failwithf "Predicate symbol %s was already recorded as having arity %i but is also used with arity %i" pn sorts.Length terms.Length
+      | Some (Some _, _) -> failwithf "Predicate symbol %s was already recorded as a function symbol" pn
+      | None -> List.fold extractFromTerm (Map.add pn (None, List.init terms.Length (fun _ -> Unit)) m) terms
     | Eq (t1, t2) ->
       let m1 = extractFromTerm m t1
       extractFromTerm m1 t2
@@ -121,44 +120,45 @@ let rec extractParametersFormula (formula : Formula) : Set<VarName> =
   | Exi (var_name, f') -> Set.remove var_name (extractParametersFormula f')
   | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
 
-let rec extractParametersProof (introduced : Set<VarName>) (proof : Proof) : Set<VarName> =
-  let used_variables =
-    match proof with
-    | TopI -> Set.empty
-    | EqI t -> extractVariablesTerm t
-    | Assumption a_n -> Set.empty
-    | DisI1 (p, f)
-    | DisI2 (f, p) 
-    | ImpI  ((_, f), p) 
-    | NegI  ((_, f), p) 
-    | BotE  (p, f)
-    | PBC   ((_, f), p) ->
-      Set.union (extractParametersProof introduced p) (extractParametersFormula f)
-    | ExiI  (f, p, t, v_n) ->
-      extractParametersProof introduced p
-    | AllE  (p, t) ->
-      Set.union (extractVariablesTerm t) (extractParametersProof introduced p)
-    | AllI  ((v_n1, p), v_n2) ->
-      extractParametersProof (Set.add v_n1 introduced) p 
-    | ConE1 p
-    | ConE2 p -> extractParametersProof introduced p
-    | ConI  (p1, p2) 
-    | ImpE  (p1, p2) 
-    | NegE  (p1, p2) ->
-      Set.union (extractParametersProof introduced p1) (extractParametersProof introduced p2)
-    | Cut   (p1, (a_n, f, p2)) ->
-      Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersFormula f]
-    | ExiE  (f, p1, (v_n, p2)) -> 
-      Set.union (extractParametersProof introduced p1) (extractParametersProof (Set.add v_n introduced) p2)
-    | EqE  ((f, v_n), p1, p2) ->
-      extractParametersProof introduced p1
-    | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
-      Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersProof introduced p3]
-  Set.difference used_variables introduced
-
+let extractParametersProof  (introduced : Set<VarName>) (proof : Proof) : Map<VarName, Sort> =
+  let rec extractParametersProof (introduced : Set<VarName>) (proof : Proof) : Set<VarName> =
+    let used_variables =
+      match proof with
+      | TopI -> Set.empty
+      | EqI t -> extractVariablesTerm t
+      | Assumption a_n -> Set.empty
+      | DisI1 (p, f)
+      | DisI2 (f, p) 
+      | ImpI  ((_, f), p) 
+      | NegI  ((_, f), p) 
+      | BotE  (p, f)
+      | PBC   ((_, f), p) ->
+        Set.union (extractParametersProof introduced p) (extractParametersFormula f)
+      | ExiI  (f, p, t, v_n) ->
+        extractParametersProof introduced p
+      | AllE  (p, t) ->
+        Set.union (extractVariablesTerm t) (extractParametersProof introduced p)
+      | AllI  ((v_n1, p), v_n2) ->
+        extractParametersProof (Set.add v_n1 introduced) p 
+      | ConE1 p
+      | ConE2 p -> extractParametersProof introduced p
+      | ConI  (p1, p2) 
+      | ImpE  (p1, p2) 
+      | NegE  (p1, p2) ->
+        Set.union (extractParametersProof introduced p1) (extractParametersProof introduced p2)
+      | Cut   (p1, (a_n, f, p2)) ->
+        Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersFormula f]
+      | ExiE  (f, p1, (v_n, p2)) -> 
+        Set.union (extractParametersProof introduced p1) (extractParametersProof (Set.add v_n introduced) p2)
+      | EqE  ((f, v_n), p1, p2) ->
+        extractParametersProof introduced p1
+      | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
+        Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersProof introduced p3]
+    Set.difference used_variables introduced
+  Set.union introduced (extractParametersProof introduced proof) |> Set.map (fun vn -> vn, Unit) |> Set.toList |> Map.ofList
 
 let extractParametersFormulas antecedents =
-  Map.toList antecedents |> List.map snd |> List.map extractParametersFormula |> Set.unionMany
+  Map.toList antecedents |> List.map snd |> List.map extractParametersFormula |> Set.unionMany |> Set.map (fun vn -> vn, Unit) |> Set.toList |> Map.ofList
 
 let rec extractAllVariableNames proof =
     match proof with

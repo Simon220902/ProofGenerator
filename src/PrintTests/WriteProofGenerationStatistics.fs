@@ -42,7 +42,7 @@ let WriteStatisticsForValidSeqeunts size num_preds =
     use writer = new StreamWriter("generated/ProofGenerationStatistics.csv")
     writer.WriteLine("Generator,Size,TimeMs,Depth,NormalizedDepth")
     let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-    let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
+    let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
 
     let predicates = 
         List.map (fun name -> Pred (name, [])) predicate_names
@@ -56,7 +56,7 @@ let WriteStatisticsForValidSeqeunts size num_preds =
                 for method_name, proof_method in classical_proof_methods do
                     let proof, time = proof_method proof_refs succedent
                     let proof_depth = getProofDepth proof
-                    let _, _, _, normalized_proof = normalizeProof (pred_fun_arities, Map.ofList ["premise", premise], succedent, proof)
+                    let _, _, _, _, normalized_proof = normalizeProof (pred_fun_arities, Map.empty, Map.ofList ["premise", premise], succedent, proof)
                     let normalized_proof_depth = getProofDepth normalized_proof
                     let csvRow =
                         sprintf "\"%s\",%d,%.3f,%d,%d"

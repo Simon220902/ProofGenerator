@@ -16,7 +16,8 @@ open LICSProofConstructor
 
 type testCount = Intuitionistic | Classical | Invalid
 let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-let pred_fun_arities = List.map (fun name -> (name, (PredType, 0))) predicate_names |> Map.ofList
+let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+let parameters = Map.empty
 let max_depth = 1000
 
 let checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent =
@@ -48,7 +49,7 @@ let testSequentMinimal premise succedent : testCount * int * int =
     else
         match iterativeDeepeningWithProof max_depth proof_refs succedent with
         | Some proof -> 
-            check false (pred_fun_arities, antecedents, succedent, proof)
+            check false (pred_fun_arities, parameters, antecedents, succedent, proof)
             let proof_depth = getProofDepth proof
             Intuitionistic, -1, proof_depth
         | None ->
@@ -59,7 +60,7 @@ let testSequentMinimal premise succedent : testCount * int * int =
             checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
             match iterativeDeepeningWithProofClassical max_depth proof_refs succedent with
             | Some proof ->
-                check true (pred_fun_arities, antecedents, succedent, proof)
+                check true (pred_fun_arities, parameters, antecedents, succedent, proof)
                 let proof_depth = getProofDepth proof
                 Classical, world_count, proof_depth
             | None -> failwithf "Classically valid: Could not find classical proof for %s" (ppSequent antecedents succedent)
@@ -87,16 +88,16 @@ let testSequentMaximal premise succedent : testCount * int * int =
     match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model, classical_cnf_proof with
     | _, _, false, None -> failwithf "No cnf proof found for the classically valid sequent %s" (ppSequent antecedents succedent)
     | Some intuitionistic_proof, Some classical_proof, false, Some cnf_proof -> 
-        check false (pred_fun_arities, antecedents, succedent, intuitionistic_proof)
-        check true (pred_fun_arities, antecedents, succedent, classical_proof)
-        check true (pred_fun_arities, antecedents, succedent, cnf_proof)
+        check false (pred_fun_arities, parameters, antecedents, succedent, intuitionistic_proof)
+        check true (pred_fun_arities, parameters, antecedents, succedent, classical_proof)
+        check true (pred_fun_arities, parameters, antecedents, succedent, cnf_proof)
         // check true cnf_proof
         let proof_depth = getProofDepth intuitionistic_proof
         if Option.isNone intuitionistic_counter_model_opt then Intuitionistic, -1, proof_depth
         else failwithf "Intuitionistically Valid: Found counter model %A for %s" intuitionistic_counter_model_opt (ppSequent antecedents succedent)
     | None, Some classical_proof, false, Some cnf_proof ->
-        check true (pred_fun_arities, antecedents, succedent, classical_proof)
-        check true (pred_fun_arities, antecedents, succedent, cnf_proof)
+        check true (pred_fun_arities, parameters, antecedents, succedent, classical_proof)
+        check true (pred_fun_arities, parameters, antecedents, succedent, cnf_proof)
         // check true cnf_proof
         let proof_depth = getProofDepth classical_proof
         if Option.isSome intuitionistic_counter_model_opt then

@@ -138,7 +138,7 @@ let rec replaceAssumption assump_name replacement_proof proof : Proof = //active
     | EqI _ -> proof
     | EqE   ((f, v_name), p1, p2) -> EqE   ((f, v_name), ra p1, ra p2)
 
-let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSchema) : ProofSchema =
+let normalizeProof ((pred_fun_arities, parameters, antecedents, succedent, proof) : ProofSchema) : ProofSchema =
     let alpha_renamed_proof = alphaRenaming (Map.empty) (Map.toList antecedents |> List.map fst |> Set.ofList) proof
     let rec normalizeProofHelper proof =
         let np = normalizeProofHelper
@@ -188,4 +188,4 @@ let normalizeProof ((pred_fun_arities, antecedents, succedent, proof) : ProofSch
         | EqI _ -> proof
         | EqE   ((f, v_name), p1, p2) -> EqE   ((f, v_name), np p1, np p2)
     
-    (pred_fun_arities, antecedents, succedent, normalizeProofHelper alpha_renamed_proof)
+    (pred_fun_arities, parameters, antecedents, succedent, normalizeProofHelper alpha_renamed_proof)

@@ -12,7 +12,7 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
            extractPredFunArities formula
            |> Map.toList 
            |> Set.ofList
-           |> Set.filter (fun (name, (pf_type, _)) -> pf_type = PredType)
+           |> Set.filter (fun (name, (pf_type, _)) -> pf_type = None)
            |> Set.map (fun (name, _) -> name)
            |> Set.union pred_names 
         ) Set.empty (succedent :: (Map.toList proof_refs |> List.map fst))

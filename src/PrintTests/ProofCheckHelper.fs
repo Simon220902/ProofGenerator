@@ -4,11 +4,11 @@ open ProofSyntax
 open ProofChecker
 open BoxProofSyntax
 
-let checkProof_helper print_on_success proof_name (pred_fun_arities, antecedents, succedent, proof) classical =
+let checkProof_helper print_on_success proof_name (pred_fun_arities, parameters, antecedents, succedent, proof) classical =
     let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
-    let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+    let box_proof = makeBoxProof (pred_fun_arities, parameters, antecedents, succedent, proof)
     try
-        check classical (pred_fun_arities, antecedents, succedent, proof)
+        check classical (pred_fun_arities, parameters, antecedents, succedent, proof)
         printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
         if print_on_success then printfn "%s" (ppBoxProof box_proof)
     with

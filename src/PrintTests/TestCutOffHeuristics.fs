@@ -9,7 +9,7 @@ let testClassicalProvedIntuitionistically () =
     let max_depth = 10000
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
-    let generateAndCheckProof proof_name (pred_fun_arities, antecedents, succedent) print_on_success =
+    let generateAndCheckProof proof_name (pred_fun_arities, parameters, antecedents, succedent) print_on_success =
         let proof_and_sequent = sprintf "%s: %s" proof_name (ppSequent antecedents succedent)
         printfn "Generating proof."
         let proof_refs =
@@ -27,10 +27,10 @@ let testClassicalProvedIntuitionistically () =
             | CutOff -> failwithf "This can't be proven - %s" proof_and_sequent
             | MaxDepth -> failwithf "This was not proven (hit max depth) - %s" proof_and_sequent
         // printfn "InvProof:\n%A" inv_proof
-        let box_proof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
+        let box_proof = makeBoxProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         
         try
-            check false (pred_fun_arities, antecedents, succedent, proof)
+            check false (pred_fun_arities, parameters, antecedents, succedent, proof)
             printfn "\u001b[32m✓\u001b[0m %s" proof_and_sequent
             if print_on_success then printfn "%s" (ppBoxProof box_proof)
         with
@@ -49,8 +49,8 @@ let testClassicalProvedIntuitionistically () =
 
 
     let check_classic_demorgan_law3 =
-        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0))]
+        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem",  Neg( Con (P, Q)))]
         let succedent = Dis (Neg P, Neg Q)
-        generateAndCheckProof "check_classic_demorgan_law" (pred_fun_arities, antecedents, succedent) true
+        generateAndCheckProof "check_classic_demorgan_law" (pred_fun_arities, Map.empty, antecedents, succedent) true
     ()

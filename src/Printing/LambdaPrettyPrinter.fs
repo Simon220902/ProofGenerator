@@ -44,40 +44,42 @@ and LambdaElim =
   // Necessary for normalized 
   | Subst' of (VarName * Formula) * LambdaElim * LambdaIntro // Subst ((x, A), LambdaElim{is a proof of s=t}, LambdaIntro{is a proof of [t/x]A} ==> [s/x]A
 
-let rec proofToIntro pred_fun_arities active_variables (antecedents : Map<AssumpName, Formula>) proof : LambdaIntro =
-  let ptI = proofToIntro pred_fun_arities active_variables antecedents
-  let ptE = proofToElim pred_fun_arities active_variables antecedents
+let rec proofToIntro pred_fun_arities parameters (antecedents : Map<AssumpName, Formula>) proof : LambdaIntro =
+  let ptI = proofToIntro pred_fun_arities parameters antecedents
+  let ptE = proofToElim pred_fun_arities parameters antecedents
   match proof with
   | Assumption _ | ImpE  _ | NegE _ | ConE1 _ | ConE2 _ | Cut _ | AllE _ | EqE _ -> ElimTerm (ptE proof)
   | ConI  (p1, p2) -> Tuple (ptI p1, ptI p2)
   | DisE  (dis_p, (a1, p1), (a2, p2)) ->
-    let (f1, f2) = match cp_consistency true pred_fun_arities active_variables antecedents dis_p with Dis (f1, f2) -> (f1, f2) | _ ->  failwith "LambdaIntro failed for DisE"
-    let t1 = proofToIntro pred_fun_arities active_variables (Map.add a1 f1 antecedents) p1
-    let t2 = proofToIntro pred_fun_arities active_variables (Map.add a2 f2 antecedents) p2
+    let (f1, f2) = match cp_consistency true pred_fun_arities parameters antecedents dis_p with Dis (f1, f2) -> (f1, f2) | _ ->  failwith "LambdaIntro failed for DisE"
+    let t1 = proofToIntro pred_fun_arities parameters (Map.add a1 f1 antecedents) p1
+    let t2 = proofToIntro pred_fun_arities parameters (Map.add a2 f2 antecedents) p2
     Case (ptE dis_p, (a1, t1), (a2, t2))
   | DisI1 (p, _) -> Inl (ptI p)
   | DisI2 (_, p) -> Inr (ptI p)
   | ImpI  ((a, f), p) ->
-    let t = proofToIntro pred_fun_arities active_variables (Map.add a f antecedents) p
+    let t = proofToIntro pred_fun_arities parameters (Map.add a f antecedents) p
     LambdaImp (a, t)
   | NegI  ((a, f), p) ->
-    let t = proofToIntro pred_fun_arities active_variables (Map.add a f antecedents) p
+    let t = proofToIntro pred_fun_arities parameters (Map.add a f antecedents) p
     LambdaNeg (a, t)
   | PBC   ((a, f), p) ->
-    let t = proofToIntro pred_fun_arities active_variables (Map.add a f antecedents) p
+    let t = proofToIntro pred_fun_arities parameters (Map.add a f antecedents) p
     LambdaPBC (a, t)
   | BotE  (p, f) -> Abort (ptE p)
   | TopI -> Unit
   | ExiE (u, pe, (x, pi)) ->
     let te = ptE pe
     let ti =
-      let fe = cp_consistency true pred_fun_arities active_variables antecedents pe
+      let fe = cp_consistency true pred_fun_arities parameters antecedents pe
       match fe with
       | Exi (x', f) -> // THIS WAS COPIED AND ALTERED FROM CHECK!
-        if Set.contains x active_variables then failwith "ExiE fail 1"
-        let antecedents' = Map.add u (substitute (Var x) x' f) antecedents
-        let active_variables' = Set.add x active_variables
-        proofToIntro pred_fun_arities active_variables' antecedents' pi
+        match Map.tryFind x parameters with
+        | Some _ -> failwith "ExiE fail 1"
+        | None ->
+          let antecedents' = Map.add u (substitute (Var x) x' f) antecedents
+          let parameters' = Map.add x ProofSyntax.Unit parameters
+          proofToIntro pred_fun_arities parameters' antecedents' pi
       | not_exi_f -> failwith "ExiE fail 2"
     ExiElim (x, u, te, ti)
   | ExiI (f, p, t, v) ->  ExiTuple (t, ptI p)

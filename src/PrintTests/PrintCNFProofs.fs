@@ -69,10 +69,11 @@ let printCNFProofsAndGeneratedProofs () =
         let antecedents = Map.ofList [("Prem", formula)]
         let proof_refs = Map.ofList [(formula, Assumption "Prem")]
         let succedent = cnf_formula
-        let pred_fun_arities = Map.ofList [("P", (PredType, 0));("Q", (PredType, 0))]
+        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let parameters = Map.empty
         let proof = iterativeDeepeningWithProofClassical 10000 proof_refs succedent |> Option.get
-        checkProof_helper print_on_success "GENERATED PROOF: Proof to CNF" (pred_fun_arities, antecedents, succedent, proof) true
-        let normalized_proof = normalizeProof (pred_fun_arities, antecedents, succedent, proof)
+        checkProof_helper print_on_success "GENERATED PROOF: Proof to CNF" (pred_fun_arities, parameters, antecedents, succedent, proof) true
+        let normalized_proof = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         checkProof_helper print_on_success "GENERATED PROOF NORMALIZED: Proof to CNF" normalized_proof true
 
 

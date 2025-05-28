@@ -30,10 +30,11 @@ type TestRenaming () =
         let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
         let proof_to_renaming = toRenamed (Assumption "Premise")
         let proof_from_renaming = fromRenamed (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
-
-        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_renamed, proof_to_renaming)
-        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_renamed], f, proof_from_renaming)
+        let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
+        let parameters_to_renaming = extractParametersProof (extractParametersFormula f) proof_to_renaming
+        let parameters_from_renaming = extractParametersProof (extractParametersFormula f_renamed) proof_from_renaming
+        let result_to_renaming   = check true (pred_fun_arities, parameters_to_renaming, Map.ofList ["Premise", f], f_renamed, proof_to_renaming)
+        let result_from_renaming = check true (pred_fun_arities, parameters_from_renaming, Map.ofList ["Premise", f_renamed], f, proof_from_renaming)
 
         Assert.IsNull result_to_renaming
         Assert.IsNull result_from_renaming
@@ -44,15 +45,16 @@ type TestPNF () =
     member this.TestPNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
         let f_PNF, toPNF, fromPNF = toPNF f
-        let proof_to_renaming = toPNF (Assumption "Premise")
-        let proof_from_renaming = fromPNF (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
+        let proof_to_PNF = toPNF (Assumption "Premise")
+        let proof_from_PNF = fromPNF (Assumption "Premise")
+        let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
+        let parameters_to_PNF = extractParametersProof (extractParametersFormula f) proof_to_PNF
+        let parameters_from_PNF = extractParametersProof (extractParametersFormula f_PNF) proof_from_PNF
+        let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
+        let result_from_PNF = check true (pred_fun_arities, parameters_from_PNF, Map.ofList ["Premise", f_PNF], f, proof_from_PNF)
 
-        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PNF, proof_to_renaming)
-        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PNF], f, proof_from_renaming)
-
-        Assert.IsNull result_to_renaming
-        Assert.IsNull result_from_renaming
+        Assert.IsNull result_to_PNF
+        Assert.IsNull result_from_PNF
 
     [<Test>]
     member this.DifficultTest () =
@@ -63,15 +65,16 @@ type TestPNF () =
 
         let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let f_PNF, toPNF, fromPNF = toPNF f
-        let proof_to_renaming = toPNF (Assumption "Premise")
-        let proof_from_renaming = fromPNF (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("A", (PredType, 1)) ; ("B", (PredType, 1));("C", (PredType, 1)) ; ("D", (PredType, 1))]
+        let proof_to_PNF = toPNF (Assumption "Premise")
+        let proof_from_PNF = fromPNF (Assumption "Premise")
+        let pred_fun_arities = Map.ofList [("A", (None, [Unit])) ; ("B", (None, [Unit]));("C", (None, [Unit])) ; ("D", (None, [Unit]))]
+        let parameters_to_PNF = extractParametersProof Set.empty proof_to_PNF
+        let parameters_from_PNF = extractParametersProof Set.empty proof_from_PNF
+        let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
+        let result_from_PNF = check true (pred_fun_arities, parameters_from_PNF, Map.ofList ["Premise", f_PNF], f, proof_from_PNF)
 
-        let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PNF, proof_to_renaming)
-        let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PNF], f, proof_from_renaming)
-
-        Assert.IsNull result_to_renaming
-        Assert.IsNull result_from_renaming
+        Assert.IsNull result_to_PNF
+        Assert.IsNull result_from_PNF
 
 [<TestFixture>]
 type TestPCNF () =
@@ -80,15 +83,16 @@ type TestPCNF () =
     member this.TestPCNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
             let f_PCNF, toPCNF, fromPCNF = toPCNF f
-            let proof_to_renaming = toPCNF (Assumption "Premise")
-            let proof_from_renaming = fromPCNF (Assumption "Premise")
-            let pred_fun_arities = Map.ofList [("P", (PredType, 1)) ; ("Q", (PredType, 1))]
+            let proof_to_PCNF = toPCNF (Assumption "Premise")
+            let proof_from_PCNF = fromPCNF (Assumption "Premise")
+            let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
+            let parameters_to_PCNF = extractParametersProof (extractParametersFormula f) proof_to_PCNF
+            let parameters_from_PCNF = extractParametersProof (extractParametersFormula f_PCNF) proof_from_PCNF
+            let result_to_PCNF   = check true (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)
+            let result_from_PCNF = check true (pred_fun_arities, parameters_from_PCNF, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF)
 
-            let result_to_renaming   = check true (pred_fun_arities, Map.ofList ["Premise", f], f_PCNF, proof_to_renaming)
-            let result_from_renaming = check true (pred_fun_arities, Map.ofList ["Premise", f_PCNF], f, proof_from_renaming)
-
-            Assert.IsNull result_to_renaming
-            Assert.IsNull result_from_renaming
+            Assert.IsNull result_to_PCNF
+            Assert.IsNull result_from_PCNF
     
     [<Test>]
     member this.DifficultTestAllTheWayToPCNF () =
@@ -100,10 +104,11 @@ type TestPCNF () =
         let f_PCNF, toPCNF, fromPCNF = toPCNF f
         let proof_to_PCNF = toPCNF (Assumption "Premise")
         let proof_from_PCNF = fromPCNF (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("A", (PredType, 1)) ; ("B", (PredType, 1));("C", (PredType, 1)) ; ("D", (PredType, 1))]
-        
-        let proof_schema_to = (pred_fun_arities, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF) |> ProofNormalization.normalizeProof
-        let proof_schema_from = (pred_fun_arities, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF) |> ProofNormalization.normalizeProof
+        let pred_fun_arities = Map.ofList [("A", (None, [Unit])) ; ("B", (None, [Unit]));("C", (None, [Unit])) ; ("D", (None, [Unit]))]
+        let parameters_to_PCNF = extractParametersProof Set.empty proof_to_PCNF
+        let parameters_from_PCNF = extractParametersProof Set.empty proof_from_PCNF
+        let proof_schema_to = (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF) |> ProofNormalization.normalizeProof
+        let proof_schema_from = (pred_fun_arities, parameters_from_PCNF, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF) |> ProofNormalization.normalizeProof
         let result_to_PCNF   = check true proof_schema_to
         let result_from_PCNF = check true proof_schema_from
 

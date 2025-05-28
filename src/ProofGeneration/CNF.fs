@@ -401,11 +401,12 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
 let CNFFormulaEquivalence formula : Formula * (ProofSchema * ProofSchema) =
     let cnf_formula, toCNFProof, fromCNFProof = toCNF formula
     let pred_fun_arities = extractPredFunArities formula
+    let parameters = Map.empty
     let premise = Assumption "Premise"
 
     (cnf_formula, 
-    ((pred_fun_arities, Map.ofList [("Premise", formula)], cnf_formula, toCNFProof premise), 
-    (pred_fun_arities, Map.ofList [("Premise", cnf_formula)], formula, fromCNFProof premise)))
+    ((pred_fun_arities, parameters, Map.ofList [("Premise", formula)], cnf_formula, toCNFProof premise), 
+    (pred_fun_arities, parameters, Map.ofList [("Premise", cnf_formula)], formula, fromCNFProof premise)))
 
 type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
 
@@ -541,5 +542,5 @@ let proveSequentCNF antecedents succedent : ProofSchema option =
                 ) pred_fun_arities pred_fun_arities'
             ) pred_fun_arities antecedents
         
-        Some (pred_fun_arities, antecedents_map, succedent, proof)
+        Some (pred_fun_arities, Map.empty, antecedents_map, succedent, proof)
     | None -> None

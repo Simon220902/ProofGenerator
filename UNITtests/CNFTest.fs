@@ -42,7 +42,8 @@ type TestImplFreeFormula () =
 type TestImplFreeProofs () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
-    let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
+    let parameters = Map.empty
+    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, []))]
 
     [<Test>]
     member this.TestMultipleIFFProofs () =
@@ -56,8 +57,8 @@ type TestImplFreeProofs () =
             let proof_to_impl_free = toIFFProof premise
             let proof_from_impl_free = fromIFFProof premise
 
-            let result_to_impl_free = check true (pred_fun_arities, antecedents_to_impl_free, succedent, proof_to_impl_free)
-            let result_from_impl_free = check true (pred_fun_arities, antecedents_from_impl_free, formula, proof_from_impl_free)
+            let result_to_impl_free = check true (pred_fun_arities, parameters, antecedents_to_impl_free, succedent, proof_to_impl_free)
+            let result_from_impl_free = check true (pred_fun_arities, parameters, antecedents_from_impl_free, formula, proof_from_impl_free)
 
             Assert.IsNull result_to_impl_free
             Assert.IsNull result_from_impl_free
@@ -123,7 +124,8 @@ type TestNNFFormula () =
 type TestNNFProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
-    let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]
+    let parameters = Map.empty
+    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, []))]
 
     [<Test>]
     member this.TestMultipleNNFProofs () =
@@ -135,8 +137,8 @@ type TestNNFProof () =
             let proof_to_NNF = toNNFProof premise
             let proof_from_NNF = fromNNFProof premise
 
-            let result_to_NNF = check true (pred_fun_arities, Map.ofList [("Premise", formula)], succedent, proof_to_NNF)
-            let result_from_NNF = check true (pred_fun_arities, Map.ofList [("Premise", succedent)], formula, proof_from_NNF)
+            let result_to_NNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", formula)], succedent, proof_to_NNF)
+            let result_from_NNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", succedent)], formula, proof_from_NNF)
 
             Assert.IsNull result_to_NNF
             Assert.IsNull result_from_NNF
@@ -206,7 +208,8 @@ type TestCNFFormula () =
 type TestCNFProof () =
     let P = Pred ("P", [])  
     let Q = Pred ("Q", [])
-    let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0))]   
+    let parameters = Map.empty
+    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, []))]   
 
     [<Test>]
     member this.TestConCNFProofs () =
@@ -218,8 +221,8 @@ type TestCNFProof () =
         let proof_to_CNF = toCNFProof premise
         let proof_from_CNF = fromCNFProof premise
 
-        let result_to_CNF = check true (pred_fun_arities, Map.ofList [("Premise", formula)], succedent, proof_to_CNF)
-        let result_from_CNF = check true (pred_fun_arities, Map.ofList [("Premise", succedent)], formula, proof_from_CNF)
+        let result_to_CNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", formula)], succedent, proof_to_CNF)
+        let result_from_CNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", succedent)], formula, proof_from_CNF)
 
         Assert.IsNull result_to_CNF
         Assert.IsNull result_from_CNF
@@ -236,8 +239,8 @@ type TestCNFProof () =
             let proof_to_CNF = toCNFProof premise
             let proof_from_CNF = fromCNFProof premise
 
-            let result_to_CNF = check true (pred_fun_arities, Map.ofList [("Premise", formula)], succedent, proof_to_CNF)
-            let result_from_CNF = check true (pred_fun_arities, Map.ofList [("Premise", succedent)], formula, proof_from_CNF)
+            let result_to_CNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", formula)], succedent, proof_to_CNF)
+            let result_from_CNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", succedent)], formula, proof_from_CNF)
 
             Assert.IsNull result_to_CNF
             Assert.IsNull result_from_CNF
@@ -251,7 +254,7 @@ type TestCNFProof () =
             Assert.AreEqual (Option.isSome validity_proof_opt, is_valid_truth_table)
             match validity_proof_opt with
             | Some proof -> 
-                check true (pred_fun_arities, Map.ofList [], formula, proof)
+                check true (pred_fun_arities, parameters, Map.ofList [], formula, proof)
                 |> Assert.IsNull 
             | None -> Assert.Pass ()
     
@@ -271,7 +274,7 @@ type TestCNFProof () =
 type TestCNFSequentProver () =
     let P = Pred ("P", [])  
     let Q = Pred ("Q", [])
-    let pred_fun_arities = Map.ofList [("P", (PredType, 0)) ; ("Q", (PredType, 0)) ; ("U", (PredType, 0))]  
+    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, [])) ; ("U", (None, []))]  
     [<Test>]
     member this.TestZeroAntecedents () =
         let antecedents = []
