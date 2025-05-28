@@ -8,44 +8,44 @@ type World = Set<PredName>
 type WorldID = int
 type Transition = Set<PredName> * WorldID
 type KripkeModel = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
-type KripkeModel' = Set<WorldID> * Map<WorldID, Set<WorldId> * Map<WorldID, Set<PredName>>// 
-let isReflexive ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
-  Set.fold (fun b w ->
-    match Map.tryFind w with
-    | Some w' when w'=w -> b
-    | _ -> false
-  ) true worlds
+// type KripkeModel' = Set<WorldID> * Map<WorldID, Set<WorldId> * Map<WorldID, Set<PredName>>// 
+// let isReflexive ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
+//   Set.fold (fun b w ->
+//     match Map.tryFind w with
+//     | Some w' when w' = w -> b
+//     | _ -> false
+//   ) true worlds
 
-let isTransitive ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
-  let rec getTransitiveClosure (w : WorldID) : Set<WorldID> =
-    match Map.tryFind w transition_map with
-    | Some ws' -> Set.union ws' (Set.unionMany (Set.map getTransitiveClosure ws))
-    | None -> Set.empty
-  Set.fold (fun b w ->
-    let ws' = 
-      match Map.tryFind w transition_map with
-      | Some ws' -> ws'
-      | None -> Set.empty
-    let ws'' = getTransitiveClosure w
-    b && (ws' = ws'')
-  ) true worlds
+// let isTransitive ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
+//   let rec getTransitiveClosure (w : WorldID) : Set<WorldID> =
+//     match Map.tryFind w transition_map with
+//     | Some ws' -> Set.union ws' (Set.unionMany (Set.map getTransitiveClosure ws))
+//     | None -> Set.empty
+//   Set.fold (fun b w ->
+//     let ws' = 
+//       match Map.tryFind w transition_map with
+//       | Some ws' -> ws'
+//       | None -> Set.empty
+//     let ws'' = getTransitiveClosure w
+//     b && (ws' = ws'')
+//   ) true worlds
 
-let isMonotone ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
-  let rec isMontoneWorld prev_atoms w : bool =
-    match Map.tryFind w valuation_map with
-    | Some atoms ->
-      if Set.isSubset prev_atoms atoms then
-        match Map.tryFind w transition_map with
-        | Some ws' ->
-          Set.fold (fun b w' ->
-            b && (isMontoneWorld atoms w')
-          ) true ws'
-        | None -> true
-      else false
-    | None -> failwithf "World %i was not in valuation map for %A" w (worlds, transition_map, valuation_map)
-  Set.fold (fun b w' ->
-    b && (isMontoneWorld Set.empty w')
-  ) true worlds
+// let isMonotone ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
+  // let rec isMontoneWorld prev_atoms w : bool =
+  //   match Map.tryFind w valuation_map with
+  //   | Some atoms ->
+  //     if Set.isSubset prev_atoms atoms then
+  //       match Map.tryFind w transition_map with
+  //       | Some ws' ->
+  //         Set.fold (fun b w' ->
+  //           b && (isMontoneWorld atoms w')
+  //         ) true ws'
+  //       | None -> true
+  //     else false
+  //   | None -> failwithf "World %i was not in valuation map for %A" w (worlds, transition_map, valuation_map)
+  // Set.fold (fun b w' ->
+  //   b && (isMontoneWorld Set.empty w')
+  // ) true worlds
 
 // let trial_kripke_model : KripkeModel' = ((0, Set.empty), Map.ofList [(0, Set.ofList [(Set.singleton "A", 1);(Set.singleton "B", 2)])])
 
