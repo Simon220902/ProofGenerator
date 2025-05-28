@@ -250,8 +250,10 @@ type TestCNFProof () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do
             let validity_proof_opt = validFormulaUsingCNF formula
+            let classical_counter_model_opt = invalidFormulaUsingCNF formula
             let is_valid_truth_table = validFormula formula |> Option.isNone
             Assert.AreEqual (Option.isSome validity_proof_opt, is_valid_truth_table)
+            Assert.AreNotEqual (Option.isSome validity_proof_opt, Option.isSome classical_counter_model_opt)
             match validity_proof_opt with
             | Some proof -> 
                 check true (pred_fun_arities, parameters, Map.ofList [], formula, proof)

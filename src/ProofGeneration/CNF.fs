@@ -5,6 +5,39 @@ open ProofUtilityFunctions
 open NewNameFunctions
 open ProofMacros
 
+type Literal =
+  | Positive of PredName * Term list
+  | Negative of PredName * Term list
+  | Absurdity
+  | Tautology
+
+type Clause = Literal list
+
+let negateLiteral lit = 
+    match lit with
+    | Positive (pn, terms) -> Negative (pn, terms)
+    | Negative (pn, terms) -> Positive (pn, terms)
+    | Absurdity -> Tautology
+    | Tautology -> Absurdity
+let clausify (formula: Formula) : Clause List =
+    let rec getLiterals formula : Literal list = 
+        match formula with
+        | Dis (f1, f2) -> getLiterals f1 @ getLiterals f2
+        | Pred (name, terms) -> [Positive (name, terms)]
+        | Neg (Pred (name, terms)) -> [Negative (name, terms)]
+        | Neg Top -> []
+        | Bot -> []
+        | Neg Bot -> [Tautology]
+        | Top -> [Tautology]
+        | _ -> failwithf "getLiterals only expects formulas which are disjunctions or literals but got %s" (ppFormula formula)
+
+    let rec getClauses formula =
+        match formula with
+        | Con (f1, f2) -> getClauses f1 @ getClauses f2
+        | _ -> [getLiterals formula]
+
+    getClauses formula
+
 let toIFF f : Formula * (Proof -> Proof) * (Proof -> Proof) = 
     let rec toIFFFormula formula = 
         match formula with
@@ -417,7 +450,7 @@ let validFormulaUsingCNF f : Option<Proof> =
             let (b, pred_set') = disHelperFormula pred_set f1
             let (b', pred_set'') = disHelperFormula pred_set' f2
             (b || b', pred_set'')
-        | Neg (Pred (pred_name, terms)) -> (Set.contains (Pred (pred_name, terms)) pred_set, Set.add cnf_formula pred_set)
+        | Neg (Pred (pred_name, terms)) -> Set.contains (Pred (pred_name, terms)) pred_set, Set.add cnf_formula pred_set
         | Pred _ -> (Set.contains (Neg cnf_formula) pred_set, Set.add cnf_formula pred_set)
         | Neg Bot | Top -> (true, pred_set)
         | Neg Top | Bot -> (false, pred_set)
@@ -488,6 +521,32 @@ let validFormulaUsingCNF f : Option<Proof> =
     let valididy = conHelperFormula f_cnf
     if valididy then Some (conHelperProof f_cnf |> fromCNF)
     else None
+
+let invalidFormulaUsingCNF f : Option<Map<PredName, bool>> =
+    let f_cnf, _, _ = toCNF f
+    let clauses = clausify f_cnf
+    let rec validClause (clause: Clause) : bool =
+        match clause with
+        | [] -> false
+        | literal1::rst ->
+            if literal1 = Tautology then true
+            elif List.fold (fun acc literal2 -> if acc then acc else literal1 = negateLiteral literal2) false rst then true
+            else validClause rst
+    let rec tryFindInvalidClause (clauses : List<Clause>) : Option<Map<PredName, bool>> = 
+        match clauses with
+        | [] -> None
+        | clause::rst -> 
+            if validClause clause then tryFindInvalidClause rst
+            else 
+                List.map (fun literal ->
+                    match literal with 
+                    | Positive (pn, terms) -> (pn, false)
+                    | Negative (pn, terms) -> (pn, true)
+                    | Tautology -> failwith "An invalid clause cannot contain Top"
+                    | Absurdity -> failwithf "Absurdity should be filtered out"
+                ) (List.filter (fun literal -> literal <> Absurdity) clause)
+                |> Map.ofList |> Some
+    tryFindInvalidClause clauses
 
 let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let proveConjuntionOfProofRefs (proof_refs : Map<Formula, Proof>) : Proof option = 
