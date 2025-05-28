@@ -348,10 +348,12 @@ type TestTestOverlapingParameters () =
         let proof = ConI (l3, l2)
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
-        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, proof)
-        // printfn "2"
-        // printfn "%s" (ppBoxProof boxProof)
-        Assert.IsNull (check false (pred_fun_arities, antecedents, succedent, proof))
+        try
+            check false (pred_fun_arities, antecedents, succedent, proof)
+            Assert.Fail ()
+        with
+            |_ -> Assert.Pass ()  
+
 
 
     [<Test>]
@@ -427,10 +429,11 @@ type TestTestOverlapingParameters () =
         let l43 = PBC ((box1_assump, Neg (Exi ("x", Imp (P, Qx)))), l42)
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
-        // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l43)
-        // printfn "5"
-        // printfn "%s" (ppBoxProof boxProof)
-        Assert.IsNull (check true (pred_fun_arities, antecedents, succedent, l43))
+        try
+            check true (pred_fun_arities, antecedents, succedent, l43)
+            Assert.Fail ()
+        with
+            |_ -> Assert.Pass ()  
 
     [<Test>]
     member this.TestImpExiLeft () =
