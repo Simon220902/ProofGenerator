@@ -8,6 +8,44 @@ type World = Set<PredName>
 type WorldID = int
 type Transition = Set<PredName> * WorldID
 type KripkeModel = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
+type KripkeModel' = Set<WorldID> * Map<WorldID, Set<WorldId> * Map<WorldID, Set<PredName>>// 
+let isReflexive ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
+  Set.fold (fun b w ->
+    match Map.tryFind w with
+    | Some w' when w'=w -> b
+    | _ -> false
+  ) true worlds
+
+let isTransitive ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
+  let rec getTransitiveClosure (w : WorldID) : Set<WorldID> =
+    match Map.tryFind w transition_map with
+    | Some ws' -> Set.union ws' (Set.unionMany (Set.map getTransitiveClosure ws))
+    | None -> Set.empty
+  Set.fold (fun b w ->
+    let ws' = 
+      match Map.tryFind w transition_map with
+      | Some ws' -> ws'
+      | None -> Set.empty
+    let ws'' = getTransitiveClosure w
+    b && (ws' = ws'')
+  ) true worlds
+
+let isMonotone ((worlds, transition_map, valuation_map) : KripkeModel') : bool =
+  let rec isMontoneWorld prev_atoms w : bool =
+    match Map.tryFind w valuation_map with
+    | Some atoms ->
+      if Set.isSubset prev_atoms atoms then
+        match Map.tryFind w transition_map with
+        | Some ws' ->
+          Set.fold (fun b w' ->
+            b && (isMontoneWorld atoms w')
+          ) true ws'
+        | None -> true
+      else false
+    | None -> failwithf "World %i was not in valuation map for %A" w (worlds, transition_map, valuation_map)
+  Set.fold (fun b w' ->
+    b && (isMontoneWorld Set.empty w')
+  ) true worlds
 
 // let trial_kripke_model : KripkeModel' = ((0, Set.empty), Map.ofList [(0, Set.ofList [(Set.singleton "A", 1);(Set.singleton "B", 2)])])
 
@@ -318,6 +356,7 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
   |> tryElseNext  (fun arg -> tryRule11 arg |> toCripOption) 
   |> fromCripOption
 
+
 type WorldTree = B of Set<PredName> * Set<WorldTree>
 
 let rec ppWorldTree (B (atoms, wts)) =
@@ -349,12 +388,26 @@ let makeCounterModel (disproof : CRIP) : KripkeModel * int =
   let w0 = newWorldNum ()
   (makeCounterModelHelper' w0 Set.empty Map.empty disproof, world_counter)
 
-let rec makeCounterModelWorldTree (disproof : CRIP) : WorldTree =
-  match disproof with
-  | Axiom atoms -> B (atoms, Set.empty)
-  | R1 dp | R2 dp | R3 dp | R4 dp | R5 dp | R6 dp | R7 dp | R8 dp | R9 dp | R10 dp | R11' dp -> makeCounterModelWorldTree dp
-  | R11 (pKs, pK's, atoms) ->
-    B (atoms, List.map makeCounterModelWorldTree (pKs@pK's) |> Set.ofList)
+
+let rec removeUnnecessaryIntermediateWorlds (B (atoms, wts)) =
+  // (){(){wts}} => (){wts}
+  if atoms = Set.empty && Set.count wts = 1 then
+    match Set.minElement wts with
+    | B (atoms', wts') when atoms' = Set.empty -> B (atoms', Set.map removeUnnecessaryIntermediateWorlds wts')
+    | _ -> B (atoms, Set.map removeUnnecessaryIntermediateWorlds wts)
+  else B (atoms, Set.map removeUnnecessaryIntermediateWorlds wts)
+
+
+let makeCounterModelWorldTree (disproof : CRIP) : WorldTree =
+  let rec makeCounterModelWorldTreeHelper prev_atoms (disproof : CRIP) : WorldTree =
+    match disproof with
+    | Axiom atoms -> B (atoms - prev_atoms, Set.empty)
+    | R1 dp | R2 dp | R3 dp | R4 dp | R5 dp | R6 dp | R7 dp | R8 dp | R9 dp | R10 dp | R11' dp -> makeCounterModelWorldTreeHelper prev_atoms dp
+    | R11 (pKs, pK's, atoms) ->
+      let new_atoms = atoms - prev_atoms
+      B (new_atoms, List.map (makeCounterModelWorldTreeHelper (Set.union new_atoms prev_atoms)) (pKs@pK's) |> Set.ofList)
+  makeCounterModelWorldTreeHelper Set.empty disproof //|> removeUnnecessaryIntermediateWorlds // It doesn't actually make a difference for size=5 with preds=3?
+
 
 let rec checkFormulaInModel (((cur_world, atoms), relations) : KripkeModel)  (f : Formula) : bool =
   let cf = checkFormulaInModel ((cur_world, atoms), relations)
