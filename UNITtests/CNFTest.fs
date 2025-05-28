@@ -229,8 +229,8 @@ type TestCNFProof () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do
             let succedent, toCNFProof, fromCNFProof = toCNF formula
-            let b, counter_opt = equivalentFormulas formula succedent
-            if not b then Assert.Fail ()
+            let counter_opt = equivalentFormulas formula succedent
+            if counter_opt |> Option.isSome then Assert.Fail ()
             if Option.isSome counter_opt then Assert.Fail ()
             let premise = Assumption "Premise"
             let proof_to_CNF = toCNFProof premise
@@ -246,15 +246,14 @@ type TestCNFProof () =
     member this.TestMultipleCNFValidityProofs () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do
-            let is_valid_cnf, validity_proof_opt = validFormulaUsingCNF formula
-            let is_valid_truth_table = validFormula formula |> fst
-            Assert.AreEqual (is_valid_cnf, is_valid_truth_table)
+            let validity_proof_opt = validFormulaUsingCNF formula
+            let is_valid_truth_table = validFormula formula |> Option.isNone
+            Assert.AreEqual (Option.isSome validity_proof_opt, is_valid_truth_table)
             match validity_proof_opt with
             | Some proof -> 
                 check true (pred_fun_arities, Map.ofList [], formula, proof)
                 |> Assert.IsNull 
-            | None -> 
-                if is_valid_cnf then failwithf "No proof found but %s is valid" (ppFormula formula)
+            | None -> Assert.Pass ()
     
     [<Test>]
     member this.TestCNFFormulaEquivalence () =

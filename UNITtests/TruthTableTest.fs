@@ -145,19 +145,19 @@ type TestValidProof () =
     [<Test>]
     member this.TestPred1 () =
         let f = Pred ("A", [])
-        Assert.AreEqual ((false, Some (Map.ofList ["A", false])), validProof [] f)
+        Assert.AreEqual (Some (Map.ofList ["A", false]), validProof [] f)
     
     [<Test>]
     member this.TestPred2 () =
         let antecedents = [Pred ("A", [])]
         let succedent = Pred ("A", [])
-        Assert.AreEqual ((true, None), validProof antecedents succedent)
+        Assert.AreEqual (None, validProof antecedents succedent)
 
     [<Test>]
     member this.TestTwoAntecedents () =
         let antecedents = [Pred ("A", []); Pred ("B", [])]
         let succedent = Imp (Pred ("A", []), Pred ("B", []))
-        Assert.AreEqual ((true, None), validProof antecedents succedent)
+        Assert.AreEqual (None, validProof antecedents succedent)
 
 [<TestFixture>]
 type TestPpTruthTable () =
