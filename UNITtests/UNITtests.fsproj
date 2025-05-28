@@ -19,6 +19,7 @@
     <Compile Include="ProofNormalizationTest.fs" />
     <Compile Include="TruthTableTest.fs" />
     <Compile Include="SkolemizationTest.fs" />
+    <Compile Include="ResolutionTest.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

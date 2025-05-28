@@ -66,3 +66,6 @@ PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* Statistics test*)
 // WriteProofGenerationStatistics.WriteStatisticsForValidSeqeunts 4 2
+
+(* LICS exercises*)
+// PrintLICSExercises.PrintLICSExercises ()

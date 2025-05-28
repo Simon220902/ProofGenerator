@@ -49,3 +49,4 @@ let toSNF (formula : Formula) : Formula =
             Eq (t1', t2')
     
     toSNFFormula newFNameFun  Set.empty Map.empty formula_PCNF
+
