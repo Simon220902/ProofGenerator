@@ -101,7 +101,7 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
                     Some (DisE (LEM (Pred (pred_name, [])), (assump_name1, proof1), (assump_name2, proof2)))
                 | None -> None
             | None -> None
-    if validFormula implication |> fst then
+    if validFormula implication |> Option.isNone then
         proveTautologyLEMIntroducer pred_names Map.empty
         |> 
         Option.map (fun proof ->

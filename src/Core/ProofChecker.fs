@@ -8,62 +8,6 @@ open NewNameFunctions
 exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula option
 exception ConsistencyError of string
 exception ProofError of string * Formula
-
-
-let rec proofSubstituteVariable (prev_var : VarName) (new_var : VarName) (proof : Proof) : Proof =
-  let sub = proofSubstituteVariable prev_var new_var
-  match proof with
-  | Assumption _ | TopI -> proof
-  | DisE (p1, (a1, p2), (a2, p3)) -> DisE (sub p1, (a1, sub p2), (a2, sub p3))
-  | ConE1 p1 -> ConE1 (sub p1)
-  | ConE2 p1 -> ConE2 (sub p1)
-  | ConI (p1, p2) -> ConI (sub p1, sub p2)
-  | ImpE (p1, p2) -> ImpE (sub p1, sub p2)
-  | NegE (p1, p2) -> NegE (sub p1, sub p2)
-  | Cut (p1, (a1, f1, p2)) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    Cut (sub p1, (a1, f1', sub p2))
-  | ImpI ((a1, f1), p1) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    ImpI ((a1, f1'), sub p1)
-  | NegI ((a1, f1), p1) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    NegI ((a1, f1'), sub p1)
-  | PBC ((a1, f1), p1) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    PBC ((a1, f1'), sub p1)
-  | DisI1 (p1, f1) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    DisI1 (sub p1, f1')
-  | DisI2 (f1, p1) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    DisI2 (f1', sub p1)
-  | BotE  (p1, f1) ->
-    let f1' = substitute (Var new_var) prev_var f1
-    BotE  (sub p1, f1')
-  | ExiE (a1, p1, (v1, p2)) ->
-    if v1 = prev_var then ExiE (a1, sub p1, (v1, p2))
-    else ExiE (a1, sub p1, (v1,  sub p2))
-  | ExiI (f1, p1, t1, v1) -> 
-    // P ; Gamma |- P[x'/x] ; x' ; x                  ==>  Exi x.P
-    let f1' = 
-      if v1 = prev_var then f1
-      else substitute (Var new_var) prev_var f1
-    let t1' = termSub (Var new_var) prev_var t1
-    let v1' = v1//if v1 = prev_var then new_var else v1
-    ExiI (f1', sub p1, t1', v1')
-  | AllE  (p1, t1) -> AllE (sub p1, termSub (Var new_var) prev_var t1)
-  | AllI ((v1, p1), v2) -> 
-    let v2' = if v2 = prev_var then new_var else v2
-    if v1 = prev_var then AllI ((v1, p1), v2')
-    else AllI ((v1, sub p1), v2')
-  | EqE ((f1, v1), p1, p2) -> 
-    let f1' = substitute (Var new_var) prev_var f1
-    let v1' = if v1 = prev_var then new_var else v1
-    let p1' = sub p1
-    let p2' = sub p2
-    EqE ((f1', v1'), p1', p2')
-  | EqI t1 -> EqI (termSub (Var new_var) prev_var t1)
   
 let rec consistentPredFunUse pred_fun_arities parameters formula =
   let consistentTermUse term =
@@ -194,46 +138,32 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
     let f1 = cp proof1
     match f1 with
     | Exi (x, f) ->
-      // x' does not occur in Gamma, f.
-      if Set.contains x' parameters then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
-        let x'' = pickNewName parameters (x' + "'")
-        let proof2' = proofSubstituteVariable x' x'' proof2 //In proof substitute all mentions of x with x'
-        let active_assumptions' = Map.add assump_name (substitute (Var x'') x f) active_assumptions
-        let parameters' = Set.add x'' parameters
-        let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2'
-        if occursFreeIn x'' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x'' f2, active_assumptions, proof2', Some f2))
-        else f2
-      else
-        let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-        let parameters' = Set.add x' parameters
-        let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
-        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
-        else f2
+      // x' is not in set of parameters (delta), f.
+      if Set.contains x' parameters then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
+      let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
+      let parameters' = Set.add x' parameters
+      let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
+      if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
+      else f2
     | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
   
   | ExiI (f', proof, term, x') -> 
     let f = cp proof
-    if (substitute term x' f') =  f then Exi (x', f') // Check that term only uses parameters or bound variables
+    if (substitute term x' f') =  f then Exi (x', f') 
     else raise (CheckingError (sprintf "Proof of %A, did not match (%A)[%A/%s]" f f' term x', active_assumptions, proof, Some f))
 
   | AllE  (proof, term) ->
     match cp proof with
-    | All (x, f) -> substitute term x f // Check that term only uses parameters or bound variables
+    | All (x, f) -> substitute term x f 
     | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
 
   | AllI ((x', proof), x) ->
-    if Set.contains x' parameters || x' = x then //raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
-      let x'' = pickNewName parameters (x' + "'")
-      let parameters' = Set.add x'' parameters
-      let proof' = proofSubstituteVariable x' x'' proof //In proof substitute all mentions of x with x'
-      let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof'
-      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof', Some f))
-      All (x, substitute (Var x) x'' f)
-    else 
-      let parameters' = Set.add x' parameters
-      let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof
-      if occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
-      All (x, substitute (Var x) x' f)
+    // x' is not in set of parameters (delta), f.
+    if Set.contains x' parameters then raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
+    let parameters' = Set.add x' parameters
+    let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof
+    if x <> x' && occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
+    All (x, substitute (Var x) x' f)
 
   | EqI t -> Eq (t, t)
 

@@ -66,6 +66,12 @@ type Proof =
 type PredOrFun = PredType | FunType
 //                  antecedents |- succedent by proof
 type ProofSchema = Map<Name, PredOrFun * arity> * Map<AssumpName, Formula> * Formula * Proof
+
+type Sort = 
+  | Unit
+  // Could expanded with | Integer of int
+
+type NewProofSchema = Map<Name, PredOrFun * List<Sort>> * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
 // Sequent, natural deduction proof (some tree structure of proof rules, with top level giving antecedent)
 
 let rec ppTerm = function

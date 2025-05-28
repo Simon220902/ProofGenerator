@@ -409,7 +409,7 @@ let CNFFormulaEquivalence formula : Formula * (ProofSchema * ProofSchema) =
 
 type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
 
-let validFormulaUsingCNF f : bool * Option<Proof> =
+let validFormulaUsingCNF f : Option<Proof> =
     let rec disHelperFormula pred_set cnf_formula =
         match cnf_formula with
         | Dis (f1, f2) -> 
@@ -485,8 +485,8 @@ let validFormulaUsingCNF f : bool * Option<Proof> =
     
     let f_cnf, _, fromCNF = toCNF f
     let valididy = conHelperFormula f_cnf
-    if valididy then valididy, Some (conHelperProof f_cnf |> fromCNF)
-    else valididy, None
+    if valididy then Some (conHelperProof f_cnf |> fromCNF)
+    else None
 
 let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let proveConjuntionOfProofRefs (proof_refs : Map<Formula, Proof>) : Proof option = 
@@ -513,16 +513,14 @@ let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : 
         | Some left_side -> Imp (left_side, succedent)
         | None -> succedent
 
-    let is_implicaion_valid, proof_opt = validFormulaUsingCNF implication
-    if is_implicaion_valid then
+    let proof_opt = validFormulaUsingCNF implication
+    match proof_opt with
+    | Some proof_of_imp ->
         let con_proof_opt = proveConjuntionOfProofRefs proof_refs
-        match proof_opt with
-        | Some proof_of_imp ->
-            match con_proof_opt with
-            | Some proof_of_con -> Some (ImpE (proof_of_imp, proof_of_con))
-            | None -> Some proof_of_imp
-        | None -> failwithf "validFormulaUsingCNF returned true for valid formula %s but no proof" (ppFormula implication)
-    else None
+        match con_proof_opt with
+        | Some proof_of_con -> Some (ImpE (proof_of_imp, proof_of_con))
+        | None -> Some proof_of_imp
+    | None -> None
 
 let proveSequentCNF antecedents succedent : ProofSchema option = 
     let antecedents_list = List.mapi (fun i antecedent -> sprintf "premise_%i" i, antecedent) antecedents

@@ -39,7 +39,7 @@ let proveCheckAndPrint exercise_name pred_fun_arities antecedents succedent =
             check true proof_schema
         | None -> 
             printfn "%s is not valid" (ppSequent assumptions succedent)
-            let isvalid, classical_counter_proof_opt = validProof antecedents succedent
+            let classical_counter_proof_opt = validProof antecedents succedent
             match classical_counter_proof_opt with
             | Some classical_counter_proof ->
                 printClassicCounter classical_counter_proof assumptions succedent

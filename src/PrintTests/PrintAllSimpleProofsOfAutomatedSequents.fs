@@ -38,7 +38,7 @@ let testSequentMinimal premise succedent : testCount * int * int =
         Map.toList antecedents
         |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
         |> Map.ofList
-    if not (validProof prem_lst succedent |> fst) then
+    if validProof prem_lst succedent |> Option.isSome then
         let CRIP_opt = disprove (gamma, delta)
         if Option.isNone CRIP_opt then 
             failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
@@ -81,7 +81,7 @@ let testSequentMaximal premise succedent : testCount * int * int =
     let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
     let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
-    let classic_counter_model = not (validProof prem_lst succedent |> fst)
+    let classic_counter_model = validProof prem_lst succedent |> Option.isSome
     let classical_cnf_proof = constructProofLICS proof_refs succedent//proveSequentCNF [premise] succedent
     // let classical_LICS_proof = constructProofLICS proof_refs succedent
     match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model, classical_cnf_proof with

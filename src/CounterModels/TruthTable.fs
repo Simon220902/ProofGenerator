@@ -24,39 +24,41 @@ let rec evalFormula (pred_assign_map : Map<PredName, bool>) formula : bool =
     | Top -> true
     | _ -> failwithf "evalFormula only expects propositional formulas but got %s" (ppFormula formula)
 
-let validFormula (formula : Formula) : bool * Option<ClassicCounterProof> =
+let validFormula (formula : Formula) : Option<ClassicCounterProof> =
     let atoms = getPreds formula |> Set.toList |> List.mapi (fun i a -> a, i)
     let len = atoms.Length
     if len = 0 then 
-        if evalFormula Map.empty formula then true, None
-        else false, Some Map.empty 
+        if evalFormula Map.empty formula then None
+        else Some Map.empty 
     else
-        List.fold (fun (bool_acc, classic_counter_proof_opt) i ->
-            if bool_acc then
+        List.fold (fun classic_counter_proof_opt i ->
+            match classic_counter_proof_opt with
+            | None ->
                 let map = List.map (fun (atom, p) -> atom, not (1<<<p &&& i = 0)) atoms |> Map.ofList
                 let bool_acc' = evalFormula map formula
-                if bool_acc' then bool_acc', None
-                else bool_acc', Some map
-            else bool_acc, classic_counter_proof_opt
-        ) (true, None) (List.init (1<<<len) id)
+                if bool_acc' then None
+                else Some map
+            | _ -> classic_counter_proof_opt
+        ) None (List.init (1<<<len) id)
 
-let equivalentFormulas (f1 : Formula) (f2 : Formula) : bool * Option<ClassicCounterProof> =
+let equivalentFormulas (f1 : Formula) (f2 : Formula) : Option<ClassicCounterProof> =
     let atoms = Set.union (getPreds f1) (getPreds f2) |> Set.toList |> List.mapi (fun i a -> a, i)
     let len = atoms.Length
     if len = 0 then 
-        if evalFormula Map.empty f1 = evalFormula Map.empty f2 then true, None
-        else false, Some Map.empty
+        if evalFormula Map.empty f1 = evalFormula Map.empty f2 then None
+        else Some Map.empty
     else 
-        List.fold (fun (bool_acc, classic_counter_proof_opt)  i  ->
-            if bool_acc then
+        List.fold (fun classic_counter_proof_opt  i  ->
+            match classic_counter_proof_opt with
+            | None ->
                 let map = List.map (fun (atom, p) -> atom, not (1<<<p &&& i = 0)) atoms |> Map.ofList
                 let bool_acc' = evalFormula map f1 = evalFormula map f2
-                if bool_acc' then bool_acc', None
-                else bool_acc', Some map
-            else bool_acc, classic_counter_proof_opt
-        ) (true, None) (List.init (1<<<len) id)
+                if bool_acc' then None
+                else Some map
+            | _ -> classic_counter_proof_opt
+        ) None (List.init (1<<<len) id)
 
-let validProof antecedents succedent : bool * Option<ClassicCounterProof> =
+let validProof antecedents succedent : Option<ClassicCounterProof> =
     let rec leftSide (antecedents : Formula List) : Formula option = 
         match antecedents with
         | [] -> None
