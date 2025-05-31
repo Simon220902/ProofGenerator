@@ -76,7 +76,7 @@ type CRIP =
 
 type CRIPSequent = (Formula list) * (Formula list)
 
-type CripOption = SomeProof of CRIP | NoneProof | ImposibleProof
+type CripOption = SomeProof of CRIP | NoneProof | ImpossibleProof
 
 let toCripOption crip_opt =
   match crip_opt with
@@ -228,13 +228,17 @@ let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) lis
   |> List.map Option.get
 
 let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
-  List.fold (fun res_opt (i, f) ->
-    if Option.isNone res_opt then
-      match f with
-      | Imp(A,B) -> Some ((A::gamma), B :: List.removeAt i delta)
-      | _ -> None
-    else res_opt
-  ) None (List.indexed delta)
+  // List.fold (fun res_opt (i, f) ->
+  //   if Option.isNone res_opt then
+  //     match f with
+  //     | Imp(A,B) -> Some ((A::gamma), B :: List.removeAt i delta)
+  //     | _ -> None
+  //   else res_opt
+  // ) None (List.indexed delta)
+  // Maybe our implementation is actually justified???
+  match delta with // This is actually what rule (11') says (and it seems to work?)
+  | [Imp(A,B)] -> Some ((A::gamma), [B])
+  | _ -> None
 
 let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
   let tryAxiom ((gamma, delta) : CRIPSequent) : CRIP option =
@@ -259,7 +263,7 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
     | Some _ ->
       match fits |> Option.map disprove|> Option.flatten|> Option.map rule with
       | Some crip -> SomeProof crip
-      | None -> ImposibleProof
+      | None -> ImpossibleProof
     | None -> NoneProof
 
   let applyTryRule (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
@@ -279,6 +283,7 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
       ) None
     |> Option.map rule
     |> toCripOption
+
   let tryRule11 (gamma, delta) =
     let delta_implications_LHS_RHS, delta =
       List.fold (fun (di, d) f ->
@@ -343,15 +348,16 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
 
   tryAxiom (gamma, delta) |> toCripOption
   |> tryElseNext  (applyTryRuleCutoff   R1   tryRule1)
-  |> tryElseNext  (applyTryRuleCutoff   R6   tryRule6)
-  |> tryElseNext  (applyTryRuleCutoff   R7   tryRule7)
-  |> tryElseNext  (applyTryRuleCutoff   R9   tryRule9)
-  |> tryElseNext  (applyTryRuleCutoff   R8   tryRule8)
   |> tryElseNext  (applyTryRule         R2   tryRule2)
   |> tryElseNext  (applyTryRuleCutoff   R3   tryRule3)
   |> tryElseNext  (applyTryRule         R4   tryRule4) 
   |> tryElseNext  (applyTryRuleCutoff   R5   tryRule5)
-  |> tryElseNext  (applyTryRule         R11' tryRule11')
+  |> tryElseNext  (applyTryRuleCutoff   R6   tryRule6)
+  |> tryElseNext  (applyTryRuleCutoff   R7   tryRule7)
+  |> tryElseNext  (applyTryRuleCutoff   R9   tryRule9)
+  |> tryElseNext  (applyTryRuleCutoff   R8   tryRule8)
+  // |> tryElseNext  (applyTryRule         R11' tryRule11') // This can be CUT OFF?? (wrt CRIP prolog)
+  |> tryElseNext  (applyTryRuleCutoff         R11' tryRule11') // This can be CUT OFF?? (wrt CRIP prolog)
   |> tryElseNext  (applyTryRuleAllCombi R10  tryRule10)
   |> tryElseNext  (fun arg -> tryRule11 arg |> toCripOption) 
   |> fromCripOption
