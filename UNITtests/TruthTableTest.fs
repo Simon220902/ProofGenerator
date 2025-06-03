@@ -3,6 +3,7 @@ module TruthTableTest
 open NUnit.Framework
 open ProofSyntax
 open TruthTable
+open ProofUtilityFunctions
 
 [<TestFixture>]
 type TestGetPreds () =

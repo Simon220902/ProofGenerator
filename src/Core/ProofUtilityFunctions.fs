@@ -196,3 +196,11 @@ let rec getFormulaSize f =
     | Dis (f1, f2)
     | Imp (f1, f2) ->
         getFormulaSize f2 + getFormulaSize f1 + 1
+
+let rec getPreds (formula : Formula) : PredName Set = 
+    match formula with
+    | Pred (n, _) -> Set.singleton n
+    | Con (f1, f2) | Dis (f1, f2) | Imp (f1, f2) -> Set.union (getPreds f1) (getPreds f2)
+    | Neg f -> getPreds f
+    | Bot | Top -> Set.empty
+    | _ -> failwithf "getVars only expects propositional formulas but got %s" (ppFormula formula)        

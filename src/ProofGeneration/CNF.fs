@@ -547,6 +547,13 @@ let invalidFormulaUsingCNF f : Option<Map<PredName, bool>> =
                 ) (List.filter (fun literal -> literal <> Absurdity) clause)
                 |> Map.ofList |> Some
     tryFindInvalidClause clauses
+    |>  Option.map (fun counter ->
+            Set.fold (fun counter pred_name ->
+                match Map.tryFind pred_name counter with
+                | Some _ -> counter
+                | None -> Map.add pred_name false counter
+            ) counter (ProofUtilityFunctions.getPreds f)
+        )
 
 let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let proveConjuntionOfProofRefs (proof_refs : Map<Formula, Proof>) : Proof option = 

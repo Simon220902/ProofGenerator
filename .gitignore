@@ -1,5 +1,6 @@
 *.dll
 *.json
+*.DS_Store
 */generated/*.csv
 *.pbd
 coverage-report/*

@@ -2,15 +2,9 @@ module TruthTable
 
 open ProofSyntax
 open ConsoleTables
-type ClassicCounterProof = Map<PredName, bool>
+open ProofUtilityFunctions
 
-let rec getPreds (formula : Formula) : PredName Set = 
-    match formula with
-    | Pred (n, _) -> Set.singleton n
-    | Con (f1, f2) | Dis (f1, f2) | Imp (f1, f2) -> Set.union (getPreds f1) (getPreds f2)
-    | Neg f -> getPreds f
-    | Bot | Top -> Set.empty
-    | _ -> failwithf "getVars only expects propositional formulas but got %s" (ppFormula formula)
+type ClassicCounterProof = Map<PredName, bool>
 
 let rec evalFormula (pred_assign_map : Map<PredName, bool>) formula : bool =
     let eval f = evalFormula pred_assign_map f
