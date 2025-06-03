@@ -443,86 +443,7 @@ let CNFFormulaEquivalence formula : Formula * (ProofSchema * ProofSchema) =
 
 type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
 
-let validFormulaUsingCNF f : Option<Proof> =
-    let rec disHelperFormula pred_set cnf_formula =
-        match cnf_formula with
-        | Dis (f1, f2) -> 
-            let (b, pred_set') = disHelperFormula pred_set f1
-            let (b', pred_set'') = disHelperFormula pred_set' f2
-            (b || b', pred_set'')
-        | Neg (Pred (pred_name, terms)) -> Set.contains (Pred (pred_name, terms)) pred_set, Set.add cnf_formula pred_set
-        | Pred _ -> (Set.contains (Neg cnf_formula) pred_set, Set.add cnf_formula pred_set)
-        | Neg Bot | Top -> (true, pred_set)
-        | Neg Top | Bot -> (false, pred_set)
-        | _ -> failwithf "validCNFFormula only expects cnf formula"
-
-    let rec conHelperFormula cnf_formula = 
-        match cnf_formula with
-        | Con(f1, f2) -> conHelperFormula f1 && conHelperFormula f2
-        | _ ->  fst (disHelperFormula (Set.empty) cnf_formula)
-
-    let rec disHelperProofOpt dis_formula literal literal_proof = // Literal is either a predicate or negation of a predicate
-        match dis_formula with
-        | Dis (A, B) ->
-            match disHelperProofOpt A literal literal_proof with
-            | Some proofA -> Some (DisI1 (proofA, B))
-            | None ->
-                match disHelperProofOpt B literal literal_proof with
-                | Some proofB -> Some (DisI2 (A, proofB))
-                | None -> None
-        | l when literal = l -> Some literal_proof
-        | l -> None
-    
-    let rec findPredForLem pred_set dis_formula : PredSetOrPred =
-        match dis_formula with
-        | Dis (A, B) ->
-            match findPredForLem pred_set A with
-            | PredSet' ps -> findPredForLem ps B
-            | x -> x
-        | Pred (pn, []) when Set.contains (Neg (Pred (pn, []))) pred_set -> Pred' pn
-        | Neg (Pred (pn, [])) when Set.contains (Pred (pn, [])) pred_set -> Pred' pn
-        | Pred (_, [])
-        | Neg (Pred (_, [])) -> PredSet' (Set.add dis_formula pred_set)
-        | Top -> Top'
-        | Neg Bot -> NegBot'
-        | Bot | Neg Top -> PredSet' pred_set
-        | _ -> failwithf "DisFormula should only contain disjunctions or literals: %s" (ppFormula dis_formula)     
-
-    let makeDisProofProof dis_formula =
-        let dis_proof_opt =
-            match findPredForLem Set.empty dis_formula with
-            | PredSet' _ -> failwith "Every disjunction needs either a LEM, Top or ~ Bot."
-            | Pred' pn ->
-                let predicate = Pred (pn, [])
-                let neg_predicate = Neg (Pred (pn, []))
-                let pred_assump = "pred_assump"
-                let neg_pred_assump = "neg_pred_assump"
-                let dis_proof_pred = disHelperProofOpt dis_formula predicate (Assumption pred_assump)
-                let dis_proof_neg_pred = disHelperProofOpt dis_formula neg_predicate (Assumption neg_pred_assump)
-                let lem = LEM predicate
-                Option.map2 (fun x y -> DisE (lem, (pred_assump, x), (neg_pred_assump, y))) dis_proof_pred dis_proof_neg_pred
-            | Top' ->
-                disHelperProofOpt dis_formula Top TopI
-            | NegBot' ->
-                disHelperProofOpt dis_formula (Neg Bot) (NegI (("bot", Bot), Assumption "bot"))
-        match dis_proof_opt with
-        | Some proof -> proof
-        | None -> failwithf "Failed to find proof of dis_formula: %s" (ppFormula dis_formula)
-
-    let rec conHelperProof cnf_formula =
-        match cnf_formula with
-        | Con (f1, f2) -> ConI (conHelperProof f1, conHelperProof f2)
-        | Top -> TopI
-        | Neg Bot -> NegI (("bot", Bot), Assumption "bot")
-        | Dis _ -> makeDisProofProof cnf_formula 
-        | _ -> failwith "validCNFFormulaProof only expects formula which are CNF."
-    
-    let f_cnf, _, fromCNF = toCNF f
-    let valididy = conHelperFormula f_cnf
-    if valididy then Some (conHelperProof f_cnf |> fromCNF)
-    else None
-
-let invalidFormulaUsingCNF f : Option<Map<PredName, bool>> =
+let validFormulaUsingCNF f : Option<Map<PredName, bool>> =
     let f_cnf, _, _ = toCNF f
     let clauses = clausify f_cnf
     let rec validClause (clause: Clause) : bool =
@@ -555,7 +476,85 @@ let invalidFormulaUsingCNF f : Option<Map<PredName, bool>> =
             ) counter (ProofUtilityFunctions.getPreds f)
         )
 
-let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+let constructProofCNF (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+    let proveTautology f : Option<Proof> =
+        let rec disHelperFormula pred_set cnf_formula =
+            match cnf_formula with
+            | Dis (f1, f2) -> 
+                let (b, pred_set') = disHelperFormula pred_set f1
+                let (b', pred_set'') = disHelperFormula pred_set' f2
+                (b || b', pred_set'')
+            | Neg (Pred (pred_name, terms)) -> Set.contains (Pred (pred_name, terms)) pred_set, Set.add cnf_formula pred_set
+            | Pred _ -> (Set.contains (Neg cnf_formula) pred_set, Set.add cnf_formula pred_set)
+            | Neg Bot | Top -> (true, pred_set)
+            | Neg Top | Bot -> (false, pred_set)
+            | _ -> failwithf "validCNFFormula only expects cnf formula"
+
+        let rec conHelperFormula cnf_formula = 
+            match cnf_formula with
+            | Con(f1, f2) -> conHelperFormula f1 && conHelperFormula f2
+            | _ ->  fst (disHelperFormula (Set.empty) cnf_formula)
+
+        let rec disHelperProofOpt dis_formula literal literal_proof = // Literal is either a predicate or negation of a predicate
+            match dis_formula with
+            | Dis (A, B) ->
+                match disHelperProofOpt A literal literal_proof with
+                | Some proofA -> Some (DisI1 (proofA, B))
+                | None ->
+                    match disHelperProofOpt B literal literal_proof with
+                    | Some proofB -> Some (DisI2 (A, proofB))
+                    | None -> None
+            | l when literal = l -> Some literal_proof
+            | l -> None
+        
+        let rec findPredForLem pred_set dis_formula : PredSetOrPred =
+            match dis_formula with
+            | Dis (A, B) ->
+                match findPredForLem pred_set A with
+                | PredSet' ps -> findPredForLem ps B
+                | x -> x
+            | Pred (pn, []) when Set.contains (Neg (Pred (pn, []))) pred_set -> Pred' pn
+            | Neg (Pred (pn, [])) when Set.contains (Pred (pn, [])) pred_set -> Pred' pn
+            | Pred (_, [])
+            | Neg (Pred (_, [])) -> PredSet' (Set.add dis_formula pred_set)
+            | Top -> Top'
+            | Neg Bot -> NegBot'
+            | Bot | Neg Top -> PredSet' pred_set
+            | _ -> failwithf "DisFormula should only contain disjunctions or literals: %s" (ppFormula dis_formula)     
+
+        let makeDisProofProof dis_formula =
+            let dis_proof_opt =
+                match findPredForLem Set.empty dis_formula with
+                | PredSet' _ -> failwith "Every disjunction needs either a LEM, Top or ~ Bot."
+                | Pred' pn ->
+                    let predicate = Pred (pn, [])
+                    let neg_predicate = Neg (Pred (pn, []))
+                    let pred_assump = "pred_assump"
+                    let neg_pred_assump = "neg_pred_assump"
+                    let dis_proof_pred = disHelperProofOpt dis_formula predicate (Assumption pred_assump)
+                    let dis_proof_neg_pred = disHelperProofOpt dis_formula neg_predicate (Assumption neg_pred_assump)
+                    let lem = LEM predicate
+                    Option.map2 (fun x y -> DisE (lem, (pred_assump, x), (neg_pred_assump, y))) dis_proof_pred dis_proof_neg_pred
+                | Top' ->
+                    disHelperProofOpt dis_formula Top TopI
+                | NegBot' ->
+                    disHelperProofOpt dis_formula (Neg Bot) (NegI (("bot", Bot), Assumption "bot"))
+            match dis_proof_opt with
+            | Some proof -> proof
+            | None -> failwithf "Failed to find proof of dis_formula: %s" (ppFormula dis_formula)
+
+        let rec conHelperProof cnf_formula =
+            match cnf_formula with
+            | Con (f1, f2) -> ConI (conHelperProof f1, conHelperProof f2)
+            | Top -> TopI
+            | Neg Bot -> NegI (("bot", Bot), Assumption "bot")
+            | Dis _ -> makeDisProofProof cnf_formula 
+            | _ -> failwith "validCNFFormulaProof only expects formula which are CNF."
+        
+        let f_cnf, _, fromCNF = toCNF f
+        let valididy = conHelperFormula f_cnf
+        if valididy then Some (conHelperProof f_cnf |> fromCNF)
+        else None
     let proveConjuntionOfProofRefs (proof_refs : Map<Formula, Proof>) : Proof option = 
         let rec leftSide (proof_refs : (Formula * Proof) List) : Proof option = 
             match proof_refs with
@@ -580,7 +579,7 @@ let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : 
         | Some left_side -> Imp (left_side, succedent)
         | None -> succedent
 
-    let proof_opt = validFormulaUsingCNF implication
+    let proof_opt = proveTautology implication
     match proof_opt with
     | Some proof_of_imp ->
         let con_proof_opt = proveConjuntionOfProofRefs proof_refs
@@ -589,24 +588,24 @@ let CNFSequentProver (proof_refs : Map<Formula, Proof>) (succedent : Formula) : 
         | None -> Some proof_of_imp
     | None -> None
 
-let proveSequentCNF antecedents succedent : ProofSchema option = 
-    let antecedents_list = List.mapi (fun i antecedent -> sprintf "premise_%i" i, antecedent) antecedents
-    let proof_refs = antecedents_list |> List.map (fun (name, f) -> f, Assumption name) |> Map.ofList
-    match CNFSequentProver proof_refs succedent with
-    | Some proof ->
-        let antecedents_map = antecedents_list |> Map.ofList
-        let pred_fun_arities =
-            let pred_fun_arities = extractPredFunArities succedent
-            List.fold (fun pred_fun_arities formula ->
-                let pred_fun_arities' = extractPredFunArities formula
-                Map.fold (fun pred_fun_arities name (pred_or_fun, arity) ->
-                    match Map.tryFind name pred_fun_arities with
-                    | Some (pred_or_fun', arity') -> 
-                        if (pred_or_fun', arity') = (pred_or_fun, arity) then pred_fun_arities
-                        else failwith "Inconsistent pred fun use in given antecedents and succedent."
-                    | None -> Map.add name (pred_or_fun, arity) pred_fun_arities
-                ) pred_fun_arities pred_fun_arities'
-            ) pred_fun_arities antecedents
+// let proveSequentCNF antecedents succedent : ProofSchema option = 
+//     let antecedents_list = List.mapi (fun i antecedent -> sprintf "premise_%i" i, antecedent) antecedents
+//     let proof_refs = antecedents_list |> List.map (fun (name, f) -> f, Assumption name) |> Map.ofList
+//     match constructProofCNF proof_refs succedent with
+//     | Some proof ->
+//         let antecedents_map = antecedents_list |> Map.ofList
+//         let pred_fun_arities =
+//             let pred_fun_arities = extractPredFunArities succedent
+//             List.fold (fun pred_fun_arities formula ->
+//                 let pred_fun_arities' = extractPredFunArities formula
+//                 Map.fold (fun pred_fun_arities name (pred_or_fun, arity) ->
+//                     match Map.tryFind name pred_fun_arities with
+//                     | Some (pred_or_fun', arity') -> 
+//                         if (pred_or_fun', arity') = (pred_or_fun, arity) then pred_fun_arities
+//                         else failwith "Inconsistent pred fun use in given antecedents and succedent."
+//                     | None -> Map.add name (pred_or_fun, arity) pred_fun_arities
+//                 ) pred_fun_arities pred_fun_arities'
+//             ) pred_fun_arities antecedents
         
-        Some (pred_fun_arities, Map.empty, antecedents_map, succedent, proof)
-    | None -> None
+//         Some (pred_fun_arities, Map.empty, antecedents_map, succedent, proof)
+//     | None -> None

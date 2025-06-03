@@ -3,6 +3,7 @@ namespace ProofCheckerFormula.Tests
 open System
 open NUnit.Framework
 open ProofSyntax
+open ProofUtilityFunctions
 open CNF
 open ProofChecker
 open BoxProofSyntax
@@ -249,9 +250,9 @@ type TestCNFProof () =
     member this.TestMultipleCNFValidityProofs () =
         let formulas = generateAllFormulasOfSize 6 [P; Q]
         for formula in formulas do
-            let validity_proof_opt = validFormulaUsingCNF formula
-            let classical_counter_model_opt = invalidFormulaUsingCNF formula
-            let is_valid_truth_table = validFormula formula |> Option.isNone
+            let validity_proof_opt = constructProofCNF Map.empty formula
+            let classical_counter_model_opt = validFormulaUsingCNF formula
+            let is_valid_truth_table = validFormulaUsingTruthTable formula |> Option.isNone
             Assert.AreEqual (Option.isSome validity_proof_opt, is_valid_truth_table)
             Assert.AreNotEqual (Option.isSome validity_proof_opt, Option.isSome classical_counter_model_opt)
             match validity_proof_opt with
@@ -281,43 +282,34 @@ type TestCNFSequentProver () =
     member this.TestZeroAntecedents () =
         let antecedents = []
         let succedent = Imp (P, Dis (P, Neg Q))
-        let proof_sch_opt = proveSequentCNF antecedents succedent
-        match proof_sch_opt with
-        | Some proof_sch ->
-            check true proof_sch
+        let pred_fun_arities = extractPredFunArities succedent
+        let proof_opt = constructProofCNF Map.empty succedent
+        match proof_opt with
+        | Some proof ->
+            check true (pred_fun_arities, Map.empty, Map.empty, succedent, proof)
             |> Assert.IsNull
         | None -> failwithf "%s is invalid" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
 
     [<Test>]
     member this.TestTwoAntecedents () =
         let antecedents = [Imp (Con(P, Q), Bot); Neg (Dis (Neg P, Neg Q))]
+        let proof_refs = antecedents |> List.mapi (fun i f -> f, Assumption (sprintf "premise%i" i)) |> Map.ofList
+        let premises = antecedents |> List.mapi (fun i f -> (sprintf "premise%i" i), f) |> Map.ofList
         let succedent = Pred ("U", [])
-        let proof_sch_opt = proveSequentCNF antecedents succedent
-        match proof_sch_opt with
-        | Some proof_sch ->
-            check true proof_sch
+        let proof_opt = constructProofCNF proof_refs succedent
+        let pred_fun_arities = ["P", (None ,[]); "Q", (None ,[]); "U", (None ,[])] |> Map.ofList
+        match proof_opt with
+        | Some proof ->
+            check true (pred_fun_arities, Map.empty, premises, succedent, proof)
             |> Assert.IsNull
         | None -> failwithf "%s is invalid" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
 
     [<Test>]
     member this.TestInvalid () =
         let antecedents = [Imp (Con(P, Q), Pred ("U", [])); Neg (Dis (Neg P, Neg Q))]
+        let proof_refs = antecedents |> List.mapi (fun i f -> f, Assumption (sprintf "premise%i" i)) |> Map.ofList
         let succedent = Neg (Pred ("U", []))
-        let proof_sch_opt = proveSequentCNF antecedents succedent
-        match proof_sch_opt with
-        | Some proof_sch -> failwithf "%s is invalid, so no proof should be found" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
+        let proof_opt = constructProofCNF proof_refs succedent
+        match proof_opt with
+        | Some _ -> failwithf "%s is invalid, so no proof should be found" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
         | None -> Assert.Pass ()
-
-    [<Test>]
-    member this.TestInconsistentPredFunUse () =
-        let antecedents = [Imp (Con(P, Q), Pred ("U", [])); Neg (Dis (Neg (Pred ("P", [Var "x"])), Neg Q))]
-        let succedent = Neg (Pred ("U", []))
-        try 
-            let x = proveSequentCNF antecedents succedent
-            Assert.IsNull x
-        with 
-        | ex when ex.Message = "Inconsistent pred fun use in given antecedents and succedent." ->
-            Assert.Pass ()
-        | ex -> 
-            printfn "%s"  ex.Message
-            raise ex

@@ -39,9 +39,9 @@ let inversionMethod proof_refs succedent =
             failwith "Given invalid sequent. Found no proof."
 
 let cnfMethod proof_refs succedent =
-    CNFSequentProver proof_refs succedent |> ignore
+    constructProofCNF proof_refs succedent |> ignore
     let sw = Stopwatch.StartNew()
-    let proof_opt = CNFSequentProver proof_refs succedent
+    let proof_opt = constructProofCNF proof_refs succedent
     sw.Stop()
     let time = sw.Elapsed.TotalMilliseconds
     match proof_opt with
@@ -70,7 +70,7 @@ let WriteStatisticsForValidSeqeunts size num_preds =
     let formulas = generateAllFormulasOfSize size predicates
     List.iter (fun premise ->
         List.iter (fun succedent -> 
-            if validFormula (Imp (premise, succedent)) |> Option.isNone then
+            if validFormulaUsingTruthTable (Imp (premise, succedent)) |> Option.isNone then
                 let sequent_size = getFormulaSize premise + getFormulaSize succedent
                 let proof_refs = Map.ofList [(premise, Assumption "premise")]
                 for method_name, proof_method in classical_proof_methods do
@@ -108,7 +108,7 @@ let WriteStatisticsForValidSeqeunts_v2 size num_preds =
             let antecedent = generateRandomPropositionalFormulaOfSize k num_preds
             let proof_refs = Map.ofList [(antecedent, Assumption "premise")]
             let succedent  = generateRandomPropositionalFormulaOfSize k num_preds
-            if invalidFormulaUsingCNF (Imp (antecedent, succedent)) |> Option.isNone then
+            if validFormulaUsingCNF (Imp (antecedent, succedent)) |> Option.isNone then
                 for method_name, proof_method in classical_proof_methods do
                     let proof, time = proof_method proof_refs succedent
                     let proof_depth = getProofDepth proof
@@ -143,7 +143,7 @@ let WriteStatisticsForValidSeqeunts2 size num_preds =
             let proof_refs = Map.ofList [(antecedent, Assumption "premise")]
             let succedent  = generateRandomPropositionalFormulaOfSize size k
             let num_preds = Set.union (getPreds antecedent) (getPreds succedent) |> Set.count
-            if invalidFormulaUsingCNF (Imp (antecedent, succedent)) |> Option.isNone then
+            if validFormulaUsingCNF (Imp (antecedent, succedent)) |> Option.isNone then
                 for method_name, proof_method in classical_proof_methods do
                     let proof, time = proof_method proof_refs succedent
                     let proof_depth = getProofDepth proof
@@ -177,13 +177,13 @@ let WriteStatisticsForValidSeqeunts2_v2 size num_preds =
                 let mutable antecedent = generateRandomPropositionalFormulaOfSize size (k + 1)
                 let mutable succedent  = generateRandomPropositionalFormulaOfSize size (k + 1)
                 let mutable num_preds_cur : int = Set.union (getPreds antecedent) (getPreds succedent) |> Set.count
-                let mutable isvalid = validFormula (Imp (antecedent, succedent)) |> Option.isNone
+                let mutable isvalid = validFormulaUsingTruthTable (Imp (antecedent, succedent)) |> Option.isNone
                 let mutable count = 0
                 while num_preds_cur <> k || not isvalid do
                     antecedent <- generateRandomPropositionalFormulaOfSize size (k + 1)
                     succedent  <- generateRandomPropositionalFormulaOfSize size (k + 1)
                     num_preds_cur <- Set.union (getPreds antecedent) (getPreds succedent) |> Set.count
-                    isvalid <- validFormula (Imp (antecedent, succedent)) |> Option.isNone
+                    isvalid <- validFormulaUsingTruthTable (Imp (antecedent, succedent)) |> Option.isNone
                     if count > 10 then printf "\rin whileloop num_preds = %i" num_preds_cur
                     count <- count + 1
                 (antecedent, succedent, num_preds_cur)
@@ -274,13 +274,13 @@ let WriteCounterModelsStatistics2 size num_preds =
                 let mutable antecedent = generateRandomPropositionalFormulaOfSize size (j + 1)
                 let mutable succedent  = generateRandomPropositionalFormulaOfSize size (j + 1)
                 let mutable num_preds_cur : int = Set.union (getPreds antecedent) (getPreds succedent) |> Set.count
-                let mutable isvalid = validFormula (Imp (antecedent, succedent)) |> Option.isNone
+                let mutable isvalid = validFormulaUsingTruthTable (Imp (antecedent, succedent)) |> Option.isNone
                 let mutable count = 0
                 while num_preds_cur <> j || isvalid do
                     antecedent <- generateRandomPropositionalFormulaOfSize size (j + 1)
                     succedent  <- generateRandomPropositionalFormulaOfSize size (j + 1)
                     num_preds_cur <- Set.union (getPreds antecedent) (getPreds succedent) |> Set.count
-                    isvalid <- validFormula (Imp (antecedent, succedent)) |> Option.isNone
+                    isvalid <- validFormulaUsingTruthTable (Imp (antecedent, succedent)) |> Option.isNone
                     if count > 1000 then printf "\rin whileloop num_preds = %i" num_preds_cur
                     count <- count + 1
                 (antecedent, succedent, num_preds_cur)

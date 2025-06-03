@@ -27,7 +27,6 @@ let checkCounterModel kripkeCounterModel premise' succedent' antecedents succede
     then failwithf "Classically invalid: Antecedent was %b and succedent was %b in Kripke counter-model for %s" antecedent_forced_in_w1 succedent_forced_in_w1 (ppSequent antecedents succedent)
 
 let testSequentMinimal premise succedent : testCount * int * int = 
-    let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
     let premise' = replaceNegationWithImplicationBot premise
@@ -39,7 +38,7 @@ let testSequentMinimal premise succedent : testCount * int * int =
         Map.toList antecedents
         |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
         |> Map.ofList
-    if validProof prem_lst succedent |> Option.isSome then
+    if validFormulaUsingTruthTable (Imp (premise, succedent)) |> Option.isSome then
         let CRIP_opt = disprove (gamma, delta)
         if Option.isNone CRIP_opt then 
             failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
@@ -66,7 +65,6 @@ let testSequentMinimal premise succedent : testCount * int * int =
             | None -> failwithf "Classically valid: Could not find classical proof for %s" (ppSequent antecedents succedent)
 
 let testSequentMaximal premise succedent : testCount * int * int = 
-    let prem_lst = [premise]
     let antecedents = Map.ofList [("Prem", premise)]
     // FOR INTUITIONISTIC COUNTER MODELS
     let premise' = replaceNegationWithImplicationBot premise
@@ -82,9 +80,9 @@ let testSequentMaximal premise succedent : testCount * int * int =
     let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
     let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
-    let classic_counter_model_tt_opt = validProof prem_lst succedent
-    let classic_counter_model_cnf_opt = invalidFormulaUsingCNF (Imp (premise, succedent))
-    let classical_cnf_proof_opt = constructProofLICS proof_refs succedent//proveSequentCNF [premise] succedent
+    let classic_counter_model_tt_opt = validFormulaUsingTruthTable (Imp (premise, succedent))
+    let classic_counter_model_cnf_opt = validFormulaUsingCNF (Imp (premise, succedent))
+    let classical_cnf_proof_opt = constructProofCNF proof_refs succedent
     let classical_LICS_proof_opt = constructProofLICS proof_refs succedent
     match intuitionistic_proof_opt, classical_proof_opt, classical_cnf_proof_opt, classical_LICS_proof_opt, classic_counter_model_tt_opt, classic_counter_model_cnf_opt, intuitionistic_counter_model_opt with
     | Some intuitionistic_proof, Some classical_proof, Some cnf_proof, Some lics_proof, None, None, None -> 

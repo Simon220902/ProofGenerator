@@ -56,7 +56,7 @@ let generateNValidFormulas generator n =
         if lst.Length = n' then lst
         else
             let f = generator ()
-            if validFormula f |> Option.isNone then generateNValidFormulasHelper (n'-1) (f::lst)
+            if validFormulaUsingTruthTable f |> Option.isNone then generateNValidFormulasHelper (n'-1) (f::lst)
             else generateNValidFormulasHelper n' lst
     generateNValidFormulasHelper n []
 

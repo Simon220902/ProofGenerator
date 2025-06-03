@@ -34,6 +34,18 @@ let printClassicCounter counter antecedents succedent =
     printfn "%s then %s does not hold\n" s (ppSequent antecedents succedent)
 
 let proveCheckAndPrint exercise_name pred_fun_arities parameters antecedents succedent =
+    let validProof antecedents succedent : Option<ClassicCounterProof> =
+        let rec leftSide (antecedents : Formula List) : Formula option = 
+            match antecedents with
+            | [] -> None
+            | f1::rst -> 
+                match leftSide rst with
+                | Some f2 -> Some (Con(f1, f2))
+                | None -> Some f1
+        match leftSide antecedents with
+        | Some left_side -> Imp (left_side, succedent)
+        | None -> succedent
+        |> validFormulaUsingTruthTable
     let assump_antecedent = List.mapi (fun i f -> (sprintf "premise_%i" i, f)) antecedents
     let assumptions = Map.ofList assump_antecedent
     let proof_refs = assump_antecedent |> List.map (fun (n, f) -> (f, Assumption n)) |> Map.ofList
@@ -445,9 +457,9 @@ let PrintLICSExercises () =
     let Exercise1_4_5 =
         let f = Neg (Con (Imp (Q, Neg P), Imp (P, Dis (R, Q))))
         printfn "Exercise 1.4.5:"
-        match validFormula (Neg f) with
+        match validFormulaUsingTruthTable (Neg f) with
         | Some valuation ->
-            if validFormula f |> Option.isNone then
+            if validFormulaUsingTruthTable f |> Option.isNone then
                 printfn "Formula %s is valid and is therefore also satisfiable." (ppFormula f)
             else 
                 printfn "Formula %s is not valid but it is satisfiable." (ppFormula f)

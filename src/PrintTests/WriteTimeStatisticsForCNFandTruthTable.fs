@@ -13,8 +13,8 @@ let writeTimeStatistics1 () =
     let mutable data_map : Map<int, float * float * int> = Map.empty
     let f = generateRandomPropositionalFormulaOfSize 30 5
     for j = 1 to 400 do
-        let validity_cnf = invalidFormulaUsingCNF f
-        let validity_truthtable = validFormula f
+        let validity_cnf = validFormulaUsingCNF f
+        let validity_truthtable = validFormulaUsingTruthTable f
         ()
     for i = 1 to 25 do
         let numb_reps = 500
@@ -24,13 +24,13 @@ let writeTimeStatistics1 () =
             let mutable validity_cnf = None
             let sw = Stopwatch.StartNew()
             for k = 1 to 10 do
-                validity_cnf <- invalidFormulaUsingCNF f
+                validity_cnf <- validFormulaUsingCNF f
             sw.Stop()
             let cnf_time = sw.Elapsed.TotalMilliseconds / 10.0
             let mutable validity_truthtable = None
             let sw = Stopwatch.StartNew()
             for k = 1 to 10 do
-                validity_truthtable <- validFormula f
+                validity_truthtable <- validFormulaUsingTruthTable f
             sw.Stop()
             let truth_table_time = sw.Elapsed.TotalMilliseconds / 10.0
             if Option.isNone validity_cnf <> Option.isNone validity_truthtable then
@@ -54,8 +54,8 @@ let writeTimeStatistics2 () =
     let mutable data_map : Map<int, float * float> = Map.empty
     let f = generateRandomPropositionalFormulaOfSize 30 5
     for j = 1 to 400 do
-        let validity_cnf = invalidFormulaUsingCNF f
-        let validity_truthtable = validFormula f
+        let validity_cnf = validFormulaUsingCNF f
+        let validity_truthtable = validFormulaUsingTruthTable f
         ()
     for i = 1 to 100 do
         let numb_reps = 1000
@@ -64,13 +64,13 @@ let writeTimeStatistics2 () =
             let mutable validity_cnf = None
             let sw = Stopwatch.StartNew()
             for k = 1 to 10 do
-                validity_cnf <- invalidFormulaUsingCNF f
+                validity_cnf <- validFormulaUsingCNF f
             sw.Stop()
             let cnf_time = sw.Elapsed.TotalMilliseconds / 10.0
             let mutable validity_truthtable = None
             let sw = Stopwatch.StartNew()
             for k = 1 to 10 do
-                validity_truthtable <- validFormula f
+                validity_truthtable <- validFormulaUsingTruthTable f
             sw.Stop()
             let truth_table_time = sw.Elapsed.TotalMilliseconds / 10.0
             if Option.isNone validity_cnf <> Option.isNone validity_truthtable then
