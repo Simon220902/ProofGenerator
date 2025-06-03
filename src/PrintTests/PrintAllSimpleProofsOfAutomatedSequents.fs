@@ -82,40 +82,34 @@ let testSequentMaximal premise succedent : testCount * int * int =
     let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
     let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
     let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
-    let classic_counter_model = validProof prem_lst succedent |> Option.isSome
-    let classical_cnf_proof = constructProofLICS proof_refs succedent//proveSequentCNF [premise] succedent
-    // let classical_LICS_proof = constructProofLICS proof_refs succedent
-    match intuitionistic_proof_opt, classical_proof_opt, classic_counter_model, classical_cnf_proof with
-    | _, _, false, None -> failwithf "No cnf proof found for the classically valid sequent %s" (ppSequent antecedents succedent)
-    | Some intuitionistic_proof, Some classical_proof, false, Some cnf_proof -> 
+    let classic_counter_model_tt_opt = validProof prem_lst succedent
+    let classic_counter_model_cnf_opt = invalidFormulaUsingCNF (Imp (premise, succedent))
+    let classical_cnf_proof_opt = constructProofLICS proof_refs succedent//proveSequentCNF [premise] succedent
+    let classical_LICS_proof_opt = constructProofLICS proof_refs succedent
+    match intuitionistic_proof_opt, classical_proof_opt, classical_cnf_proof_opt, classical_LICS_proof_opt, classic_counter_model_tt_opt, classic_counter_model_cnf_opt, intuitionistic_counter_model_opt with
+    | Some intuitionistic_proof, Some classical_proof, Some cnf_proof, Some lics_proof, None, None, None -> 
         check false (pred_fun_arities, parameters, antecedents, succedent, intuitionistic_proof)
-        check true (pred_fun_arities, parameters, antecedents, succedent, classical_proof)
-        check true (pred_fun_arities, parameters, antecedents, succedent, cnf_proof)
-        // check true cnf_proof
+        check true  (pred_fun_arities, parameters, antecedents, succedent, classical_proof)
+        check true  (pred_fun_arities, parameters, antecedents, succedent, cnf_proof)
+        check true  (pred_fun_arities, parameters, antecedents, succedent, lics_proof)
         let proof_depth = getProofDepth intuitionistic_proof
-        if Option.isNone intuitionistic_counter_model_opt then Intuitionistic, -1, proof_depth
-        else failwithf "Intuitionistically Valid: Found counter model %A for %s" intuitionistic_counter_model_opt (ppSequent antecedents succedent)
-    | None, Some classical_proof, false, Some cnf_proof ->
-        check true (pred_fun_arities, parameters, antecedents, succedent, classical_proof)
-        check true (pred_fun_arities, parameters, antecedents, succedent, cnf_proof)
-        // check true cnf_proof
+        Intuitionistic, -1, proof_depth
+    | None, Some classical_proof, Some cnf_proof, Some lics_proof, None, None, Some (kripke_counter_model, world_count) -> 
+        check true  (pred_fun_arities, parameters, antecedents, succedent, classical_proof)
+        check true  (pred_fun_arities, parameters, antecedents, succedent, cnf_proof)
+        check true  (pred_fun_arities, parameters, antecedents, succedent, lics_proof)
+        checkCounterModel kripke_counter_model premise' succedent' antecedents succedent
         let proof_depth = getProofDepth classical_proof
-        if Option.isSome intuitionistic_counter_model_opt then
-            let kripkeCounterModel,world_count = Option.get intuitionistic_counter_model_opt
-            checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
-            Classical, world_count, proof_depth
-        else failwithf "Classically valid: Could not find counter model for %s" (ppSequent antecedents succedent)
-    | None, None, true, None ->
-        if Option.isSome intuitionistic_counter_model_opt then 
-            let kripkeCounterModel,world_count = Option.get intuitionistic_counter_model_opt
-            checkCounterModel kripkeCounterModel premise' succedent' antecedents succedent
-            Invalid, world_count, -1
-        else failwithf "Classically invalid: Could not find counter model for %s" (ppSequent antecedents succedent)
-    | Some intuitionistic_proof, None, _, _ -> failwithf "Found intuitionistic proof but not classical proof for %s" (ppSequent antecedents succedent)
-    | Some intuitionistic_proof, Some classical_proof, true, _ -> failwithf "Classically invalid: But found intuitionistic and classical proof for %s" (ppSequent antecedents succedent)
-    | None, Some classical_proof, true, _ -> failwithf "Classically invalid: But found classical proof for %s" (ppSequent antecedents succedent)
-    | None, None, false, _ -> failwithf "Classically valid: Found no intuitionistic or classical proof for %s" (ppSequent antecedents succedent)
-    | None, None, true, Some cnf_proof -> failwithf "Found cnf proof found for the classically invalid sequent %s" (ppSequent antecedents succedent) 
+        Classical, world_count, proof_depth
+    | None, None, None, None, Some classic_counter_model_tt, Some classic_counter_model_cnf, Some (kripke_counter_model, world_count) -> 
+        if evalFormula classic_counter_model_tt (Imp (premise, succedent)) 
+        then failwithf "This %A was not a classical counter model to the sequent %s" classic_counter_model_tt (ppSequent antecedents succedent)
+        if evalFormula classic_counter_model_cnf (Imp (premise, succedent)) 
+        then failwithf "This %A was not a classical counter model to the sequent %s" classic_counter_model_cnf (ppSequent antecedents succedent)
+        checkCounterModel kripke_counter_model premise' succedent' antecedents succedent
+        Invalid, world_count, -1
+    | _ -> 
+        failwithf "Inconsistent results: %A %A %A %A %A %A %A" intuitionistic_proof_opt classical_proof_opt classical_cnf_proof_opt classical_LICS_proof_opt classic_counter_model_tt_opt classic_counter_model_cnf_opt intuitionistic_counter_model_opt
 let getShuffledFormulas formulas test_order : Formula List * Formula List  =
     let shuffle lst =
         let rng = System.Random(2)

@@ -135,6 +135,33 @@ let rec generateFormulaForInfiniteCrip depth =
         let recF = generateFormulaForInfiniteCrip (depth - 1)
         Con(Imp(ABot, Top), (Imp(Imp(recF, ABot), Top)))
 
+
+let generateRandomPropositionalFormulaOfSize size number_of_preds : Formula =
+    let pick lst = pickRandomFromList lst rng
+    let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
+    let preds = 
+        List.map (fun name -> Pred (name, [])) predicate_names
+        |> List.take number_of_preds
+    let rec gen size_left =
+        if size_left = 1 then
+            let con_id = rng.Next(0, 100)
+            match con_id with
+            | _ when con_id < 10  -> Top 
+            | _ when con_id < 20  -> Bot
+            | _ -> pick preds
+        elif size_left = 2 then Neg (gen 1)
+        else 
+            let size_left = size_left - 1
+            let size_left1' = rng.Next(1, size_left - 1)
+            let size_left2' = size_left - size_left1'
+            let con_id = rng.Next(1, 4)
+            match con_id with
+            | 1 -> Con (gen size_left1', gen size_left2')
+            | 2 -> Dis (gen size_left1', gen size_left2')
+            | _ -> Imp (gen size_left1', gen size_left2')
+    gen size
+
+
 let FOL_formulas_for_testing = 
     let P = Pred ("P", [Var "x"])
     let Q = Pred ("Q", [Var "x"])
