@@ -6,6 +6,7 @@ open ProofSyntax
 open PNF
 open ProofChecker
 open BoxProofSyntax
+open BoxProverPrinter
 open ProofUtilityFunctions
 
 [<TestFixture>]
@@ -90,6 +91,9 @@ type TestPCNF () =
             let parameters_from_PCNF = extractParametersProof (extractParametersFormula f_PCNF) proof_from_PCNF
             let result_to_PCNF   = check true (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)
             let result_from_PCNF = check true (pred_fun_arities, parameters_from_PCNF, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF)
+            
+            // printfn "%s" (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF))
+            (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)) |> ignore
 
             Assert.IsNull result_to_PCNF
             Assert.IsNull result_from_PCNF
@@ -114,5 +118,8 @@ type TestPCNF () =
 
         // let boxproof = makeBoxProof proof_schema_to
         // printfn "%s" (ppBoxProof boxproof)
+        // printfn "%s" (ppBoxProver "pnf" proof_schema_to)
+
+
         Assert.IsNull result_to_PCNF
         Assert.IsNull result_from_PCNF

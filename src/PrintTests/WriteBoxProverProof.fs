@@ -2,6 +2,7 @@ module WriteBoxProverProof
 
 open ProofSyntax
 open BoxProofSyntax
+open BoxProverPrinter
 open System.IO
 open ProofMacros
 

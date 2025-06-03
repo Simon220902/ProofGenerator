@@ -63,6 +63,7 @@ PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 // RiegerNishimuraExperiment.checkRiegerNishimuraFormulas ()
 // RiegerNishimuraExperiment.printCannonicalCounterModels ()
 // RiegerNishimuraExperiment.checkTheorem4 ()
+// RiegerNishimuraExperiment.compareCannonicalToCrip ()
 
 (* Statistics test*)
 // WriteProofGenerationStatistics.WriteStatisticsForValidSeqeunts 4 2

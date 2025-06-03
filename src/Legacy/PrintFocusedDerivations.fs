@@ -2,6 +2,7 @@ module PrintFocusedDerivations
 
 open ProofSyntax
 open BoxProofSyntax
+open BoxProverPrinter
 open ProofChecker
 open FocusedDerivations
 open System.IO

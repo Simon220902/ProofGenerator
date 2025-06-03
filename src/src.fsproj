@@ -17,6 +17,7 @@
     <Compile Include="CounterModels/TruthTable.fs" />
     <Compile Include="Core/FormulaGenerator.fs" />
     <Compile Include="Printing/BoxProofSyntax.fs" />
+    <Compile Include="Printing/BoxProverPrinter.fs" />
     <Compile Include="Printing/LatexGenerator.fs" />
     <Compile Include="Printing/LambdaPrettyPrinter.fs" />
     <Compile Include="CounterModels/IntuitionisticCounterModels.fs" />

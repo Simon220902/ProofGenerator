@@ -2,6 +2,7 @@ module PrintAndWriteGeneratedProofsAndCheck
 
 open ProofSyntax
 open BoxProofSyntax
+open BoxProverPrinter
 open ProofChecker
 open InversionDerivation
 open System.IO

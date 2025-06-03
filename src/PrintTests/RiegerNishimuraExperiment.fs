@@ -62,7 +62,8 @@ let checkRiegerNishimuraFormulas () =
                 // printfn "Counter model in Crip:\n%A" (crip)
                 printfn "Check: %b" (checkFormulaInWorldTree counter_model phi)
             else printfn  "φ%i was disproved by the following counter models: %s" i (String.concat ", " disproving_counter_models)
-
+        
+        
             
         printfn "- - - - - - - - - - - - - - ψ%i - - - - - - - - - - - - - -\n%s" i (ppFormula psi)
         let psi_opt = iterativeDeepeningWithProof 1000 Map.empty psi
@@ -83,19 +84,17 @@ let checkRiegerNishimuraFormulas () =
 
     ()
 
-
 let printCannonicalCounterModels () =
     // You can render them here: https://dreampuf.github.io/GraphvizOnline/?engine=dot
     for i = 1 to 10 do
         let cm = generateCanonicalCounterModel i
         printfn "Canonical counter model H%i:\n%s\n" i (makeDotForWorldTree cm)
 
-
 (*
-From: "The model checking problem for propositional intuitionistic logic with one variable is AC1-complete"
-Theorem 4. ([14],cf.[8, Chap.6, Thm.8]) For every n and every k holds:
-1. Hn,n|= ψk iﬀ n≤k (i.e. k∈{n,n+ 1,...}), and
-2. Hn,n|= ϕk iﬀ n<k or n= k+ 1 (i.e. k∈{n−1}∪{n+ 1,n+ 2,...}).
+    From: "The model checking problem for propositional intuitionistic logic with one variable is AC1-complete"
+    Theorem 4. ([14],cf.[8, Chap.6, Thm.8]) For every n and every k holds:
+    1. Hn,n|= ψk iﬀ n≤k (i.e. k∈{n,n+ 1,...}), and
+    2. Hn,n|= ϕk iﬀ n<k or n= k+ 1 (i.e. k∈{n−1}∪{n+ 1,n+ 2,...}).
 *)
 
 let checkTheorem4 () =
@@ -329,3 +328,35 @@ let printWorldTree () =
         printfn "%s" (makeDotForWorldTree wt)
         printfn "Checks? %b" (checkFormulaInWorldTree wt f)
     ()
+
+let compareCannonicalToCrip () =
+    let compareCannonicalModelI i =
+
+        let (phi_i, _) = phi_psi i
+        let (_, psi_i_m_1) = phi_psi (i-1)
+        let canonical_model = generateCanonicalCounterModel i
+        printfn "Cannonical model %i: %s" i (ppWorldTree canonical_model)
+        let crip_psi_i_m_1 = disprove ([], [replaceNegationWithImplicationBot psi_i_m_1]) |> Option.get |> makeCounterModelWorldTree
+        printfn "CRIP model for psi_%i-1: %s" i (ppWorldTree crip_psi_i_m_1)
+        printfn "Which models does not disprove psi_%i-1" i
+        if checkFormulaInWorldTree canonical_model psi_i_m_1 then printfn "---- OH NO WAS TRUE IN CANNONICAL MODEL"
+        if checkFormulaInWorldTree crip_psi_i_m_1 psi_i_m_1 then printfn "---- OH NO WAS TRUE IN CRIP FOR PSI_I+1"
+        printfn "CANNONICAL MODEL GRAPHVIX:\n%s" (makeDotForWorldTree canonical_model)
+        printfn "CRIP MODEL GRAPHVIX:\n%s" (makeDotForWorldTree crip_psi_i_m_1)
+        let crip_phi_i = disprove ([], [replaceNegationWithImplicationBot phi_i]) |> Option.get |> makeCounterModelWorldTree
+        printfn "CRIP model for phi_%i: %s" i (ppWorldTree crip_phi_i)
+        let check_in_all_models f =
+            if checkFormulaInWorldTree canonical_model f then printfn "---- OH NO WAS TRUE IN CANNONICAL MODEL"
+            if checkFormulaInWorldTree crip_phi_i f then printfn "---- OH NO WAS TRUE IN CRIP FOR PHI_I"
+            if checkFormulaInWorldTree crip_psi_i_m_1 f then printfn "---- OH NO WAS TRUE IN CRIP FOR PSI_I+1"
+            // List.fold (fun b wt ->
+            //     b || (checkFormulaInWorldTree wt f)
+            // ) false [canonical_model; crip_phi_i; crip_psi_i_p_1]
+        printfn "Which models does not disprove psi_%i-1" i
+        check_in_all_models psi_i_m_1 |> ignore
+        printfn "Which models does not disprove phi_%i" i
+        check_in_all_models phi_i |> ignore
+        ()
+    for i = 2 to 10 do
+        printfn "****************************** i = %i ******************************" i
+        compareCannonicalModelI i

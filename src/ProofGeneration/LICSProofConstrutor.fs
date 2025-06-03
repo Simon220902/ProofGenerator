@@ -26,9 +26,9 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
         ) succedent proof_refs
     
     // p1, p2, ..., pn |- phi
-    let rec proveTautology' (active_assumptions : Map<Formula,Proof>) succedent : Proof option =
-        let pt = proveTautology' active_assumptions 
-        let pnt = proveNegTautology' active_assumptions 
+    let rec proveTautology (active_assumptions : Map<Formula,Proof>) succedent : Proof option =
+        let pt = proveTautology active_assumptions 
+        let pnt = proveNegTautology active_assumptions 
         match succedent with
         | Top -> Some TopI
         | Pred _ -> Map.tryFind succedent active_assumptions
@@ -54,9 +54,9 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
                 | None -> None
         | _ -> failwithf "Only expecting propositinal fragment but got %s as goal" (ppFormula succedent)
     // p1, p2, ..., pn |- ~ phi
-    and proveNegTautology' (active_assumptions : Map<Formula,Proof>) unnegated_succedent : Proof option =
-        let pt = proveTautology' active_assumptions
-        let pnt = proveNegTautology' active_assumptions 
+    and proveNegTautology (active_assumptions : Map<Formula,Proof>) unnegated_succedent : Proof option =
+        let pt = proveTautology active_assumptions
+        let pnt = proveNegTautology active_assumptions 
         match unnegated_succedent with
         | Top -> None
         | Bot -> Some (NegI (("bot", Bot), Assumption "bot"))
@@ -88,7 +88,7 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
 
     let rec proveTautologyLEMIntroducer pred_names active_assumptions =
         match pred_names with
-        | [] -> proveTautology' active_assumptions implication
+        | [] -> proveTautology active_assumptions implication
         | pred_name :: rst_pred_names ->
             let assump_name1 = newAssumptionName ()
             let assump_name2 = newAssumptionName ()
@@ -101,7 +101,8 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
                     Some (DisE (LEM (Pred (pred_name, [])), (assump_name1, proof1), (assump_name2, proof2)))
                 | None -> None
             | None -> None
-    if validFormulaUsingTruthTable implication |> Option.isNone then
+    // if validFormula implication |> Option.isNone then
+    let res = // TODO: SHOULD WE REALLY RELY ON validFormula?
         proveTautologyLEMIntroducer pred_names Map.empty
         |> 
         Option.map (fun proof ->
@@ -109,4 +110,5 @@ let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) 
                 ImpE (proof_res, p)
             ) proof_refs proof
         )
-    else None
+    in res
+    // else None

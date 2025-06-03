@@ -2,6 +2,7 @@ module WriteNormalizedCNFBoxProof
 
 open ProofSyntax
 open BoxProofSyntax
+open BoxProverPrinter
 open ProofNormalization
 open CNF
 open System.IO

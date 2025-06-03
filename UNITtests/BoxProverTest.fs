@@ -4,6 +4,7 @@ open System
 open NUnit.Framework
 open ProofSyntax
 open BoxProofSyntax
+open BoxProverPrinter
 
 
 [<TestFixture>]
