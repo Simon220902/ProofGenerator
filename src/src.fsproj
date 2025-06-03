@@ -27,6 +27,7 @@
     <Compile Include="ProofGeneration/LICSProofConstrutor.fs" />
     <Compile Include="ProofGeneration/Skolemization.fs" />
     <Compile Include="ProofGeneration/Resolution.fs" />
+    <Compile Include="ProofGeneration/ResolutionBasedProofGenerator.fs" />
     <Compile Include="Printing/DrawIntuitionisticCounterModels.fs" />
     <Compile Include="PrintTests/ProofCheckHelper.fs" />
     <Compile Include="PrintTests/PrintCNFProofs.fs" />
@@ -43,6 +44,7 @@
     <Compile Include="PrintTests/RiegerNishimuraExperiment.fs" />
     <Compile Include="PrintTests/WriteProofGenerationStatistics.fs" />
     <Compile Include="PrintTests/PrintLICSExercises.fs" />
+    <Compile Include="PrintTests/WriteTimeStatisticsForCNFandTruthTable.fs" />
     <Compile Include="Program.fs" />
   </ItemGroup>
 

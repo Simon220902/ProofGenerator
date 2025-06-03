@@ -79,6 +79,12 @@ let substituteInLiteral term v_name literal =
 let substituteInClause term v_name clause =
   List.map (substituteInLiteral term v_name) clause
 
+
+let clauseSubstitute clause substitution_map =
+  Map.fold (fun clause' v_name term ->
+    substituteInClause term v_name clause'
+  ) clause substitution_map
+
 let rec constructGroundClauseVariants' (variables: List<VarName>) (terms: Set<Term>) (clause : Clause) : Set<Clause> =
   match variables with
   | [] -> Set.singleton clause
@@ -105,6 +111,21 @@ let rec constructGroundClausesVariants (variables: List<VarName>) (terms: Set<Te
     let clauses_sets = List.map (fun clause -> constructGroundClauseVariants' variables terms clause) clauses
     helper clauses_sets
 
+let rec allPermutations lst =
+  match lst with
+  | [] -> [[]]
+  | elm :: rst ->
+    List.fold (fun acc map -> acc @ List.map (fun elm2 -> map :: elm2) (allPermutations rst)) [] elm
+
+let constructSubstitutions (variables: List<VarName>) (terms: Set<Term>) : List<Map<VarName, Term>> =
+  allPermutations (List.replicate variables.Length (Set.toList terms))
+  |> List.map (List.zip variables)
+  |> List.map Map.ofList
+
+let constructGroundClausesVariantSubstitutions (variables: List<VarName>) (terms: Set<Term>) (clauses : List<Clause>) : List<List<Clause * Map<VarName, Term>>> =
+  let substitutions = constructSubstitutions variables terms
+  allPermutations (List.replicate clauses.Length substitutions) // n m -> n elm fra m
+  |> List.map (List.zip clauses)
 let rec resolveClauses (clause1 : Clause) (clause2 : Clause) : Clause list =
   List.fold (fun acc literal1 ->
     List.fold (fun acc literal2 ->
@@ -131,17 +152,24 @@ let rec resolutionLoop (clauses: Clause list) : bool =
   else 
     resolutionLoop (clauses @ new_clauses)
 
-let isValid (f: Formula) : bool =
+let isValid (f: Formula) : Formula * Option<List<Clause * Map<VarName, Term>>> =
     let neg_f = Neg f
     let neg_f_snf = toSNF neg_f
     let clauses = neg_f_snf |> dropUniQuanti |> clausify
     let variables = extractParametersFormula (dropUniQuanti neg_f_snf) |> Set.toList
     let functions = getFunctions neg_f_snf
-    let mutable result = false
+    let mutable result = None
     let mutable i = 0
-    while result = false && i <= 2 do 
+    while result = None && i <= 2 do 
       let ground_terms = constructGroundTerms i functions
-      let groundedVariants : Set<List<Clause>> = constructGroundClausesVariants variables ground_terms clauses
-      result <- Set.exists (fun clauses -> resolutionLoop clauses) groundedVariants
+      // let groundedVariants : Set<List<Clause>> = constructGroundClausesVariants variables ground_terms clauses
+      let clauses_substition_lst_lst = constructGroundClausesVariantSubstitutions variables ground_terms clauses
+      result <- 
+        List.tryFind (fun clauses_substition_lst ->   
+          List.map (fun (clause, substitution) -> 
+            clauseSubstitute clause substitution
+          ) clauses_substition_lst
+          |> resolutionLoop
+        ) clauses_substition_lst_lst
       i <- i + 1
-    result
+    neg_f_snf, result
