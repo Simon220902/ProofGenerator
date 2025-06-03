@@ -1,5 +1,6 @@
 *.dll
 *.json
+*/generated/*.csv
 *.pbd
 coverage-report/*
 */TestResults/*
