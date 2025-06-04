@@ -417,7 +417,7 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
         | Some (Exi ((var_name, _), formula)) ->
           convert (substitute (Var x') var_name formula)
         | _ -> Unknown
-      let line_nr2 = line_nr1 + 1 
+      let line_nr2 = max line_nr1 current_proof_len + 1 
       let line_nr3 = line_nr2 + 1
       let variable_box = [indent + 1, Variable_b x', Variable_intro]
       let assumption_map' = Map.add assump_name (line_nr3, assump_f) assumption_map
