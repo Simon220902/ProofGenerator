@@ -273,3 +273,54 @@ glivenko_check : {P : prop}
   bot      by bot_e l20 
 );[l21]
 ~ ~ ~ ~ ~ ~ ~ ~ ((P ) \/ ~ (P ))      by neg_i l21 .
+%abbrev
+glivenko_helper_forward : {P : prop}{Q : prop}
+    proof ( ~ ~ ((P ) => (Q )) , |- ((P ) => ~ ~ (Q )) ) =
+[P][Q]
+~ ~ ((P ) => (Q ))      premise; [l1]
+(
+  (P )      assumption; [l2]
+  (
+    ~ (Q )      assumption; [l3]
+    (
+      ((P ) => (Q ))      assumption; [l4]
+      (Q )      by imp_e l2 l4 ; [l5]
+      bot      by neg_e l5 l3 ; [l6]
+      bot      by bot_e l6 
+    );[l7]
+    ~ ((P ) => (Q ))      by neg_i l7 ; [l8]
+    bot      by neg_e l8 l1 ; [l9]
+    bot      by bot_e l9 
+  );[l10]
+  ~ ~ (Q )      by neg_i l10 
+);[l11]
+((P ) => ~ ~ (Q ))      by imp_i l11 .
+%abbrev
+glivenko_helper_backward : {P : prop}{Q : prop}
+    proof ( ((P ) => ~ ~ (Q )) , |- ~ ~ ((P ) => (Q )) ) =
+[P][Q]
+((P ) => ~ ~ (Q ))      premise; [l1]
+(
+  ~ ((P ) => (Q ))      assumption; [l2]
+  (
+    (P )      assumption; [l3]
+    (
+      (Q )      assumption; [l4]
+      (
+        (P )      assumption; [l5]
+        (Q )      by copy l4 
+      );[l6]
+      ((P ) => (Q ))      by imp_i l6 ; [l7]
+      bot      by neg_e l7 l2 ; [l8]
+      bot      by bot_e l8 
+    );[l9]
+    ~ (Q )      by neg_i l9 ; [l10]
+    ~ ~ (Q )      by imp_e l3 l1 ; [l11]
+    bot      by neg_e l10 l11 ; [l12]
+    (Q )      by bot_e l12 
+  );[l13]
+  ((P ) => (Q ))      by imp_i l13 ; [l14]
+  bot      by neg_e l14 l2 ; [l15]
+  bot      by bot_e l15 
+);[l16]
+~ ~ ((P ) => (Q ))      by neg_i l16 .

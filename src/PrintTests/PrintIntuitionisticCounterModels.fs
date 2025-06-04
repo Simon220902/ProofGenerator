@@ -1,6 +1,7 @@
 module PrintIntuitionisticCounterModels
 
 open ProofSyntax
+open ProofUtilityFunctions
 open IntuitionisticCounterModels
 open TruthTable
 open InversionDerivation
@@ -362,14 +363,33 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     //             do printfn "Worked for %i." n
     //         else
     //             do printfn "Did not work for %i." n
-    let counter_example_empty_intermediate_worlds =
-        let f = Con (P, Neg Q)
-        let (_, m1) = B (Set.singleton "P", Set.singleton (B (Set.singleton "Q", Set.empty)))
-                    |> translateWorldTreeToCounterModel
-        let (_, m2) = B (Set.singleton "P", Set.singleton (B (Set.empty, Set.singleton (B (Set.singleton "Q", Set.empty)))))
-                    |> translateWorldTreeToCounterModel
-        printfn "f forced in m1? %b" (checkFormulaInModel m1 f)
-        printfn "f forced in m2? %b" (checkFormulaInModel m2 f)
+    // let counter_example_empty_intermediate_worlds =
+    //     let f = Con (P, Neg Q)
+    //     let (_, m1) = B (Set.singleton "P", Set.singleton (B (Set.singleton "Q", Set.empty)))
+    //                 |> translateWorldTreeToCounterModel
+    //     let (_, m2) = B (Set.singleton "P", Set.singleton (B (Set.empty, Set.singleton (B (Set.singleton "Q", Set.empty)))))
+    //                 |> translateWorldTreeToCounterModel
+    //     printfn "f forced in m1? %b" (checkFormulaInModel m1 f)
+    //     printfn "f forced in m2? %b" (checkFormulaInModel m2 f)
+
+    // let peirces_law_new = 
+    //     let name = "peirces_law_new"
+    //     let succedent = Imp(Imp(Imp(P, Q), P), P)
+    //     let disproof = (disprove_iterative_deepening ([Top], [succedent])) |> Option.get
+    //     let wt = makeCounterModelWorldTree disproof
+    //     printfn "Disproof of %s: %A" name disproof
+    //     printfn "WorldTree: %s" (ppWorldTree wt)
+    //     printfn "GraphViz:\n%s" (makeDotForWorldTree wt)
+
+    let dbl_nege_new = 
+        let name = "dbl_nege_new"
+        let succedent = Imp(Neg (Neg P), P)
+        let disproof = (disprove ([Top], [replaceNegationWithImplicationBot succedent])) |> Option.get
+        let wt = makeCounterModelWorldTree disproof
+        printfn "Disproof of %s: %A" name disproof
+        printfn "WorldTree: %s" (ppWorldTree wt)
+        printfn "GraphViz:\n%s" (makeDotForWorldTree wt)
+    
     ()
 
 

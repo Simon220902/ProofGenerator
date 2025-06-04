@@ -808,7 +808,7 @@ let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CRIP opti
 
 
 let disprove_iterative_deepening ((gamma, delta) : CRIPSequent) : CRIP option =
-  let max_depth = 50
+  let max_depth = 500
   let rec helper cur_depth =
     match disprove_deepening_step cur_depth (gamma, delta) with
     | None ->
@@ -1034,7 +1034,11 @@ let rec checkFormulaInWorldTree  (B (atoms, subtrees) : WorldTree) (f : Formula)
   | Imp (f1, f2) ->
     ((not (cf f1)) || (cf f2))
     &&
-    (Set.fold (fun b subtree -> b && checkFormulaInWorldTree subtree f) true subtrees)
+    (Set.fold (fun b (B (atoms', subtrees')) ->
+      let subtree = B (Set.union atoms atoms', subtrees')
+      b && checkFormulaInWorldTree subtree f)
+    true subtrees)
+    // (Set.fold (fun b subtree -> b && checkFormulaInWorldTree subtree f) true subtrees)
     // ( // For all > part
     //   match Map.tryFind cur_world relations with
     //   | Some trans ->
@@ -1046,7 +1050,11 @@ let rec checkFormulaInWorldTree  (B (atoms, subtrees) : WorldTree) (f : Formula)
   | Neg f' ->
     (not (cf f'))
     &&
-    (Set.fold (fun b subtree -> b && checkFormulaInWorldTree subtree f) true subtrees)
+    (Set.fold (fun b (B (atoms', subtrees')) ->
+      let subtree = B (Set.union atoms atoms', subtrees')
+      b && checkFormulaInWorldTree subtree f)
+    true subtrees)
+    // (Set.fold (fun b subtree -> b && checkFormulaInWorldTree subtree f) true subtrees)
     // ( // For all > part
     //   match Map.tryFind cur_world relations with
     //   | Some trans ->

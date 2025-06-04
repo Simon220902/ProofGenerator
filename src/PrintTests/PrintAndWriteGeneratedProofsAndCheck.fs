@@ -205,6 +205,8 @@ let printAndWriteGeneratedProofsAndCheck () =
         
         // generateAndCheckProof "check_maybe_stuck_proof" (pred_fun_arities, parameters, antecedents, succedent) true
         generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, parameters, antecedents, succedent)
+        // generateAndCheckProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent) true
+        generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent)
 
     
     let intuitionistically_provable_sequent =
@@ -300,5 +302,34 @@ let printAndWriteGeneratedProofsAndCheck () =
         let antecedents = Map.empty
         let succedent = Neg (Neg (Neg (Neg (Neg (Neg (Neg (Neg (Dis (P, Neg P)))))))))
         generateAndCheckProof "glivenko_check" (pred_fun_arities, parameters, antecedents, succedent) true
+
+        // let box_proof = makeBoxProof proof_to_renaming
+        // printfn "OURS:\n%s" (ppBoxProof box_proof)
+        // printfn "BOXPROVER:\n%A" (ppBoxProver "p" (pred_fun_arities, antecedents_to, succedent, proof_to_renaming))
+        // let result_to_renaming   = check true proof_to_renaming
+        // let result_from_renaming = check true (pred_fun_arities, antecedents_from, formula, proof_from_renaming)
+        ()
+    
+    let heuristics_check =
+        let pred_fun_arities = Map.ofList [("P", (None, []))]
+        let antecedents = Map.empty
+        let succedent = Imp (Neg (Neg P), P)
+        try
+            generateAndCheckProof "heuristics_check" (pred_fun_arities, parameters, antecedents, succedent) true
+        with
+        | _ -> printfn "heuristics_check failed as expected!"
+    
+    let glivenko_helper_forward =
+        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let antecedents = Map.ofList [("Prem", Neg (Neg( Imp (P , Q))))]
+        let succedent = Imp (P, Neg (Neg Q))
+        generateAndCheckProof "glivenko_helper_forward" (pred_fun_arities, parameters, antecedents, succedent) true
+
+    let glivenko_helper_backward =
+        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let antecedents = Map.ofList [("Prem", Imp (P, Neg (Neg Q)))]
+        let succedent = Neg (Neg( Imp (P , Q)))
+        let proof = iterativeDeepeningWithProof 
+        generateAndCheckProof "glivenko_helper_backward" (pred_fun_arities, parameters, antecedents, succedent) true
 
     ()
