@@ -93,7 +93,7 @@ type TestPCNF () =
             let result_from_PCNF = check true (pred_fun_arities, parameters_from_PCNF, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF)
             
             // printfn "%s" (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF))
-            (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)) |> ignore
+            // (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)) |> ignore
 
             Assert.IsNull result_to_PCNF
             Assert.IsNull result_from_PCNF
