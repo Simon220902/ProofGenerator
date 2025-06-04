@@ -18,22 +18,22 @@ let toRenamedQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             | Con (f1, f2) -> Con(rQ f1, rQ f2)
             | Dis (f1, f2) -> Dis(rQ f1, rQ f2)
             | Imp (f1, f2) -> Imp(rQ f1, rQ f2)
-            | All (v_name, f1) -> 
+            | All ((v_name, sort), f1) -> 
                 if Set.contains v_name free_vars || Set.contains v_name taken_names then
                     let new_name = pickNewName (Set.union free_vars taken_names) v_name
                     taken_names <- Set.add new_name taken_names
-                    All (new_name, substitute (Var new_name) v_name f1 |> rQ)
+                    All ((new_name, sort), substitute (Var new_name) v_name f1 |> rQ)
                 else 
                     taken_names <- Set.add v_name taken_names
-                    All (v_name, rQ f1)
-            | Exi (v_name, f1) -> 
+                    All ((v_name, sort), rQ f1)
+            | Exi ((v_name, sort), f1) -> 
                 if Set.contains v_name free_vars || Set.contains v_name taken_names then
                     let new_name = pickNewName (Set.union free_vars taken_names) v_name
                     taken_names <- Set.add new_name taken_names
-                    Exi (new_name, substitute (Var new_name) v_name f1 |> rQ)
+                    Exi ((new_name, sort), substitute (Var new_name) v_name f1 |> rQ)
                 else 
                     taken_names <- Set.add v_name taken_names
-                    Exi (v_name, rQ f1)
+                    Exi ((v_name, sort), rQ f1)
         rQ f
 
     let rec renameQuantifiersProof (newAssumptionName, newVariableName) f_cur f_goal proof : Proof =
@@ -59,12 +59,12 @@ let toRenamedQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | Imp (f1, f2), Imp (f1', f2') ->
             let ImpI_assump = newAssumptionName ()
             ImpI((ImpI_assump, f1'), renameQuantifiersProof f2 f2' (ImpE (proof, renameQuantifiersProof f1' f1 (Assumption ImpI_assump))))
-        | All (v_name, f1), All (v_name', f1') ->
+        | All ((v_name, sort), f1), All ((v_name', sort'), f1') ->
             let v_name'' = newVariableName () 
             let f1_sub = substitute (Var v_name'') v_name f1
             let f1'_sub = substitute (Var v_name'') v_name' f1'
-            AllI((v_name'', renameQuantifiersProof f1_sub f1'_sub (AllE(proof, Var v_name''))), v_name')
-        | Exi (v_name, f1), Exi (v_name', f1') ->
+            AllI(((v_name'', sort'), renameQuantifiersProof f1_sub f1'_sub (AllE(proof, Var v_name''))), v_name')
+        | Exi ((v_name, sort), f1), Exi ((v_name', sort'), f1') ->
             let ExiE_assump = newAssumptionName ()
             let v_name'' = newVariableName () 
             let f1_sub = substitute (Var v_name'') v_name f1
@@ -136,8 +136,8 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | Con (f1, f2) 
         | Dis (f1, f2) 
         | Imp (f1, f2) -> isVarIn f1 || isVarIn f2
-        | Exi (v_name, f1)
-        | All (v_name, f1) -> if v_name = v_target then true else isVarIn f1
+        | Exi ((v_name, sort), f1)
+        | All ((v_name, sort), f1) -> if v_name = v_target then true else isVarIn f1
 
     let rec removeAllExi v_target f =
         let remAllExi = removeAllExi v_target
@@ -147,10 +147,10 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | Con (f1, f2) -> Con (remAllExi f1, remAllExi f2)
         | Dis (f1, f2) -> Dis (remAllExi f1, remAllExi f2)
         | Imp (f1, f2) -> Imp (remAllExi f1, remAllExi f2)
-        | Exi (v_name, f1) 
-        | All (v_name, f1) when v_target = v_name -> f1
-        | Exi (v_name, f1) -> Exi (v_name, remAllExi f1)
-        | All (v_name, f1) -> All (v_name, remAllExi f1)
+        | Exi ((v_name, sort), f1) 
+        | All ((v_name, sort), f1) when v_target = v_name -> f1
+        | Exi ((v_name, sort), f1) -> Exi ((v_name, sort), remAllExi f1)
+        | All ((v_name, sort), f1) -> All ((v_name, sort), remAllExi f1)
 
     let rec toPNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
         let fromPNFProof = fromPNFProof (newAssumptionName, newVariableName)
@@ -159,7 +159,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         | _ when f_cur = f_goal -> proof
         | Neg f1,  _ ->
             match f1 with
-            | All (v_name, f1') -> 
+            | All ((v_name, sort), f1') -> 
                 let v_name' = newVariableName ()
                 let box1_assump = newAssumptionName ()
                 let box2_assump = newAssumptionName ()
@@ -171,11 +171,11 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let l6 = NegE (l5, l2)
                 let f1'_sub = substitute (Var v_name') v_name f1'
                 let l7 = PBC ((box2_assump, Neg f1'_sub), l6)
-                let l8 = AllI ((v_name', l7), v_name)
+                let l8 = AllI (((v_name', sort), l7), v_name)
                 let l9 = NegE (l8, l1)
-                PBC ((box1_assump, Neg (Exi (v_name, Neg f1'))), l9)
-                |> toPNFProof (Exi (v_name, Neg f1')) f_goal
-            | Exi (v_name, f1') -> 
+                PBC ((box1_assump, Neg (Exi ((v_name, sort), Neg f1'))), l9)
+                |> toPNFProof (Exi ((v_name, sort), Neg f1')) f_goal
+            | Exi ((v_name, sort), f1') -> 
                 let v_name' = newVariableName ()
                 let box1_assump = newAssumptionName ()
                 let l1 = proof
@@ -184,8 +184,8 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let l5 = NegE (l4, l1)
                 let f1'_sub = substitute (Var v_name') v_name f1'
                 let l6 = NegI ((box1_assump, f1'_sub), l5)
-                AllI ((v_name', l6), v_name)
-                |> toPNFProof (All (v_name, Neg f1')) f_goal
+                AllI (((v_name', sort), l6), v_name)
+                |> toPNFProof (All ((v_name, sort), Neg f1')) f_goal
             | _ -> 
                 let f1' = toPNFFormula f1
                 let assump_n1 = newAssumptionName ()
@@ -194,7 +194,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 |> toPNFProof (Neg f1') f_goal
         | Con (f1, f2), _ ->
             match f1 with
-            | All (v_name, f1') ->
+            | All ((v_name, sort), f1') ->
                 let v_name' = newVariableName ()
                 let l1 = proof
                 let l2 = ConE1 l1
@@ -202,9 +202,9 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 //Var x'
                 let l5 = AllE (l2, Var v_name')
                 let l6 = ConI (l5, l3)
-                AllI ((v_name', l6), v_name)
-                |> toPNFProof (All (v_name, Con (f1', f2))) f_goal
-            | Exi (v_name, f1') -> 
+                AllI (((v_name', sort), l6), v_name)
+                |> toPNFProof (All ((v_name, sort), Con (f1', f2))) f_goal
+            | Exi ((v_name, sort), f1') -> 
                 let v_name' = newVariableName ()
                 let box1_assump = newAssumptionName ()
                 let l1 = proof
@@ -215,10 +215,10 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let l6 = ConI (l5, l3)
                 let l7 = ExiI (Con (f1', f2), l6, Var v_name', v_name)
                 ExiE (box1_assump, l2, (v_name', l7))
-                |> toPNFProof (Exi (v_name, Con (f1', f2))) f_goal
+                |> toPNFProof (Exi ((v_name, sort), Con (f1', f2))) f_goal
             | _->   
                 match f2 with
-                | All (v_name, f2') ->
+                | All ((v_name, sort), f2') ->
                     let v_name' = newVariableName ()
                     let l1 = proof
                     let l2 = ConE1 l1
@@ -226,9 +226,9 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     //Var x'
                     let l5 = AllE (l3, Var v_name')
                     let l6 = ConI (l2, l5)
-                    AllI ((v_name', l6), v_name)
-                    |> toPNFProof (All (v_name, Con (f1, f2'))) f_goal
-                | Exi (v_name, f2') -> 
+                    AllI (((v_name', sort), l6), v_name)
+                    |> toPNFProof (All ((v_name, sort), Con (f1, f2'))) f_goal
+                | Exi ((v_name, sort), f2') -> 
                     let v_name' = newVariableName ()
                     let box1_assump = newAssumptionName ()
                     let l1 = proof
@@ -239,7 +239,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l6 = ConI (l2, l5)
                     let l7 = ExiI (Con (f1, f2'), l6, Var v_name', v_name)
                     ExiE (box1_assump, l3, (v_name', l7))
-                    |> toPNFProof (Exi (v_name, Con (f1, f2'))) f_goal
+                    |> toPNFProof (Exi ((v_name, sort), Con (f1, f2'))) f_goal
                 | _->  
                     let p1 = ConE1 proof
                     let p2 = ConE2 proof
@@ -249,7 +249,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     |> toPNFProof (Con (f1_goal, f2_goal)) f_goal
         | Dis (f1, f2), _ ->
             match f1 with
-            | All (v_name, f1') ->
+            | All ((v_name, sort), f1') ->
                 let v_name' = newVariableName ()
                 let box1_assump = newAssumptionName ()
                 let box2_assump = newAssumptionName ()
@@ -258,15 +258,15 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 // Var x'
                 let l4 = AllE (l2, Var v_name')
                 let l5 = DisI1 (l4, f2)
-                let l6 = AllI ((v_name', l5), v_name)
+                let l6 = AllI (((v_name', sort), l5), v_name)
                 let l7 = Assumption box2_assump
                 // Var x'
                 let f1_sub = substitute (Var v_name') v_name f1'
                 let l9 = DisI2 (f1_sub, l7)
-                let l10 = AllI ((v_name', l9), v_name)
+                let l10 = AllI (((v_name', sort), l9), v_name)
                 DisE (l1, (box1_assump, l6), (box2_assump, l10))
-                |> toPNFProof (All (v_name, Dis (f1', f2))) f_goal
-            | Exi (v_name, f1') -> 
+                |> toPNFProof (All ((v_name, sort), Dis (f1', f2))) f_goal
+            | Exi ((v_name, sort), f1') -> 
                 let v_name' = newVariableName ()
                 let box1_assump = newAssumptionName ()
                 let box2_assump = newAssumptionName ()
@@ -282,10 +282,10 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let l9 = DisI2 (f1', l8)
                 let l10 = ExiI (Dis(f1', f2), l9, Var v_name, v_name)
                 DisE (l1, (box1_assump, l7), (box3_assump, l10))
-                |> toPNFProof (Exi (v_name, Dis (f1', f2))) f_goal
+                |> toPNFProof (Exi ((v_name, sort), Dis (f1', f2))) f_goal
             | _-> 
                 match f2 with
-                | All (v_name, f2') ->
+                | All ((v_name, sort), f2') ->
                     let v_name' = newVariableName ()
                     let box1_assump = newAssumptionName ()
                     let box2_assump = newAssumptionName ()
@@ -294,15 +294,15 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     // Var x'
                     let f2'_sub = substitute (Var v_name') v_name f2'
                     let l4 = DisI1 (l2, f2'_sub)
-                    let l5 = AllI ((v_name', l4), v_name)
+                    let l5 = AllI (((v_name', sort), l4), v_name)
                     let l6 = Assumption box2_assump
                     // Var x'
                     let l8 = AllE (l6, Var v_name')
                     let l9 = DisI2 (f1, l8)
-                    let l10 = AllI ((v_name', l9), v_name)
+                    let l10 = AllI (((v_name', sort), l9), v_name)
                     DisE (l1, (box1_assump, l5), (box2_assump, l10))
-                    |> toPNFProof (All (v_name, Dis (f1, f2'))) f_goal
-                | Exi (v_name, f2') -> 
+                    |> toPNFProof (All ((v_name, sort), Dis (f1, f2'))) f_goal
+                | Exi ((v_name, sort), f2') -> 
                     let v_name' = newVariableName ()
                     let box1_assump = newAssumptionName ()
                     let box2_assump = newAssumptionName ()
@@ -318,7 +318,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l9 = ExiI (Dis(f1, f2'), l8, Var v_name', v_name)
                     let l10 = ExiE (box3_assump, l5, (v_name', l9))
                     DisE (l1, (box1_assump, l4), (box2_assump, l10))
-                    |> toPNFProof (Exi (v_name, Dis (f1, f2'))) f_goal
+                    |> toPNFProof (Exi ((v_name, sort), Dis (f1, f2'))) f_goal
                 | _-> 
                     let f1' = toPNFFormula f1
                     let f2' = toPNFFormula f2
@@ -330,7 +330,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     |> toPNFProof (Dis (f1', f2')) f_goal
         | Imp (f1, f2), _ ->
             match f1 with
-            | All (v_name, f1') -> 
+            | All ((v_name, sort), f1') -> 
                 let v_name' = newVariableName ()
                 let v_name'' = newVariableName ()
                 let box1_assump = newAssumptionName ()
@@ -344,18 +344,18 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let f1'_sub = substitute (Var v_name') v_name f1'
                 let l7 = NegI ((box2_assump, Imp (f1'_sub ,f2)), l6)
                 let l32 = negImpToDisNeg (Neg (Imp (f1'_sub, f2))) newAssumptionName l7
-                let l33 = AllI ((v_name', l32), v_name)
+                let l33 = AllI (((v_name', sort), l32), v_name)
                 let l34 = AllE (l33, Var v_name)
                 let l35 = ConE2 l34
                 let l36 = Var "x'" 
                 let l37 = AllE (l33, Var v_name'')
                 let l38 = ConE1 l37
-                let l39 = AllI ((v_name'', l38), v_name)
+                let l39 = AllI (((v_name'', sort), l38), v_name)
                 let l40 = ImpE (l1, l39)
                 let l41 = NegE (l40, l35)
-                PBC ((box1_assump, Neg (Exi (v_name, Imp (f1', f2)))), l41)
-                |> toPNFProof (Exi (v_name, Imp (f1', f2))) f_goal
-            | Exi (v_name, f1') -> 
+                PBC ((box1_assump, Neg (Exi ((v_name, sort), Imp (f1', f2)))), l41)
+                |> toPNFProof (Exi ((v_name, sort), Imp (f1', f2))) f_goal
+            | Exi ((v_name, sort), f1') -> 
                 let v_name' = newVariableName ()
                 let box1_assump = newAssumptionName ()
                 let l1 = proof
@@ -365,11 +365,11 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let l4 = ExiI (f1', l3, Var v_name', v_name)
                 let l5 = ImpE (l1, l4)
                 let l6 = ImpI ((box1_assump, f1'_sub), l5)
-                AllI ((v_name', l6), v_name)
-                |> toPNFProof (All (v_name, Imp (f1', f2))) f_goal
+                AllI (((v_name', sort), l6), v_name)
+                |> toPNFProof (All ((v_name, sort), Imp (f1', f2))) f_goal
             | _->  
                 match f2 with
-                | All (v_name, f2') -> 
+                | All ((v_name, sort), f2') -> 
                     let v_name' = newVariableName ()
                     let box1_assump = newAssumptionName ()
                     let l1 = proof
@@ -378,9 +378,9 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l4 = ImpE (l1, l3)
                     let l5 = AllE (l4, Var v_name')
                     let l6 = ImpI ((box1_assump, f1), l5)
-                    AllI ((v_name', l6), v_name)
-                    |> toPNFProof (All (v_name, Imp (f1, f2'))) f_goal
-                | Exi (v_name, f2') ->
+                    AllI (((v_name', sort), l6), v_name)
+                    |> toPNFProof (All ((v_name, sort), Imp (f1, f2'))) f_goal
+                | Exi ((v_name, sort), f2') ->
                     let v_name' = newVariableName ()
                     let v_name'' = newVariableName ()
                     let box1_assump = newAssumptionName ()
@@ -395,7 +395,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let f2'_sub = substitute (Var v_name') v_name f2'
                     let l7 = NegI ((box2_assump, Imp (f1, f2'_sub)), l6)
                     let l32 = negImpToDisNeg (Neg (Imp (f1, f2'_sub))) newAssumptionName l7
-                    let l33 = AllI ((v_name', l32), v_name)
+                    let l33 = AllI (((v_name', sort), l32), v_name)
                     let l34 = AllE (l33, Var v_name)
                     let l35 = ConE1 l34
                     let l36 = ImpE (l1, l35) 
@@ -405,8 +405,8 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l40 = ConE2 l39
                     let l41 = NegE (l38, l40)
                     let l42 = ExiE (box3_assump, l36, (v_name'', l41))
-                    PBC ((box1_assump, Neg (Exi (v_name, Imp (f1, f2')))), l42)
-                    |> toPNFProof (Exi (v_name, Imp (f1, f2'))) f_goal
+                    PBC ((box1_assump, Neg (Exi ((v_name, sort), Imp (f1, f2')))), l42)
+                    |> toPNFProof (Exi ((v_name, sort), Imp (f1, f2'))) f_goal
                 | _-> 
                     let f1' = toPNFFormula f1
                     let f2' = toPNFFormula f2
@@ -415,13 +415,13 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let rec_proof2 = toPNFProof f2 f2' (ImpE (proof, rec_proof1))
                     ImpI((ImpI_assump1, f1'), rec_proof2)
                     |> toPNFProof (Imp (f1', f2')) f_goal
-        | All (v_name, f1), All (_, f1') -> 
+        | All ((v_name, sort), f1), All (_, f1') -> 
             let v_name' = newVariableName ()
             let f1_sub = substitute (Var v_name') v_name f1
             let f1'_sub = substitute (Var v_name') v_name f1'
             let alli_proof = toPNFProof f1_sub f1'_sub (AllE(proof, Var v_name'))
-            AllI((v_name', alli_proof), v_name)
-        | Exi (v_name, f1), Exi (_, f1') -> 
+            AllI(((v_name', sort), alli_proof), v_name)
+        | Exi ((v_name, sort), f1), Exi (_, f1') -> 
 
             let ExiE_assump = newAssumptionName ()
             let v_name' = newVariableName ()
@@ -437,7 +437,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
         let toPNFProof = toPNFProof (newAssumptionName, newVariableName)
         match f_cur with
         | _ when f_cur = f_goal -> proof
-        | All (v_name, f1) -> 
+        | All ((v_name, sort), f1) -> 
             let v_name' = newVariableName ()
             match f1, f_goal with
             | Neg f1', Neg f1'' -> 
@@ -465,8 +465,8 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l3 = ConE2 l2
                     let l4 = AllE (l1, Var v_name')
                     let l5 = ConE1 l4
-                    let f' = All (v_name, f1')
-                    let l6 = fromPNFProof f' f1'' (AllI ((v_name', l5), v_name))
+                    let f' = All ((v_name, sort), f1')
+                    let l6 = fromPNFProof f' f1'' (AllI (((v_name', sort), l5), v_name))
                     ConI (l6, l3)
                 elif isVarIntroduced v_name f2'' then
                     let l1 = proof
@@ -474,8 +474,8 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l3 = ConE1 l2
                     let l4 = AllE (l1, Var v_name')
                     let l5 = ConE2 l4
-                    let f' = All (v_name, f2')
-                    let l6 = fromPNFProof f' f2'' (AllI ((v_name', l5), v_name))
+                    let f' = All ((v_name, sort), f2')
+                    let l6 = fromPNFProof f' f2'' (AllI (((v_name', sort), l5), v_name))
                     ConI (l3, l6)
                 else failwithf "All cannot be moved in but %s and %s differ" (ppFormula f_cur) (ppFormula f_goal)
             | Dis (f1', f2'), Dis (f1'', f2'') ->
@@ -495,7 +495,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l9 = NegE (l8, l5)
                     let l10 = BotE (l9, substitute (Var v_name') v_name f1')
                     let l11 = DisE (l6, (DisE3_assump, l7), (DisE4_assump, l10))
-                    let l12 = fromPNFProof (All (v_name, f1')) f1'' (AllI ((v_name', l11), v_name))
+                    let l12 = fromPNFProof (All ((v_name, sort), f1')) f1'' (AllI (((v_name', sort), l11), v_name))
                     let l13 = DisI1 (l12, f2'')
                     DisE (l2, (DisE1_assump, l4), (DisE2_assump, l13))
                 elif isVarIntroduced v_name f2'' then
@@ -510,7 +510,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l9 = BotE (l8, substitute (Var v_name') v_name f2')
                     let l10 = Assumption DisE4_assump
                     let l11 = DisE (l6, (DisE3_assump, l9), (DisE4_assump, l10))
-                    let l12 = fromPNFProof (All (v_name, f2')) f2'' (AllI ((v_name', l11), v_name))
+                    let l12 = fromPNFProof (All ((v_name, sort), f2')) f2'' (AllI (((v_name', sort), l11), v_name))
                     let l13 = DisI2 (f1'', l12)
                     DisE (l2, (DisE1_assump, l4), (DisE2_assump, l13))
                 else failwith "All cannot be moved in but f_cur not equal f_goal"
@@ -539,11 +539,11 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l2 = Assumption ImpI_assump
                     let l3 = AllE (l1, Var v_name')
                     let l4 = ImpE (l3, l2)
-                    let l5 = fromPNFProof (All (v_name, f2')) f2'' (AllI ((v_name', l4), v_name))
+                    let l5 = fromPNFProof (All ((v_name, sort), f2')) f2'' (AllI (((v_name', sort), l4), v_name))
                     ImpI ((ImpI_assump, f1'), l5)
                 else failwith "All cannot be moved in but f_cur not equal f_goal"
-            | All (v_name', f1'), _ 
-            | Exi (v_name', f1'), _ ->
+            | All ((v_name', sort), f1'), _ 
+            | Exi ((v_name', sort), f1'), _ ->
                 let v_name'' = newVariableName ()
                 //recursivt kald x2
                 let l1 = proof
@@ -552,9 +552,9 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                 let f1_sub = substitute (Var v_name'') v_name f1
                 let f1''_sub = substitute (Var v_name'') v_name f1''
                 let l3 = fromPNFProof f1_sub f1''_sub l2
-                fromPNFProof (All (v_name, f1'')) f_goal (AllI ((v_name'', l3), v_name))
+                fromPNFProof (All ((v_name, sort), f1'')) f_goal (AllI (((v_name'', sort), l3), v_name))
             | _ -> failwithf "No pattern matched when meeting All and cur != goal: %s != %s" (ppFormula f_cur) (ppFormula f_goal)
-        | Exi (v_name, f1) ->
+        | Exi ((v_name, sort), f1) ->
             let v_name' = newVariableName ()
             match f1, f_goal with
             | Neg f1', Neg f1'' -> 
@@ -582,7 +582,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l1 = proof
                     let l2 = Assumption ExiE_assump
                     let l3 = ConE1 l2
-                    let l4 = fromPNFProof (Exi(v_name, f1')) f1'' (ExiI (f1', l3, Var v_name', v_name))
+                    let l4 = fromPNFProof (Exi((v_name, sort), f1')) f1'' (ExiI (f1', l3, Var v_name', v_name))
                     let l5 = ConE2 l2
                     let l6 = ConI (l4, l5)
                     ExiE (ExiE_assump, l1, (v_name', l6))
@@ -590,7 +590,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l1 = proof
                     let l2 = Assumption ExiE_assump
                     let l3 = ConE2 l2
-                    let l4 = fromPNFProof (Exi(v_name, f2')) f2'' (ExiI (f2', l3, Var v_name', v_name))
+                    let l4 = fromPNFProof (Exi((v_name, sort), f2')) f2'' (ExiI (f2', l3, Var v_name', v_name))
                     let l5 = ConE1 l2
                     let l6 = ConI (l5, l4)
                     ExiE (ExiE_assump, l1, (v_name', l6))
@@ -603,7 +603,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l1 = proof
                     let l2 = Assumption ExiE_assump
                     let l3 = Assumption DisE1_assump
-                    let l4 = fromPNFProof (Exi(v_name, f1')) f1'' (ExiI (f1', l3, Var v_name', v_name))
+                    let l4 = fromPNFProof (Exi((v_name, sort), f1')) f1'' (ExiI (f1', l3, Var v_name', v_name))
                     let l5 = DisI1 (l4, f2')
                     let l6 = Assumption DisE2_assump
                     let l7 = DisI2 (f1'', l6)
@@ -615,7 +615,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l3 = Assumption DisE1_assump
                     let l4 = DisI1 (l3, f2'')
                     let l5 = Assumption DisE2_assump
-                    let l6 = fromPNFProof (Exi(v_name, f2')) f2''  (ExiI (f2', l5, Var v_name', v_name))
+                    let l6 = fromPNFProof (Exi((v_name, sort), f2')) f2''  (ExiI (f2', l5, Var v_name', v_name))
                     let l7 = DisI2 (f1', l6)
                     let l8 = DisE (l2, (DisE1_assump, l4), (DisE2_assump, l7))
                     ExiE (ExiE_assump, l1, (v_name', l8))
@@ -645,21 +645,21 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
                     let l3 = Assumption ExiE_assump
                     let l4 = ImpE (l3, l2)
                     let l5 = ExiI (f2', l4, Var v_name', v_name)
-                    let l6 = fromPNFProof (Exi(v_name, f2')) f2'' (ExiE (ExiE_assump, l1, (v_name', l5)))
+                    let l6 = fromPNFProof (Exi((v_name, sort), f2')) f2'' (ExiE (ExiE_assump, l1, (v_name', l5)))
                     ImpI ((ImpI_assump, f1'), l6)
                 else failwith "Exi cannot be moved in but f_cur not equal f_goal"
-            | All (v_name', f1'), _ 
-            | Exi (v_name', f1'), _ -> 
+            | All ((v_name', sort), f1'), _ 
+            | Exi ((v_name', sort), f1'), _ -> 
                 let v_name'' = newVariableName ()
                 let ExiE_assump = newAssumptionName ()
                 let l1 = proof
                 let f1'' = removeAllExi v_name f_goal
-                let l2 = Assumption ExiE_assump //  All (v_name', f1')
+                let l2 = Assumption ExiE_assump //  All ((v_name, sort)', f1')
                 let f1_sub = substitute (Var v_name'') v_name f1
                 let f1''_sub = substitute (Var v_name'') v_name f1''
                 let l3 = fromPNFProof f1_sub f1''_sub l2
                 let l4 = ExiI (f1'', l3, Var v_name'', v_name)
-                fromPNFProof (Exi (v_name, f1'')) f_goal (ExiE (ExiE_assump, l1, (v_name'', l4)))
+                fromPNFProof (Exi ((v_name, sort), f1'')) f_goal (ExiE (ExiE_assump, l1, (v_name'', l4)))
             | _ -> failwithf "No pattern matched when meeting Exi and cur != goal: %s != %s" (ppFormula f_cur) (ppFormula f_goal)
         | _ -> failwithf "Nothing to move in??? from %s to %s" (ppFormula f_cur) (ppFormula f_goal)
 
@@ -687,12 +687,12 @@ let toPCNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toPCNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
         let toPCNFProof = toPCNFProof (newAssumptionName, newVariableName)
         match f_cur, f_goal with
-        | All (v_name, f1),   All (v_name', f1') -> 
+        | All ((v_name, sort), f1),   All ((v_name', sort'), f1') -> 
             let v_name' = newVariableName () 
             let f1_sub = substitute (Var v_name') v_name f1
             let f1'_sub = substitute (Var v_name') v_name f1'
-            AllI((v_name', toPCNFProof f1_sub f1'_sub (AllE(proof, Var v_name'))), v_name)
-        | Exi (v_name, f1), Exi (v_name', f1') ->
+            AllI(((v_name', sort), toPCNFProof f1_sub f1'_sub (AllE(proof, Var v_name'))), v_name)
+        | Exi ((v_name, sort), f1), Exi ((v_name', sort'), f1') ->
             let v_name' =  newVariableName ()
             let ExiE_assump = newAssumptionName ()
             let f1_sub = substitute (Var v_name') v_name f1
@@ -706,12 +706,12 @@ let toPCNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec fromPCNFProof (newAssumptionName, newVariableName) f_cur f_goal proof =
         let fromPCNFProof = fromPCNFProof (newAssumptionName, newVariableName)
         match f_cur, f_goal with
-        | All (v_name, f1),   All (v_name', f1') -> 
+        | All ((v_name, sort), f1),   All ((v_name', sort'), f1') -> 
             let v_name' = newVariableName () 
             let f1_sub = substitute (Var v_name') v_name f1
             let f1'_sub = substitute (Var v_name') v_name f1'
-            AllI((v_name', fromPCNFProof f1_sub f1'_sub (AllE(proof, Var v_name'))), v_name)
-        | Exi (v_name, f1), Exi (v_name', f1') -> 
+            AllI(((v_name', sort), fromPCNFProof f1_sub f1'_sub (AllE(proof, Var v_name'))), v_name)
+        | Exi ((v_name, sort), f1), Exi ((v_name', sort'), f1') -> 
             let v_name' =  newVariableName ()
             let ExiE_assump = newAssumptionName ()
             let f1_sub = substitute (Var v_name') v_name f1

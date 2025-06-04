@@ -116,8 +116,8 @@ let rec extractParametersFormula (formula : Formula) : Set<VarName> =
   | Dis (f1, f2)
   | Imp (f1, f2) -> Set.union (extractParametersFormula f1) (extractParametersFormula f2)
   | Pred (_, terms)-> List.map extractVariablesTerm terms |> Set.unionMany
-  | All (var_name, f')
-  | Exi (var_name, f') -> Set.remove var_name (extractParametersFormula f')
+  | All ((var_name, _), f')
+  | Exi ((var_name, _), f') -> Set.remove var_name (extractParametersFormula f')
   | Eq  (t1, t2) -> Set.union (extractVariablesTerm t1) (extractVariablesTerm t2)
 
 let extractParametersProof  (introduced : Set<VarName>) (proof : Proof) : Map<VarName, Sort> =
@@ -138,7 +138,7 @@ let extractParametersProof  (introduced : Set<VarName>) (proof : Proof) : Map<Va
         extractParametersProof introduced p
       | AllE  (p, t) ->
         Set.union (extractVariablesTerm t) (extractParametersProof introduced p)
-      | AllI  ((v_n1, p), v_n2) ->
+      | AllI  (((v_n1, sort), p), v_n2) ->
         extractParametersProof (Set.add v_n1 introduced) p 
       | ConE1 p
       | ConE2 p -> extractParametersProof introduced p
@@ -180,7 +180,7 @@ let rec extractAllVariableNames proof =
     | ExiE (_, p1, (vn, p2)) -> Set.add vn (Set.union (extractAllVariableNames p1) (extractAllVariableNames p2))
     | ExiI (_, p1, t, vn) -> Set.add vn (Set.union (extractAllVariableNames p1) (extractVariablesTerm t))
     | AllE  (p1, t) ->  Set.union (extractAllVariableNames p1) (extractVariablesTerm t)
-    | AllI  ((vn1, p1), vn2) -> Set.union (Set.ofList [vn1; vn2]) (extractAllVariableNames p1) 
+    | AllI  (((vn1, _), p1), vn2) -> Set.union (Set.ofList [vn1; vn2]) (extractAllVariableNames p1) 
     | EqI   t -> extractVariablesTerm t         
     | EqE   ((_, vn), p1, p2) -> 
         Set.add vn (Set.union (extractAllVariableNames p1) (extractAllVariableNames p2))

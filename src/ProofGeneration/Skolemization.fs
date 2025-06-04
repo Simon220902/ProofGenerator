@@ -17,12 +17,12 @@ let toSNF (formula : Formula) : Formula =
         let toSNFFormula = toSNFFormula newFNameFun
         let toSNFF = toSNFFormula parameters v_to_f_map
         match formula with
-        | Exi (v_name, f) -> 
+        | Exi ((v_name, sort), f) -> 
             let v_to_f_map' = Map.add v_name (newFNameFun (), parameters |> Set.map (fun vn -> Var vn) |> Set.toList) v_to_f_map
             toSNFFormula parameters v_to_f_map' f
-        | All (v_name, f) -> 
+        | All ((v_name, sort), f) -> 
             let parameters' = Set.add v_name parameters
-            All (v_name, toSNFFormula parameters' v_to_f_map f)
+            All ((v_name, sort), toSNFFormula parameters' v_to_f_map f)
         | Top -> formula
         | Bot -> formula
         | Neg f -> Neg (toSNFF f)

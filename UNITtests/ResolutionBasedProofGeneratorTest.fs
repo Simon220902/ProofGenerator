@@ -17,7 +17,7 @@ type TestmoveAllQuantifiersInWards () =
     let Q = Pred ("Q", [Var "x"])
     [<Test>]
     member this.Test1 () =
-        let f = Imp (All ("x", P), Exi ("x", P))
+        let f = Imp (All (("x", Unit), P), Exi (("x", Unit), P))
         let f_snf = toSNF f 
         let f', proof_fun = moveAllQuantifiersInWards f_snf
         // printfn "%s" (ppFormula f')
@@ -31,7 +31,7 @@ type TestmoveAllQuantifiersInWards () =
 
     [<Test>]
     member this.Test2 () =
-        let f = Imp (All ("x", P), Exi ("x", P))
+        let f = Imp (All (("x", Unit), P), Exi (("x", Unit), P))
         let neg_f_snf, result = isValid f
         match result with
         | Some lst ->
@@ -50,8 +50,8 @@ type TestmoveAllQuantifiersInWards () =
         | None -> Assert.Fail ()
     [<Test>]
     member this.Test3 () =
-        let f = Imp (All ("x", P), Exi ("x", P))
-        match proveFirstOrderLogicSequent [All ("x", P)] (Exi ("x", P)) with   
+        let f = Imp (All (("x", Unit), P), Exi (("x", Unit), P))
+        match proveFirstOrderLogicSequent [All (("x", Unit), P)] (Exi (("x", Unit), P)) with   
         | Some proof_schema ->
             let proof_schema = proof_schema |> ProofNormalization.normalizeProof
             // printfn "%s" (proof_schema |> makeBoxProof |> ppBoxProof)
@@ -69,7 +69,7 @@ type TestmoveAllQuantifiersInWards () =
     
     [<Test>]
     member this.Test5 () =
-        match proveFirstOrderLogicSequent [Exi ("x", All ("y", Pred ("R", [Var "x"; Var "y"])))] (All ("y", Exi ("x", Pred ("R", [Var "x"; Var "y"])))) with   
+        match proveFirstOrderLogicSequent [Exi (("x", Unit), All (("y", Unit), Pred ("R", [Var "x"; Var "y"])))] (All (("y", Unit), Exi (("x", Unit), Pred ("R", [Var "x"; Var "y"])))) with   
         | Some proof_schema ->
             let proof_schema = proof_schema |> ProofNormalization.normalizeProof
             // printfn "%s" (proof_schema |> makeBoxProof |> ppBoxProof)

@@ -186,7 +186,7 @@ let normalizeProof ((pred_fun_arities, parameters, antecedents, succedent, proof
             replaceAssumption a_name p1 p2 |> proofSubstituteVariable v_name2 t
         | ExiE  (a_name, p1, (v_name, p2)) -> ExiE  (a_name, np p1, (v_name, np p2))
         | ExiI  (f, p, t, v_name) -> ExiI  (f, np p, t, v_name)
-        | AllE  (AllI ((vn1, p), _), t1) -> proofSubstituteVariable vn1 t1 p
+        | AllE  (AllI (((vn1, sort), p), _), t1) -> proofSubstituteVariable vn1 t1 p
         | AllE  (p, t) -> AllE  (np p, t)
         | AllI  ((v_name1, p), v_name2) -> AllI  ((v_name1, np p), v_name2)
         | TopI

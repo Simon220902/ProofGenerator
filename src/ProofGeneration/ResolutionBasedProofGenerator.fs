@@ -43,16 +43,16 @@ let moveAllQuantifiersInWards f_snf : Formula * (Proof -> Proof) =
     let rec moveInwardsProof newAssumptionName newVariableName formula proof : Proof =
         let moveInwardsProof = moveInwardsProof newAssumptionName newVariableName
         match formula with
-        | All (vn1, f'1) ->
+        | All ((vn1, sort1), f'1) ->
             match f'1 with
-            | All (vn2, f'2) ->
+            | All ((vn2, sort2), f'2) ->
                 let vn' = newVariableName ()
                 let f'_sub = substitute (Var vn') vn1 f'1
                 let proof' = AllE (proof, Var vn') |> moveInwardsProof f'_sub
-                moveInwardsProof (All (vn1, moveInwardsFormula f'1)) (AllI ((vn', proof'), vn1))
+                moveInwardsProof (All ((vn1, sort1), moveInwardsFormula f'1)) (AllI (((vn', sort1), proof'), vn1))
             | _ -> 
                 let vn' = newVariableName ()
-                distributeProof newAssumptionName newVariableName vn1 vn' f'1 (AllE (proof, Var vn'))
+                distributeProof newAssumptionName newVariableName vn1 (vn', sort1) f'1 (AllE (proof, Var vn'))
         | _ -> proof
     let f' = moveInwardsFormula f_snf
     let ret_fun proof = 
@@ -78,7 +78,7 @@ let rec makeSubstitutionTree formula (maps: List<Clause * Map<VarName, Term>>) :
 let eliminateAllQuantifiers formula (maps:  List<Clause * Map<VarName, Term>>) : (Proof -> Formula * Proof) =
     let rec helper formula map proof =
         match formula with
-        | All (vn, f1) ->
+        | All ((vn, sort), f1) ->
             match Map.tryFind vn map with
             | Some term -> helper (substitute term vn f1) map (AllE (proof, term))
             | None -> failwith "varname was not in substitution map"

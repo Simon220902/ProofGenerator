@@ -7,6 +7,10 @@ type PredName = string
 type AssumpName = string
 type arity = int
 
+type Sort = 
+  | Unit
+  // Could expanded with | Integer of int
+
 type Term =
   | Var of VarName
   | Fun of FunName * (Term list)
@@ -18,8 +22,8 @@ type Formula =
   | Dis of Formula * Formula
   | Imp of Formula * Formula
   | Pred of PredName * (Term list)
-  | All of VarName * Formula
-  | Exi of VarName * Formula
+  | All of (VarName * Sort) * Formula
+  | Exi of (VarName * Sort) * Formula
   | Eq  of Term * Term
 
 type associativity = NonAssociative | LeftAssociative | RightAssociative
@@ -49,7 +53,7 @@ type Proof =
   | ExiE  of AssumpName * Proof * (VarName * Proof)   // PAssumpName ; Gamma |- Exi x. P ; (x' ; Gamma,P[x'/x] |- Q)  ==>  Q
   | ExiI  of Formula * Proof * Term * VarName         // P ; Gamma |- P[x'/x] ; x' ; x                  ==>  Exi x.P
   | AllE  of Proof * Term                             // Gamma |- All x. P ; t                          ==>  P[t/x]
-  | AllI  of (VarName * Proof) * VarName              // (x' ; Gamma |- P[x'/x]) ; x                    ==>  All x. P
+  | AllI  of ((VarName * Sort) * Proof) * VarName              // (x' ; Gamma |- P[x'/x]) ; x                    ==>  All x. P
   | EqI   of Term                                     // t                                              ==>  t = t
   | EqE   of (Formula * VarName) * Proof * Proof      // (P ; x) ; Gamma |- t1 = t2 ; Gamma |- P[t1/x]  ==>  P[t2/x]
   
@@ -64,9 +68,7 @@ type Proof =
 
 
 type PredOrFun = PredType | FunType
-type Sort = 
-  | Unit
-  // Could expanded with | Integer of int
+
 //                  antecedents |- succedent by proof
 type ProofSchema = Map<Name, Option<Sort> * List<Sort>> * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
 
@@ -92,8 +94,8 @@ let ppFormula f =
     | Pred (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
       else pn
-    | All (x, f) -> sprintf "∀%s. %s" x (ppF right_most f Right)
-    | Exi (x, f) -> sprintf "∃%s. %s" x (ppF right_most f Right)
+    | All (x, f) -> sprintf "∀%s. %s" (fst x) (ppF right_most f Right)
+    | Exi (x, f) -> sprintf "∃%s. %s" (fst x) (ppF right_most f Right)
     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
 
   and addNecessaryParen outer_f right_most inner_f pos = 

@@ -23,16 +23,16 @@ let rec substitute (term : Term) (var : VarName) (f : Formula) : Formula =
   | Dis (f1, f2) -> Dis (sub f1, sub f2)
   | Imp (f1, f2) -> Imp (sub f1, sub f2)
   | Pred (pred_name, terms) -> Pred (pred_name, List.map (termSub term var) terms)
-  | All (var_name, f') when var_name = var -> f    
-  | Exi (var_name, f') when var_name = var -> f
-  | All (var_name, f') when occursFreeInTerm var_name term ->
+  | All ((var_name, _), f') when var_name = var -> f    
+  | Exi ((var_name, _), f') when var_name = var -> f
+  | All ((var_name, sort), f') when occursFreeInTerm var_name term ->
     let var_name' = pickFreeName var_name term f'
     let f'' = substitute (Var var_name') var_name f' // f'' = f'[var_name' / var_name]
-    All (var_name', substitute term var f'') // All var_name'. (f''[term / var_name])
-  | Exi (var_name, f') when occursFreeInTerm var_name term ->
+    All ((var_name', sort), substitute term var f'') // All var_name'. (f''[term / var_name])
+  | Exi ((var_name, sort), f') when occursFreeInTerm var_name term ->
     let var_name' = pickFreeName var_name term f'
     let f'' = substitute (Var var_name') var_name f'
-    Exi (var_name', substitute term var f'')
+    Exi ((var_name', sort), substitute term var f'')
   | All (var_name, f') -> All (var_name, sub f')
   | Exi (var_name, f') -> Exi (var_name, sub f') 
   | Eq  (t1, t2) -> Eq (termSub term var t1, termSub term var t2)
@@ -80,9 +80,9 @@ let rec proofSubstituteVariable (prev_var : VarName) (term : Term) (proof : Proo
     let v1' = v1//if v1 = prev_var then new_var else v1
     ExiI (f1', sub p1, t1', v1')
   | AllE  (p1, t1) -> AllE (sub p1, termSub term prev_var t1)
-  | AllI ((v1, p1), v2) -> 
-    if v1 = prev_var then AllI ((v1, p1), v2)
-    else AllI ((v1, sub p1), v2)
+  | AllI (((v1, sort), p1), v2) -> 
+    if v1 = prev_var then AllI (((v1, sort), p1), v2)
+    else AllI (((v1, sort), sub p1), v2)
   | EqE ((f1, v1), p1, p2) -> 
     EqE ((f1, v1), sub p1, sub p2)
   | EqI t1 -> EqI (termSub term prev_var t1)
