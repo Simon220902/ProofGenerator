@@ -39,7 +39,7 @@ let generatorMediumFormula () =
     let rng = Random()
     let terms = [Var "a"; Var "b"; Var "c"; Var "d"; Var "e"; Var "f"]
     let preds = [Pred ("P", []); Pred ("Q", []); Pred ("R", []); Pred ("S", []); Pred ("T", []); Pred ("U", [])]
-    let var_names = ["x"; "y"; "z"; "t"; "u"]
+    let var_names = ["x"; "y"; "z"; "t"; "u"] |> List.map (fun x -> x, Unit)
     let max_depth = 8
     generateRandomFormula rng terms preds var_names max_depth false
 
@@ -47,7 +47,7 @@ let generatorSmallFormula () =
     let rng = Random()
     let terms = [Var "a"; Var "b"; Var "c"; Var "d"; Var "e"; Var "f"]
     let preds = [Pred ("P", []); Pred ("Q", []); Pred ("R", [])]
-    let var_names = ["x"; "y"; "z"; "t"; "u"]
+    let var_names = ["x"; "y"; "z"; "t"; "u"] |> List.map (fun x -> x, Unit)
     let max_depth = 4
     generateRandomFormula rng terms preds var_names max_depth false
 
@@ -165,10 +165,10 @@ let generateRandomPropositionalFormulaOfSize size number_of_preds : Formula =
 let FOL_formulas_for_testing = 
     let P = Pred ("P", [Var "x"])
     let Q = Pred ("Q", [Var "x"])
-    let AllP = All ("x", P)
-    let AllQ = All ("x", Q)
-    let ExiP = Exi ("x", P)
-    let ExiQ = Exi ("x", Q)
+    let AllP = All (("x", Unit), P)
+    let AllQ = All (("x", Unit), Q)
+    let ExiP = Exi (("x", Unit), P)
+    let ExiQ = Exi (("x", Unit), Q)
     [Neg AllP; Imp (AllP, AllQ); Con (AllP, AllQ); Dis (AllP, AllQ);
     Neg ExiP; Imp (ExiP, ExiQ); Con (ExiP, ExiQ); Dis (ExiP, ExiQ);
     Imp (AllP, ExiQ); Con (AllP, ExiQ); Dis (AllP, ExiQ);

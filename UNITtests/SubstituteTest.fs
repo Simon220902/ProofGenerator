@@ -54,8 +54,8 @@ type TestSubstitute () =
 
     [<Test>]
     member this.Test6 () =
-        let formula = All ("x", Pred ("P", [Var "x"]))
-        let expected = All ("x", Pred ("P", [Var "x"]))
+        let formula = All (("x", Unit), Pred ("P", [Var "x"]))
+        let expected = All (("x", Unit), Pred ("P", [Var "x"]))
         let term = Var "y"
         let v = "x"
         let result = substitute term v formula
@@ -63,8 +63,8 @@ type TestSubstitute () =
 
     [<Test>]
     member this.Test7 () =
-        let formula = Exi ("y", Pred ("P", [Var "x"]))
-        let expected = Exi ("y", Pred ("P", [Var "z"]))
+        let formula = Exi (("y", Unit), Pred ("P", [Var "x"]))
+        let expected = Exi (("y", Unit), Pred ("P", [Var "z"]))
         let term = Var "z"
         let v = "x"
         let result = substitute term v formula
@@ -135,8 +135,8 @@ type TestSubstitute () =
 
     [<Test>]
     member this.Test15 () =
-        let formula = Con (All ("x", Pred ("P", [Var "x"])), Pred ("Q", [Var "y"]))
-        let expected = Con (All ("x", Pred ("P", [Var "x"])), Pred ("Q", [Var "z"]))
+        let formula = Con (All (("x", Unit), Pred ("P", [Var "x"])), Pred ("Q", [Var "y"]))
+        let expected = Con (All (("x", Unit), Pred ("P", [Var "x"])), Pred ("Q", [Var "z"]))
         let term = Var "z"
         let v    = "y"
         let result = substitute term v formula
@@ -144,8 +144,8 @@ type TestSubstitute () =
 
     [<Test>]
     member this.Test16 () =
-        let formula = All ("x", Pred ("P", [Var "y"; Var "x"]))
-        let expected = All ("x'", Pred ("P", [Var "x"; Var "x'"]))
+        let formula = All (("x", Unit), Pred ("P", [Var "y"; Var "x"]))
+        let expected = All (("x'", Unit), Pred ("P", [Var "x"; Var "x'"]))
         let term = Var "x"
         let v    = "y"
         let result = substitute term v formula
@@ -153,8 +153,8 @@ type TestSubstitute () =
 
     [<Test>]
     member this.Test17 () =
-        let formula = Exi ("x", Exi ("x'", Pred ("P", [Var "y"; Var "x"; Var "x'"])))
-        let expected = Exi ("x''", Exi("x'''", Pred ("P", [Fun ("f", [Var "x" ; Var "x'"]); Var "x''"; Var "x'''"])))
+        let formula = Exi (("x", Unit), Exi (("x'", Unit), Pred ("P", [Var "y"; Var "x"; Var "x'"])))
+        let expected = Exi (("x''", Unit), Exi(("x'''", Unit), Pred ("P", [Fun ("f", [Var "x" ; Var "x'"]); Var "x''"; Var "x'''"])))
         let term = Fun ("f", [Var "x" ; Var "x'"])
         let v    = "y"
         let result = substitute term v formula
@@ -162,8 +162,8 @@ type TestSubstitute () =
     
     [<Test>]
     member this.Test18 () =
-        let formula = All ("x", All("x'", Pred ("P", [Var "y";Var "x";Var "x'"])))
-        let expected = All ("x'", All("x''", Pred ("P", [Fun ("f", [Var "x"]); Var "x'"; Var "x''"])))
+        let formula = All (("x", Unit), All(("x'", Unit), Pred ("P", [Var "y";Var "x";Var "x'"])))
+        let expected = All (("x'", Unit), All(("x''", Unit), Pred ("P", [Fun ("f", [Var "x"]); Var "x'"; Var "x''"])))
         let term = Fun ("f", [Var "x"])
         let v    = "y"
         let result = substitute term v formula
@@ -180,8 +180,8 @@ type TestSubstitute () =
 
     [<Test>]
     member this.Test20 () =
-        let formula = Exi ("y", Pred ("P", [Var "x"]))
-        let expected = Exi ("y", Pred ("P", [Var "x"]))
+        let formula = Exi (("y", Unit), Pred ("P", [Var "x"]))
+        let expected = Exi (("y", Unit), Pred ("P", [Var "x"]))
         let term = Var "z"
         let v = "y"
         let result = substitute term v formula

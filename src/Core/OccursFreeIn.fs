@@ -18,7 +18,7 @@ and occursFreeIn var formula : bool=
   | Con (f1, f2) 
   | Dis (f1, f2)
   | Imp (f1, f2) -> fv f1 || fv f2
-  | All (x, _) | Exi (x, _) when x = var -> false 
+  | All ((x, _), _) | Exi ((x, _), _) when x = var -> false 
   | All (_, f) | Exi (_, f) -> fv f
   | Pred (_, terms) -> List.fold (fun b t -> b || (ftv t)) false terms
   | Eq  (term1, term2) -> (ftv term1) || (ftv term2)
@@ -37,6 +37,6 @@ and freeVars formula : Set<VarName> =
   | Con (f1, f2)
   | Dis (f1, f2)
   | Imp (f1, f2) -> Set.union (fv f1) (fv f2)
-  | All (x, f) | Exi (x, f) -> Set.remove x (fv f)
+  | All ((x, _), f) | Exi ((x, _), f) -> Set.remove x (fv f)
   | Pred (_, terms) -> Set.unionMany (List.map freeVarsInTerm terms)
   | Eq  (term1, term2) -> Set.union (ftv term1) (ftv term2)

@@ -59,10 +59,10 @@ type TestPNF () =
 
     [<Test>]
     member this.DifficultTest () =
-        let f1 = All ("a", Pred ("A", [Var "a"]))
-        let f2 = Exi ("b", Pred ("B", [Var "b"]))
-        let f3 = All ("c", Pred ("C", [Var "c"]))
-        let f4 = Exi ("d", Pred ("D", [Var "d"]))
+        let f1 = All (("a", Unit), Pred ("A", [Var "a"]))
+        let f2 = Exi (("b", Unit), Pred ("B", [Var "b"]))
+        let f3 = All (("c", Unit), Pred ("C", [Var "c"]))
+        let f4 = Exi (("d", Unit), Pred ("D", [Var "d"]))
 
         let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let f_PNF, toPNF, fromPNF = toPNF f
@@ -100,10 +100,10 @@ type TestPCNF () =
     
     [<Test>]
     member this.DifficultTestAllTheWayToPCNF () =
-        let f1 = All ("x", Pred ("A", [Var "x"]))
-        let f2 = Exi ("x", Pred ("B", [Var "x"]))
-        let f3 = All ("x", Pred ("C", [Var "x"]))
-        let f4 = Exi ("x", Pred ("D", [Var "x"]))
+        let f1 = All (("x", Unit), Pred ("A", [Var "x"]))
+        let f2 = Exi (("x", Unit), Pred ("B", [Var "x"]))
+        let f3 = All (("x", Unit), Pred ("C", [Var "x"]))
+        let f4 = Exi (("x", Unit), Pred ("D", [Var "x"]))
         let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let f_PCNF, toPCNF, fromPCNF = toPCNF f
         let proof_to_PCNF = toPCNF (Assumption "Premise")

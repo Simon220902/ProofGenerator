@@ -73,7 +73,7 @@ let rec proofToIntro pred_fun_arities parameters (antecedents : Map<AssumpName, 
     let ti =
       let fe = cp_consistency true pred_fun_arities parameters antecedents pe
       match fe with
-      | Exi (x', f) -> // THIS WAS COPIED AND ALTERED FROM CHECK!
+      | Exi ((x', _), f) -> // THIS WAS COPIED AND ALTERED FROM CHECK!
         match Map.tryFind x parameters with
         | Some _ -> failwith "ExiE fail 1"
         | None ->
@@ -83,7 +83,7 @@ let rec proofToIntro pred_fun_arities parameters (antecedents : Map<AssumpName, 
       | not_exi_f -> failwith "ExiE fail 2"
     ExiElim (x, u, te, ti)
   | ExiI (f, p, t, v) ->  ExiTuple (t, ptI p)
-  | AllI ((v1, p), v2) -> LambdaAll (v1, ptI p)
+  | AllI (((v1, sort), p), v2) -> LambdaAll (v1, ptI p)
   | EqI _ -> Refl
 
 and proofToElim pred_fun_arities active_variables (antecedents : Map<AssumpName, Formula>) proof : LambdaElim =
@@ -186,7 +186,7 @@ let rec infer antecedents (lE : LambdaElim) : Formula option =
         None
   | AppAll (le, t) ->
     match infer antecedents le with
-    | Some (All (x, f)) -> Some (substitute t x f)
+    | Some (All ((x, _), f)) -> Some (substitute t x f)
     | Some f ->
       printfn "ForAll term in AppAll was not a universal quantifier but was %s" (ppFormula f)
       None
@@ -263,13 +263,13 @@ and check antecedents (lI : LambdaIntro) (res : Formula) : bool =
       false
   | ExiTuple (t, li) ->
     match res with
-    | Exi (x, f) -> check antecedents li (substitute t x f)
+    | Exi ((x, _), f) -> check antecedents li (substitute t x f)
     | _ ->
       printfn "IntroTerm was ExiTuple but expected formula was %s" (ppFormula res)
       false
   | ExiElim (x, a, le, li) ->
     match infer antecedents le with
-    | Some (Exi (x', f)) ->
+    | Some (Exi ((x', _), f)) ->
       // A bit unsure about this one?
       let f' = (substitute (Var x) x' f)
       check (Map.add a f' antecedents) li res
@@ -296,7 +296,7 @@ and check antecedents (lI : LambdaIntro) (res : Formula) : bool =
   | LambdaPBC (a, li) -> check (Map.add a (Neg res) antecedents) li Bot
   | LambdaAll (x, li) ->
     match res with
-    | All (x', f) ->
+    | All ((x', _), f) ->
       check antecedents li (substitute (Var x) x' f)
     | _ ->
       printfn "IntroTerm was LambdaAll but expected formula was %s" (ppFormula res)

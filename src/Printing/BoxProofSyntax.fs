@@ -221,8 +221,8 @@ let rec convert formula =
   | Dis (f1, f2) -> Dis_b (convert f1, convert f2)
   | Imp (f1, f2) -> Imp_b (convert f1, convert f2)
   | Pred (pred_name, terms) -> Pred_b (pred_name, terms)
-  | All (var_name, f) -> All_b (var_name, convert f)
-  | Exi (var_name, f) -> Exi_b (var_name, convert f)
+  | All ((var_name, _), f) -> All_b (var_name, convert f)
+  | Exi ((var_name, _), f) -> Exi_b (var_name, convert f)
   | Eq (t1, t2) -> Eq_b (t1, t2)
 
 exception ConversionError
@@ -237,8 +237,8 @@ let convertToTree formula =
     | Dis_b (f1, f2) -> Dis (cTTH f1, cTTH f2)
     | Imp_b (f1, f2) -> Imp (cTTH f1, cTTH f2)
     | Pred_b (pred_name, terms) -> Pred (pred_name, terms)
-    | All_b (var_name, f) -> All (var_name, cTTH f)
-    | Exi_b (var_name, f) -> Exi (var_name, cTTH f)
+    | All_b (var_name, f) -> All ((var_name, Unit), cTTH f)
+    | Exi_b (var_name, f) -> Exi ((var_name, Unit), cTTH f)
     | Eq_b (t1, t2) -> Eq (t1, t2)
     | _ -> raise ConversionError
   try 
@@ -414,7 +414,7 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let (added_proof1, f1, line_nr1) = PTBP proof1
       let assump_f = 
         match convertToTree f1 with
-        | Some (Exi (var_name, formula)) ->
+        | Some (Exi ((var_name, _), formula)) ->
           convert (substitute (Var x') var_name formula)
         | _ -> Unknown
       let line_nr2 = line_nr1 + 1 
@@ -438,13 +438,13 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
     | AllE  (proof, term) ->
       let (added_proof, f, line_nr) = PTBP proof
       let ret_formula = match convertToTree f with
-                        | Some (All (x, f)) -> substitute term x f |> convert
+                        | Some (All ((x, _), f)) -> substitute term x f |> convert
                         | _ -> Unknown
       let all_added = added_proof@[indent, ret_formula, AllE_b (line_nr)]
       let total_proof_len = current_proof_len + len all_added
       (all_added, ret_formula, total_proof_len)
      
-    | AllI ((x', proof), x) ->
+    | AllI (((x', _), proof), x) ->
       let line_nr1 = current_proof_len + 1
       let variable_box = [indent + 1, Variable_b x', Variable_intro]
       let (added_proof, f, line_nr2) = openBox (indent + 1) line_nr1 assumption_map proof

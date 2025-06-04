@@ -216,12 +216,12 @@ type TestUsingAssumption () =
     
     [<Test>]
     member this.TestAllIPositive () =
-        let p = AllI (("", Assumption "a"), "")
+        let p = AllI ((("", Unit), Assumption "a"), "")
         Assert.IsTrue (usingAssumption "a" p)
     
     [<Test>]
     member this.TestAllINegative () =
-        let p = AllI (("", Assumption "a"), "")
+        let p = AllI ((("", Unit), Assumption "a"), "")
         Assert.IsFalse (usingAssumption "b" p)
     
     [<Test>]
@@ -437,8 +437,8 @@ type TestAlphaRenaming () =
     
     [<Test>]
     member this.TestAllI () =
-        let p  = AllI (("", Assumption "a"), "")
-        let p' = AllI (("", Assumption "a'"), "")
+        let p  = AllI ((("", Unit), Assumption "a"), "")
+        let p' = AllI ((("", Unit), Assumption "a'"), "")
         Assert.AreEqual (p', alphaRenaming (Map.ofList ["a", "a'"]) Set.empty p)
     
     [<Test>]
@@ -685,8 +685,8 @@ type TestReplaceAssumption () =
     
     [<Test>]
     member this.TestAllI () =
-        let p  = AllI (("", Assumption "a"), "")
-        let p' = AllI (("", TopI), "")
+        let p  = AllI ((("", Unit), Assumption "a"), "")
+        let p' = AllI ((("", Unit), TopI), "")
         Assert.AreEqual (p', replaceAssumption "a" TopI p)
     
     [<Test>]
@@ -958,8 +958,8 @@ type TestNormalization () =
     
     [<Test>]
     member this.TestAllI () =
-        let proof          = AllI (("x", ConE2 (ConI (TopI, Assumption "b"))), "x")
-        let expected_proof = AllI (("x", Assumption "b"), "x")
+        let proof          = AllI ((("x", Unit), ConE2 (ConI (TopI, Assumption "b"))), "x")
+        let expected_proof = AllI ((("x", Unit), Assumption "b"), "x")
         let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
         let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)

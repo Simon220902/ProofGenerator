@@ -9,13 +9,34 @@ exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula
 exception ConsistencyError of string
 exception ProofError of string * Formula
 
+(*
+Things to be checked wrt sorts:
+- Terms need to for consistency (i.e. infer the sort of a term)
+  - This should be done for
+    ExiI [DONE]
+    AllE [DONE]
+    What about EqE (or maybe should be done for all equals in assumptions/succedent?) 
+*)
+
+let getSort pred_fun_arities parameters term =
+    match term with
+    | Var v_name ->
+      match Map.tryFind v_name parameters with
+      | Some sort -> sort
+      | None -> failwithf "The variable %s is not an active parameter." v_name
+    | Fun (f_name, _) ->
+      match Map.tryFind f_name pred_fun_arities with
+      | Some (Some sort, _) -> sort
+      | Some (None, _) -> failwithf "The predicate symbol %s was used as a function symbol" f_name
+      | None -> failwithf "The function symbol %s was not defined" f_name
+
 let rec consistentPredFunUse (pred_fun_arities : Map<Name, Option<Sort> * List<Sort>>) (parameters : Map<VarName, Sort>) formula =
   let rec consistentTermUse term : Sort =
     match term with
     | Var var_name ->
       match Map.tryFind var_name parameters with
       | Some sort -> sort
-      | _ -> raise (ConsistencyError (sprintf "Variable %s is not active." var_name)) // THIS BREAKS IF IN_ACTIVE!!!
+      | _ -> raise (ConsistencyError (sprintf "Variable %s is not active." var_name))
     | Fun (fn, terms) ->
       match Map.tryFind fn pred_fun_arities with
       | Some (Some sort, sorts) ->
@@ -32,8 +53,8 @@ let rec consistentPredFunUse (pred_fun_arities : Map<Name, Option<Sort> * List<S
   match formula with
   | Top | Bot -> ()
   | Neg f -> consistentPredFunUse pred_fun_arities parameters f
-  | All (x, f)
-  | Exi (x, f) -> consistentPredFunUse pred_fun_arities (Map.add x Unit parameters) f
+  | All ((x, sort), f)
+  | Exi ((x, sort), f) -> consistentPredFunUse pred_fun_arities (Map.add x sort parameters) f
   | Con (f1, f2)
   | Dis (f1, f2)
   | Imp (f1, f2) ->
@@ -57,6 +78,11 @@ let rec consistentPredFunUse (pred_fun_arities : Map<Name, Option<Sort> * List<S
   | Eq (t1, t2) ->
     (consistentTermUse t1) |> ignore
     (consistentTermUse t2) |> ignore
+    let s1 = getSort pred_fun_arities parameters t1
+    let s2 = getSort pred_fun_arities parameters t1
+    if s1 <> s2 then raise (ConsistencyError (sprintf "Sort of terms in Equality formula %s does not match %s has sort %A and %s has sort %A " (ppFormula (Eq (t1, t2))) (ppTerm t1) s1 (ppTerm t2) s2 ))
+    else ()
+
 
 let rec cp_consistency classical pred_fun_arities parameters active_assumptions proof = 
   let f = checkProof classical pred_fun_arities parameters active_assumptions proof
@@ -64,7 +90,6 @@ let rec cp_consistency classical pred_fun_arities parameters active_assumptions 
   f
 
 and checkProof classical pred_fun_arities parameters active_assumptions proof : Formula =
-    
   let cp proof = cp_consistency classical pred_fun_arities parameters active_assumptions proof
   
   match proof with
@@ -153,37 +178,43 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
   | ExiE (assump_name, proof1, (x', proof2)) ->
     let f1 = cp proof1
     match f1 with
-    | Exi (x, f) ->
+    | Exi ((x, sort), f) ->
       // x' is not in set of parameters (delta), f.
       match Map.tryFind x' parameters with
       | Some _ -> raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof1, Some f))
       | None ->
         let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
-        let parameters' = Map.add x' Unit parameters
+        let parameters' = Map.add x' sort parameters
         let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
         if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
         else f2
     | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
   
   | ExiI (f', proof, term, x') -> 
+    let term_sort = getSort pred_fun_arities parameters term
     let f = cp proof
-    if (substitute term x' f') =  f then Exi (x', f') 
+    if (substitute term x' f') =  f then Exi ((x', term_sort), f') 
     else raise (CheckingError (sprintf "Proof of %A, did not match (%A)[%A/%s]" f f' term x', active_assumptions, proof, Some f))
+
 
   | AllE  (proof, term) ->
     match cp proof with
-    | All (x, f) -> substitute term x f 
+    | All ((x, x_sort), f) -> 
+      let term_sort = getSort pred_fun_arities parameters term
+      if term_sort <> x_sort then raise (CheckingError (sprintf "The proof %A attemps to replace the variable %s of sort %A with a term of sort %A" proof x x_sort term_sort , active_assumptions, proof, Some f))
+      substitute term x f 
     | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
 
-  | AllI ((x', proof), x) ->
+  | AllI (((x', x'_sort), proof), x) ->
     // x' is not in set of parameters (delta), f.
+
     match Map.tryFind x' parameters with
     | Some _ -> raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
     | None ->
-      let parameters' = Map.add x' Unit parameters
+      let parameters' = Map.add x' x'_sort parameters
       let f = cp_consistency classical pred_fun_arities parameters' active_assumptions proof
       if x <> x' && occursFreeIn x f then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x f, active_assumptions, proof, Some f))
-      All (x, substitute (Var x) x' f)
+      All ((x, x'_sort), substitute (Var x) x' f)
 
   | EqI t -> Eq (t, t)
 

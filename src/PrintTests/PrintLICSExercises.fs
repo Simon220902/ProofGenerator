@@ -585,7 +585,7 @@ let PrintLICSExercises () =
         printfn "CNF (NNF (IMPL_FREE %s)) = %s" (ppFormula f) (ppFormula f_cnf)
 
     let Exercise2_3_9_ab =
-        let f = Imp (Pred ("S", []), Exi ("x", Pred ("Q", [Var "x"])))
+        let f = Imp (Pred ("S", []), Exi (("x", Unit), Pred ("Q", [Var "x"])))
         let f_pnf, toPNFProof, fromPNFProof = toPNF f
         let pred_fun_arities =  Map.ofList [("S", (None, [])); ("Q", (None, [Unit]))]
         let proof = fromPNFProof (Assumption "premise")
@@ -605,7 +605,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_9_c =
-        let f = Imp (Exi ("x", Pred ("P", [Var "x"])), Pred ("S", []))
+        let f = Imp (Exi (("x", Unit), Pred ("P", [Var "x"])), Pred ("S", []))
         let f_pnf, toPNFProof, fromPNFProof = toPNF f
         let pred_fun_arities =  Map.ofList [("S", (None, [])); ("P", (None, [Unit]))]
         let proof = toPNFProof (Assumption "premise")
@@ -617,7 +617,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_9_d =
-        let f = Imp (All ("x", Pred ("P", [Var "x"])), Pred ("S", []))
+        let f = Imp (All (("x", Unit), Pred ("P", [Var "x"])), Pred ("S", []))
         let f_pnf, toPNFProof, fromPNFProof = toPNF f
         let pred_fun_arities =  Map.ofList [("S", (None, [])); ("P", (None, [Unit]))]
         let proof = toPNFProof (Assumption "premise")
@@ -629,7 +629,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_9_g =
-        let f = All ("x", Imp (Pred ("P", [Var "x"]), Pred ("Q", [Var "x"])))
+        let f = All (("x", Unit), Imp (Pred ("P", [Var "x"]), Pred ("Q", [Var "x"])))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = fromPCNFProof (Assumption "premise")
@@ -641,7 +641,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_9_j =
-        let f = Exi ("x", Neg (Con (Pred ("P", [Var "x"]), Neg (Pred ("Q", [Var "x"])))))
+        let f = Exi (("x", Unit), Neg (Con (Pred ("P", [Var "x"]), Neg (Pred ("Q", [Var "x"])))))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = fromPCNFProof (Assumption "premise")
@@ -653,7 +653,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_9_p =
-        let f = Neg (All ("x", Neg (Pred ("P", [Var "x"]))))
+        let f = Neg (All (("x", Unit), Neg (Pred ("P", [Var "x"]))))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = toPCNFProof (Assumption "premise")
@@ -665,7 +665,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_9_q =
-        let f = Neg (Exi ("x", Pred ("P", [Var "x"])))
+        let f = Neg (Exi (("x", Unit), Pred ("P", [Var "x"])))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = fromPCNFProof (Assumption "premise")
@@ -677,7 +677,7 @@ let PrintLICSExercises () =
         check true proof_schema
 
     let Exercise2_3_9_r =
-        let f = Neg (Exi ("x", Pred ("P", [Var "x"])))
+        let f = Neg (Exi (("x", Unit), Pred ("P", [Var "x"])))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = toPCNFProof (Assumption "premise")
@@ -694,7 +694,7 @@ let PrintLICSExercises () =
         proveCheckAndPrint "2.3.10(a)" pred_fun_arities parameters antecedents succedent
 
     let Exercise2_3_10_b =
-        let f = Neg (All ("x", Neg (Pred ("P", [Var "x"]))))
+        let f = Neg (All (("x", Unit), Neg (Pred ("P", [Var "x"]))))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = toPCNFProof (Assumption "premise")
@@ -711,7 +711,7 @@ let PrintLICSExercises () =
         proveCheckAndPrint "2.3.10(c)" pred_fun_arities parameters antecedents succedent
     
     let Exercise2_3_10_d =
-        let f = All ("x", Neg (Con (Neg (Pred ("P", [Var "x"])), Neg (Pred ("Q", [Var "x"])))))
+        let f = All (("x", Unit), Neg (Con (Neg (Pred ("P", [Var "x"])), Neg (Pred ("Q", [Var "x"])))))
         let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
         let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
         let proof = toPCNFProof (Assumption "premise")
@@ -723,7 +723,7 @@ let PrintLICSExercises () =
         check true proof_schema
     
     let Exercise2_3_12 =
-        let f = Imp (S, All ("x", Pred ("Q", [Var "x"])))
+        let f = Imp (S, All (("x", Unit), Pred ("Q", [Var "x"])))
         let f_pnf, toPNFProof, fromPNFProof = toPNF f
         let pred_fun_arities =  Map.ofList [("S", (None, [])); ("Q", (None, [Unit]))]
         let proof = toPNFProof (Assumption "premise")

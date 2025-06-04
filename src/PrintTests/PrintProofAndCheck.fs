@@ -95,22 +95,22 @@ let printProofsAndCheck () =
     //Exercise 2.3.7(c)
     let check_2_3_7_c =
         let pred_fun_arities = Map.ofList [("P", (None, [Unit; Unit]))]
-        let antecedents = Map.ofList [("Premise", Exi ("x", All ("y", Pred ("P", [Var "x" ; Var "y"]))))]
-        let succedent = All ("y", Exi ("x", Pred ("P", [Var "x" ; Var "y"])))
+        let antecedents = Map.ofList [("Premise", Exi (("x", Unit), All (("y", Unit), Pred ("P", [Var "x" ; Var "y"]))))]
+        let succedent = All (("y", Unit), Exi (("x", Unit), Pred ("P", [Var "x" ; Var "y"])))
         let proof =
             let l1 = Assumption "Premise"
             let l3 = Assumption "Assump_ExiE"
             let l5 = AllE (l3, Var "y'")
             let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
-            let l7 = AllI (("y'", l6), "y")
+            let l7 = AllI ((("y'", Unit), l6), "y")
             ExiE ("Assump_ExiE", l1, ("x'", l7))
         checkProof "Proof Exercise 2.3.7(c)" (pred_fun_arities, parameters, antecedents, succedent, proof) false
 
     //Exercise 2.3.9(a)
     let check_2_3_9_a =
         let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("Q", (None, [Unit]))]
-        let antecedents = Map.ofList [("Premise", Exi ("x", Imp (S, Q_pred "x")))]
-        let succedent = Imp (S, Exi ("x", Q_pred "x"))
+        let antecedents = Map.ofList [("Premise", Exi (("x", Unit), Imp (S, Q_pred "x")))]
+        let succedent = Imp (S, Exi (("x", Unit), Q_pred "x"))
         let proof =
             let l1 = Assumption "Premise"
             let l2 = Assumption "Assump_ExiI"

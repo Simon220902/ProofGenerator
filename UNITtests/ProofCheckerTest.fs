@@ -266,14 +266,14 @@ type TestProofCheckerSomeProofs () =
     [<Test>]
     member this.check_2_3_7_c () =
         let pred_fun_arities = Map.ofList [("P", (None, [Unit; Unit]))]
-        let antecedents = Map.ofList [("Premise", Exi ("x", All ("y", Pred ("P", [Var "x" ; Var "y"]))))]
-        let succedent = All ("y", Exi ("x", Pred ("P", [Var "x" ; Var "y"])))
+        let antecedents = Map.ofList [("Premise", Exi (("x", Unit), All (("y", Unit), Pred ("P", [Var "x" ; Var "y"]))))]
+        let succedent = All (("y", Unit), Exi (("x", Unit), Pred ("P", [Var "x" ; Var "y"])))
         let proof =
             let l1 = Assumption "Premise"
             let l3 = Assumption "Assump_ExiE"
             let l5 = AllE (l3, Var "y'")
             let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
-            let l7 = AllI (("y'", l6), "y")
+            let l7 = AllI ((("y'", Unit), l6), "y")
             ExiE ("Assump_ExiE", l1, ("x'", l7))
         let result = check false (pred_fun_arities, Map.empty, antecedents, succedent, proof)
         Assert.Null result 
@@ -282,8 +282,8 @@ type TestProofCheckerSomeProofs () =
     [<Test>]
     member this.check_2_3_9_a () =
         let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("Q", (None, [Unit]))]
-        let antecedents = Map.ofList [("Premise", Exi ("x", Imp (S, Q_pred "x")))]
-        let succedent = Imp (S, Exi ("x", Q_pred "x"))
+        let antecedents = Map.ofList [("Premise", Exi (("x", Unit), Imp (S, Q_pred "x")))]
+        let succedent = Imp (S, Exi (("x", Unit), Q_pred "x"))
         let proof =
             let l1 = Assumption "Premise"
             let l2 = Assumption "Assump_ExiI"
@@ -321,9 +321,9 @@ type TestTestOverlapingParameters () =
     [<Test>]
     member this.TestFail1 () =
         let antecedent = Pred ("P", [Var "x"])
-        let succedent = All ("x", Pred ("P", [Var "x"]))
+        let succedent = All (("x", Unit), Pred ("P", [Var "x"]))
         let antecedents = Map.ofList [("premise", antecedent)]
-        let proof = AllI (("x", (Assumption "premise")), "x")
+        let proof = AllI ((("x", Unit), (Assumption "premise")), "x")
         let pred_fun_arities = extractPredFunArities antecedent
         // let boxProof = makeBoxProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         // printfn "1"
@@ -336,15 +336,15 @@ type TestTestOverlapingParameters () =
 
     [<Test>]
     member this.TestConAllLeftRev () =
-        let antecedent = All ("x", Con (Px, Q))
-        let succedent = Con (All ("x", Px), Q)
+        let antecedent = All (("x", Unit), Con (Px, Q))
+        let succedent = Con (All (("x", Unit), Px), Q)
         let l0 = Assumption "premise"
         let l1 = AllE (l0, Var "x")
         let l2 = ConE2 l1
         let l3 =
             let l2' = AllE (l0, Var "x")
             let l2'' = ConE1 l2'
-            AllI (("x", l2''), "x")
+            AllI ((("x", Unit), l2''), "x")
         let proof = ConI (l3, l2)
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
@@ -358,8 +358,8 @@ type TestTestOverlapingParameters () =
 
     [<Test>]
     member this.TestConExiLeftRev () =
-        let antecedent = Exi ("x", Con (Px, Q))
-        let succedent = Con (Exi ("x", Px), Q)
+        let antecedent = Exi (("x", Unit), Con (Px, Q))
+        let succedent = Con (Exi (("x", Unit), Px), Q)
         let l0 = Assumption "premise"
         let l1 = Assumption "Px_con_Q"
         let l2 = ConE1 l1
@@ -384,15 +384,15 @@ type TestTestOverlapingParameters () =
         // Var x'
         let l4 = AllE (l2, Var "x")
         let l5 = DisI1 (l4, Q)
-        let l6 = AllI (("x", l5), "x")
+        let l6 = AllI ((("x", Unit), l5), "x")
         let l7 = Assumption box2_assump
         // Var x'
         let l9 = DisI2 (Px, l7)
-        let l10 = AllI (("x", l9), "x")
+        let l10 = AllI ((("x", Unit), l9), "x")
         let l11 = DisE (l1, (box1_assump, l6), (box2_assump, l10))
 
-        let antecedent = Dis (All ("x", Pred ("P", [Var "x"])), Pred ("Q", []))
-        let succedent = All ("x", Dis (Pred ("P", [Var "x"]), Pred ("Q", [])))
+        let antecedent = Dis (All (("x", Unit), Pred ("P", [Var "x"])), Pred ("Q", []))
+        let succedent = All (("x", Unit), Dis (Pred ("P", [Var "x"]), Pred ("Q", [])))
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
         // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l11)
@@ -405,8 +405,8 @@ type TestTestOverlapingParameters () =
         let box1_assump = "a1"
         let box2_assump = "a2"
         let box3_assump = "a3"
-        let antecedent = Imp (P, Exi ("x", Qx))
-        let succedent = Exi ("x", Imp (P, Qx))
+        let antecedent = Imp (P, Exi (("x", Unit), Qx))
+        let succedent = Exi (("x", Unit), Imp (P, Qx))
         let newAssumptionName = makeVariableCreatorFun antecedent [] "macros_assumps" 
         let l1 = Assumption "premise"
         let l2 = Assumption box1_assump
@@ -416,7 +416,7 @@ type TestTestOverlapingParameters () =
         let l6 = NegE (l5, l2)
         let l7 = NegI ((box2_assump, Imp (P, Qx)), l6)
         let l32 = negImpToDisNeg (Neg (Imp (P, Qx))) newAssumptionName l7
-        let l33 = AllI (("x", l32), "x")
+        let l33 = AllI ((("x", Unit), l32), "x")
         let l34 = AllE (l33, Var "x")
         let l35 = ConE1 l34
         let l36 = ImpE (l1, l35) 
@@ -426,7 +426,7 @@ type TestTestOverlapingParameters () =
         let l40 = ConE2 l39
         let l41 = NegE (l38, l40)
         let l42 = ExiE (box3_assump, l36, ("x", l41))
-        let l43 = PBC ((box1_assump, Neg (Exi ("x", Imp (P, Qx)))), l42)
+        let l43 = PBC ((box1_assump, Neg (Exi (("x", Unit), Imp (P, Qx)))), l42)
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
         try
@@ -443,9 +443,9 @@ type TestTestOverlapingParameters () =
         let l4 = ExiI (Pred ("P", [Var "x"]), l3, Var "x", "x")
         let l5 = ImpE (l1, l4)
         let l6 = ImpI (("imp_i_assump", Pred ("P", [Var "x"])), l5)
-        let l7 = AllI (("x", l6), "x")
-        let antecedent = Imp (Exi ("x", Pred ("P", [Var "x"])), Pred ("Q", []))
-        let succedent = All ("x", Imp (Pred ("P", [Var "x"]), Pred ("Q", [])))
+        let l7 = AllI ((("x", Unit), l6), "x")
+        let antecedent = Imp (Exi (("x", Unit), Pred ("P", [Var "x"])), Pred ("Q", []))
+        let succedent = All (("x", Unit), Imp (Pred ("P", [Var "x"]), Pred ("Q", [])))
         let pred_fun_arities = extractPredFunArities antecedent
         let antecedents = Map.ofList ["premise", antecedent]
         // let boxProof = makeBoxProof (pred_fun_arities, antecedents, succedent, l7)

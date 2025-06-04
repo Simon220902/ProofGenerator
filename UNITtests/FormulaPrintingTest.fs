@@ -143,21 +143,21 @@ type FormulaPrintingTest () =
 
     [<Test>]
     member this.All () = 
-        let formula = Con (All ("x", P), All ("y", Q))
+        let formula = Con (All (("x", Unit), P), All (("y", Unit), Q))
         let result = ppFormula formula
         let expected = "(∀x. P) ∧ ∀y. Q"
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Exi () = 
-        let formula = Dis (Exi ("x", P), Exi ("y", Q))
+        let formula = Dis (Exi (("x", Unit), P), Exi (("y", Unit), Q))
         let result = ppFormula formula
         let expected = "(∃x. P) ∨ ∃y. Q"
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.ExiAll () = 
-        let formula = Con (Exi ("x", All ("x", P)), Exi ("y", All ("y", Q)))
+        let formula = Con (Exi (("x", Unit), All (("x", Unit), P)), Exi (("y", Unit), All (("y", Unit), Q)))
         let result = ppFormula formula
         let expected = "(∃x. ∀x. P) ∧ ∃y. ∀y. Q"
         Assert.AreEqual(expected, result)
