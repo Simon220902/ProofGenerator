@@ -217,17 +217,17 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
   //==   : term -> term -> prop.
   let antecedents_b = List.map convert (Map.toList antecedents |> List.map snd)
   let succedent_b = convert succedent
-  let all_variables =
-    (Set.unionMany (List.map getAllVariables antecedents_b))
-    |> Set.union (getAllVariables succedent_b)
+  // let all_variables =
+  //   (Set.unionMany (List.map getAllVariables antecedents_b))
+  //   |> Set.union (getAllVariables succedent_b)
   let term_arity arity = String.replicate arity "term -> "
   let pred_to_boxprover pn arity =
     sprintf "{%s : %sprop}" pn (term_arity arity)
   let fun_to_boxprover fn arity =
     sprintf "{%s : %sterm}" fn (term_arity arity)
   let parameter_strings = Map.fold (fun s p _ -> Set.add p s) Set.empty parameters
-  let vars_curly_brackets = String.concat "" (Set.map (sprintf "{%s}") all_variables)
-  let vars_square_brackets = String.concat "" (Set.map (sprintf "[%s]") all_variables)
+  let vars_curly_brackets = String.concat "" (Set.map (sprintf "{%s}") parameter_strings) //all_variables)
+  let vars_square_brackets = String.concat "" (Set.map (sprintf "[%s]") parameter_strings) //all_variables)
   let pred_fun_curly_brackets =
     List.map (fun (n, (sort_opt, sort_lst: List<Sort>)) ->
                 match sort_opt with

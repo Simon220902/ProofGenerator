@@ -73,7 +73,7 @@ type TestPNF () =
         let parameters_from_PNF = extractParametersProof Set.empty proof_from_PNF
         let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
         let result_from_PNF = check true (pred_fun_arities, parameters_from_PNF, Map.ofList ["Premise", f_PNF], f, proof_from_PNF)
-
+        
         Assert.IsNull result_to_PNF
         Assert.IsNull result_from_PNF
 
@@ -91,9 +91,6 @@ type TestPCNF () =
             let parameters_from_PCNF = extractParametersProof (extractParametersFormula f_PCNF) proof_from_PCNF
             let result_to_PCNF   = check true (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)
             let result_from_PCNF = check true (pred_fun_arities, parameters_from_PCNF, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF)
-            
-            // printfn "%s" (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF))
-            // (ppBoxProver "pnf" (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)) |> ignore
 
             Assert.IsNull result_to_PCNF
             Assert.IsNull result_from_PCNF
@@ -119,7 +116,6 @@ type TestPCNF () =
         // let boxproof = makeBoxProof proof_schema_to
         // printfn "%s" (ppBoxProof boxproof)
         // printfn "%s" (ppBoxProver "pnf" proof_schema_to)
-
 
         Assert.IsNull result_to_PCNF
         Assert.IsNull result_from_PCNF
