@@ -1,0 +1,59 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="Core/ProofSyntax.fs" />
+    <Compile Include="Core/ProofUtilityFunctions.fs" />
+    <Compile Include="Core/NewNameFunctions.fs" />
+    <Compile Include="Core/ProofMacros.fs" />
+    <Compile Include="Core/OccursFreeIn.fs" />
+    <Compile Include="Core/Substitute.fs" />
+    <Compile Include="Core/ProofChecker.fs" />
+    <Compile Include="Core/ProofNormalization.fs" />
+    <Compile Include="CounterModels/TruthTable.fs" />
+    <Compile Include="Core/FormulaGenerator.fs" />
+    <Compile Include="Printing/BoxProofSyntax.fs" />
+    <Compile Include="Printing/BoxProverPrinter.fs" />
+    <Compile Include="Printing/LatexGenerator.fs" />
+    <Compile Include="Printing/LambdaPrettyPrinter.fs" />
+    <Compile Include="CounterModels/IntuitionisticCounterModels.fs" />
+    <Compile Include="CounterModels/GeneratingAllIntuitionisticCounterModels.fs" />
+    <Compile Include="ProofGeneration/CNF.fs" />
+    <Compile Include="ProofGeneration/PNF.fs" />
+    <Compile Include="ProofGeneration/InversionDerivation.fs" />
+    <Compile Include="ProofGeneration/LICSProofConstrutor.fs" />
+    <Compile Include="ProofGeneration/Skolemization.fs" />
+    <Compile Include="ProofGeneration/Resolution.fs" />
+    <Compile Include="ProofGeneration/ResolutionBasedProofGenerator.fs" />
+    <Compile Include="Printing/DrawIntuitionisticCounterModels.fs" />
+    <Compile Include="PrintTests/ProofCheckHelper.fs" />
+    <Compile Include="PrintTests/PrintCNFProofs.fs" />
+    <Compile Include="PrintTests/PrintProofAndCheck.fs" />
+    <Compile Include="PrintTests/WriteBoxProverProof.fs" />
+    <Compile Include="PrintTests/WriteNormalizedCNFBoxProof.fs" />
+    <Compile Include="PrintTests/PrintAndWriteGeneratedProofsAndCheck.fs" />
+    <Compile Include="PrintTests/PrintLambda.fs" />
+    <Compile Include="PrintTests/PrintAllSimpleProofsOfAutomatedSequents.fs" />
+    <Compile Include="PrintTests/JSONFormula.fs" />
+    <Compile Include="PrintTests/TestCutOffHeuristics.fs" />
+    <Compile Include="PrintTests/PrintIntuitionisticCounterModels.fs" />
+    <Compile Include="PrintTests/PrintPNFProofs.fs" />
+    <Compile Include="PrintTests/RiegerNishimuraExperiment.fs" />
+    <Compile Include="PrintTests/WriteProofGenerationStatistics.fs" />
+    <Compile Include="PrintTests/PrintLICSExercises.fs" />
+    <Compile Include="PrintTests/WriteTimeStatisticsForCNFandTruthTable.fs" />
+    <Compile Include="Program.fs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="ConsoleTables" Version="2.6.2" />
+    <PackageReference Include="FSharp.Collections.ParallelSeq" Version="1.2.0" />
+    <PackageReference Include="FSharp.SystemTextJson" Version="1.3.13" />
+    <PackageReference Include="ShellProgressBar" Version="5.2.0" />
+  </ItemGroup>
+
+</Project>
