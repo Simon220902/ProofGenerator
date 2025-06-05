@@ -16,7 +16,13 @@ Exercise 1.2.3(j1) & (j2):
 When we clearly have an absurdity in the antecedents: ¬(R ∨ S → Q) ∧ (R ∨ S → Q) ⊢ (P → Q) ∧ ¬(P → Q)
 Then we don't use negI/botE very efficiently.
 
+Exercises that are technically solvable using functions etc. from our implementation, but would require a bit of knowledge about the codebase:
+Exercise 1.3: Through our parser, it would be "simple" to draw the corresponding parse trees, if one know how to translate from the linear representation and then back.
+Exercise 1.5.8: We have implemented IMPL_FREE which is what this task is about.
+Exercise 2.2.1: If one made a pred_fun_arity and then used check consistency.
+Exercise 2.2.3/4/5: If one made a pred_fun_arity and then used check consistency and some of the other functions in our proof checker.
 
+Could probably also solve 2.3.4, 2.3.6 () 
 *)
 
 let printValuation valuation formula = 
@@ -499,20 +505,49 @@ let PrintLICSExercises () =
             proveCheckAndPrint "1.4.12(a)" pred_fun_arities parameters antecedents succedent
         
         let Exercise1_4_12_b =
-            let antecedents = [Imp (Neg P, Neg Q)]
-            let succedent = Imp (Neg Q, Neg P)
+            let antecedents = [Imp (Neg R, Dis (P, Q)); Dis (R, Neg Q)]
+            let succedent = Imp (R, Q)
             proveCheckAndPrint "1.4.12(b)" pred_fun_arities parameters antecedents succedent
         
         let Exercise1_4_12_c =
-            let antecedents = [Imp (P, Q)]
-            let succedent = Dis (P, Q)
+            let antecedents = [Imp (P, Imp (Q, R))]
+            let succedent = Imp (P, Imp (R, Q))
             proveCheckAndPrint "1.4.12(c)" pred_fun_arities parameters antecedents succedent
         
         let Exercise1_4_12_d =
-            let antecedents = [Imp (P, Dis (Q, R))]
-            let succedent = Con (Imp (P, Q), Imp (P, R))
+            let antecedents = [Imp (Neg P, Dis (P, Q))]
+            let succedent = Neg Q
             proveCheckAndPrint "1.4.12(d)" pred_fun_arities parameters antecedents succedent
         
+        let Exercise1_4_12_e =
+            let antecedents = [Imp (P, Dis (Neg Q, R)); Neg R]
+            let succedent = Imp (Neg Q, Neg P)
+            proveCheckAndPrint "1.4.12(e)" pred_fun_arities parameters antecedents succedent
+        ()
+    
+    let Exercises1_4_13 =
+        let Exercise1_4_13_a =
+            let antecedents = [Dis (P, Q)]
+            let succedent = Con (P, Q)
+            proveCheckAndPrint "1.4.13(a)" pred_fun_arities parameters antecedents succedent
+        
+        let Exercise1_4_13_b =
+            let antecedents = [Imp (Neg P, Neg Q)]
+            let succedent = Imp (Neg Q, Neg P)
+            proveCheckAndPrint "1.4.13(b)" pred_fun_arities parameters antecedents succedent
+        
+        let Exercise1_4_13_c =
+            let antecedents = [Imp (P, Q)]
+            let succedent = Dis (P, Q)
+            proveCheckAndPrint "1.4.13(c)" pred_fun_arities parameters antecedents succedent
+        
+        let Exercise1_4_13_d =
+            let antecedents = [Imp (P, Dis (Q, R))]
+            let succedent = Con (Imp (P, Q), Imp (P, R))
+            proveCheckAndPrint "1.4.13(d)" pred_fun_arities parameters antecedents succedent
+        ()
+
+    let Exercises1_4_16 =
         let Exercise1_4_16_a =
             let antecedents = [Con (P, Neg Q)]
             let succedent = Neg (Imp (P, Q))
@@ -572,7 +607,7 @@ let PrintLICSExercises () =
     let Exercises1_4_17 =
         let Exercise1_4_17_a =
             let antecedents = []
-            let succedent = Dis (Con (P, Q), Imp (Q, R))
+            let succedent = Dis (Imp (P, Q), Imp (Q, R))
             proveCheckAndPrint "1.4.17(a)" pred_fun_arities parameters antecedents succedent
 
         let Exercise1_4_17_b =
@@ -612,7 +647,7 @@ let PrintLICSExercises () =
         let f = Neg (Imp (P, Neg (Con (Q, Imp (Neg P, Q)))))
         let f_cnf, _, _ = toCNF f
         printfn "Exercise 1.5.9:"
-        printfn "CNF (NNF (IMPL_FREE %s)) = %s" (ppFormula f) (ppFormula f_cnf)
+        printfn "CNF (NNF (IMPL_FREE %s)) = %s\n" (ppFormula f) (ppFormula f_cnf)
 
     let Exercises2_3_9 =
         let Exercise2_3_9_ab =
@@ -622,7 +657,7 @@ let PrintLICSExercises () =
             let proof = fromPNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pnf],f, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(a):"
+            printfn "Exercise 2.3.9(a):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f_pnf]) f)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -630,7 +665,7 @@ let PrintLICSExercises () =
             let proof = toPNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof 
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f],f_pnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(b):"
+            printfn "Exercise 2.3.9(b):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -642,7 +677,7 @@ let PrintLICSExercises () =
             let proof = toPNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(c):"
+            printfn "Exercise 2.3.9(c):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -654,7 +689,7 @@ let PrintLICSExercises () =
             let proof = toPNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(d):"
+            printfn "Exercise 2.3.9(d):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -666,7 +701,7 @@ let PrintLICSExercises () =
             let proof = fromPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pcnf], f, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(g):"
+            printfn "Exercise 2.3.9(g):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f_pcnf]) f)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -678,7 +713,7 @@ let PrintLICSExercises () =
             let proof = fromPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pcnf], f, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(j):"
+            printfn "Exercise 2.3.9(j):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f_pcnf]) f)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -690,7 +725,7 @@ let PrintLICSExercises () =
             let proof = toPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(p):"
+            printfn "Exercise 2.3.9(p):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pcnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -702,7 +737,7 @@ let PrintLICSExercises () =
             let proof = fromPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pcnf], f, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(q):"
+            printfn "Exercise 2.3.9(q):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f_pcnf]) f)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -714,7 +749,7 @@ let PrintLICSExercises () =
             let proof = toPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.9(r):"
+            printfn "Exercise 2.3.9(r):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pcnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -733,7 +768,7 @@ let PrintLICSExercises () =
             let proof = toPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.10(b):"
+            printfn "Exercise 2.3.10(b):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pcnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -750,7 +785,7 @@ let PrintLICSExercises () =
             let proof = toPCNFProof (Assumption "premise")
             let parameters = extractParametersProof Set.empty proof
             let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
-            printfn "Exercise 1.5.10(d):"
+            printfn "Exercise 2.3.10(d):"
             printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pcnf)
             printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
             check true proof_schema
@@ -763,7 +798,7 @@ let PrintLICSExercises () =
         let proof = toPNFProof (Assumption "premise")
         let parameters = extractParametersProof Set.empty proof
         let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pnf, proof) |> normalizeProof
-        printfn "Exercise 1.5.10(d):"
+        printfn "Exercise 2.3.12:"
         printfn "%s" (ppSequent (Map.ofList ["premise", f]) f_pnf)
         printfn "%s" (makeBoxProof proof_schema |> ppBoxProof)
         check true proof_schema
