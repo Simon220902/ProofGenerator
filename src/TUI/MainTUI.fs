@@ -5,6 +5,7 @@ open TUIUtilityFunctions
 open ProofTUI
 open NormalFormTUI
 open FormulaValidityTUI
+open ResolutionTUI
 
 let printGuide () =
     let panel = Panel("[bold]Guide to using these tools:[/]")
@@ -55,7 +56,9 @@ let runMainTUI () =
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Check validity of propositional formulas")
             runFormulaValidityTUI ()
         | "[grey]Use resolution to reason about predicate logic (Work in progress)[/]" ->
-            AnsiConsole.MarkupLine(sprintf "[red]Not implemented yet![/]")
+            // AnsiConsole.MarkupLine(sprintf "[red]Not implemented yet![/]")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Use resolution to reason about predicate logic (Work in progress)")
+            runResolutionTUI ()
         | "Exit" -> keepRunning <- false
         | choice -> ()
     ()
