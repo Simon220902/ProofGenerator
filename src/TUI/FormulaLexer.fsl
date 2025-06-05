@@ -19,6 +19,7 @@ let imp = "=>"
 let all = "all"
 let exi = "exi"
 let eq  = '='
+let turnstile = "|-"
 
 rule Token = parse
     (* Skip whitespace. *)
@@ -38,6 +39,7 @@ rule Token = parse
   | all { FormulaParser.ALL }
   | exi { FormulaParser.EXI }
   | eq  { FormulaParser.EQ }
+  | turnstile {FormulaParser.TURNSTILE}
   | ['a'-'z''A'-'Z''_']+['0'-'9''a'-'z''A'-'Z''_''\'']*
     { FormulaParser.ID (new string(lexbuf.Lexeme)) }
     //{ FormulaParser.ID (Encoding.UTF8.GetString(lexbuf.Lexeme)) }

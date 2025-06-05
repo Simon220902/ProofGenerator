@@ -54,14 +54,14 @@ type FormulaPrintingTest () =
     member this.TestDisCon1 () = 
         let formula = Dis (Con (P, Q), P)
         let result = ppFormula formula
-        let expected = "P ∧ Q ∨ P"
+        let expected = "(P ∧ Q) ∨ P"
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.TestDisCon2 () = 
         let formula =  Dis (P, Con (Q, P))
         let result = ppFormula formula
-        let expected = "P ∨ Q ∧ P"
+        let expected = "P ∨ (Q ∧ P)"
         Assert.AreEqual(expected, result)
 
     [<Test>]
@@ -145,19 +145,19 @@ type FormulaPrintingTest () =
     member this.All () = 
         let formula = Con (All (("x", Unit), P), All (("y", Unit), Q))
         let result = ppFormula formula
-        let expected = "(∀x. P) ∧ ∀y. Q"
+        let expected = "∀x. P ∧ ∀y. Q"
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.Exi () = 
         let formula = Dis (Exi (("x", Unit), P), Exi (("y", Unit), Q))
         let result = ppFormula formula
-        let expected = "(∃x. P) ∨ ∃y. Q"
+        let expected = "∃x. P ∨ ∃y. Q"
         Assert.AreEqual(expected, result)
 
     [<Test>]
     member this.ExiAll () = 
         let formula = Con (Exi (("x", Unit), All (("x", Unit), P)), Exi (("y", Unit), All (("y", Unit), Q)))
         let result = ppFormula formula
-        let expected = "(∃x. ∀x. P) ∧ ∃y. ∀y. Q"
+        let expected = "∃x. ∀x. P ∧ ∃y. ∀y. Q"
         Assert.AreEqual(expected, result)

@@ -3,25 +3,31 @@ open FSharp.Text.Parsing
 %}
 
 %token <string> ID
-%token LPAR RPAR COMMA DOT NEG CON DIS IMP ALL EXI EQ TOP BOT
+%token LPAR RPAR COMMA DOT NEG CON DIS IMP ALL EXI EQ TOP BOT TURNSTILE
 %token EOF
 
 // CHECK THESE PRECEDENCES AND ASSOCIATIVITIES.
-%nonassoc EQ
+//%nonassoc EQ
 %right IMP
 %left CON DIS
-%nonassoc NEG
-%nonassoc DOT
+%nonassoc NEG DOT // DOT is the last terminal for both EXI and ALL and therefore determines its precedence.
 
 
-%start Formula
+%start Formula Sequent
+%type <ProofSyntax.Formula list * ProofSyntax.Formula> Sequent
 %type <ProofSyntax.Formula> Formula
 %type <ProofSyntax.Term> Term
 %type <ProofSyntax.Term list> Terms
 
 %%
+Sequent : Formulaz TURNSTILE Formula { ($1, $3) }
+;
 
-Start : Formula EOF { $1 }
+Formulas : Formula                { [$1] }
+         | Formula COMMA Formulas {$1 :: $3}
+;
+Formulaz :                        { [] }
+         | Formulas               { $1 }
 ;
 
 Formula : TOP                { ProofSyntax.Top }
@@ -38,6 +44,7 @@ Formula : TOP                { ProofSyntax.Top }
         | LPAR Formula RPAR  { $2 }
 ;
 Term    : ID                 { ProofSyntax.Var ($1) } 
+        | ID LPAR RPAR       { ProofSyntax.Fun ($1, []) }
         | ID LPAR Terms RPAR { ProofSyntax.Fun ($1, $3) } // We don't support "constant symbols" (i.e. function symbols with arity 0)
 ;
 

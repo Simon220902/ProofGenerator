@@ -15,6 +15,7 @@ type token =
   | EQ
   | TOP
   | BOT
+  | TURNSTILE
   | ID of (string)
 type tokenId = 
     | TOKEN_EOF
@@ -31,12 +32,16 @@ type tokenId =
     | TOKEN_EQ
     | TOKEN_TOP
     | TOKEN_BOT
+    | TOKEN_TURNSTILE
     | TOKEN_ID
     | TOKEN_end_of_input
     | TOKEN_error
 type nonTerminalId = 
     | NONTERM__startFormula
-    | NONTERM_Start
+    | NONTERM__startSequent
+    | NONTERM_Sequent
+    | NONTERM_Formulas
+    | NONTERM_Formulaz
     | NONTERM_Formula
     | NONTERM_Term
     | NONTERM_Terms
@@ -52,3 +57,4 @@ val prodIdxToNonTerminal: int -> nonTerminalId
 /// This function gets the name of a token as a string
 val token_to_string: token -> string
 val Formula : (FSharp.Text.Lexing.LexBuffer<'cty> -> token) -> FSharp.Text.Lexing.LexBuffer<'cty> -> (ProofSyntax.Formula) 
+val Sequent : (FSharp.Text.Lexing.LexBuffer<'cty> -> token) -> FSharp.Text.Lexing.LexBuffer<'cty> -> (ProofSyntax.Formula list * ProofSyntax.Formula) 

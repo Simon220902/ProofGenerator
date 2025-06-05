@@ -33,7 +33,7 @@
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
+// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()
@@ -70,3 +70,8 @@ PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* LICS exercises*)
 // PrintLICSExercises.PrintLICSExercises ()
+
+(* Formula Parser *)
+// FormulaParserInteractive.simpleInteractive ()
+
+MainTUI.runMainTUI()

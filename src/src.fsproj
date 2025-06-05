@@ -26,6 +26,8 @@
 
     <Compile Include="TUI/LexerParserGenerated/FormulaParser.fs" />
     <Compile Include="TUI/LexerParserGenerated/FormulaLexer.fs" />
+    <Compile Include="TUI/ParseFormula.fs" />
+    <Compile Include="TUI/ParseSequent.fs" />
 
     <Compile Include="CounterModels/IntuitionisticCounterModels.fs" />
     <Compile Include="CounterModels/GeneratingAllIntuitionisticCounterModels.fs" />
@@ -62,6 +64,10 @@
     <Compile Include="PrintTests/WriteTimeStatisticsForCNFandTruthTable.fs" />
     <Compile Include="PrintTests/FormulaParserInteractive.fs" />
     
+    <Compile Include="TUI/TUIUtilityFunctions.fs" />
+    <Compile Include="TUI/ProofTUI.fs" />
+    <Compile Include="TUI/MainTUI.fs" />
+
     <Compile Include="Program.fs" />
   </ItemGroup>
 
@@ -71,6 +77,7 @@
     <PackageReference Include="FSharp.SystemTextJson" Version="1.3.13" />
     <PackageReference Include="FsLexYacc" Version="11.3.0" />
     <PackageReference Include="ShellProgressBar" Version="5.2.0" />
+    <PackageReference Include="Spectre.Console" Version="0.50.0" />
   </ItemGroup>
 
 </Project>

@@ -24,6 +24,7 @@ type token =
   | EQ
   | TOP
   | BOT
+  | TURNSTILE
   | ID of (string)
 // This type is used to give symbolic names to token indexes, useful for error messages
 type tokenId = 
@@ -41,13 +42,17 @@ type tokenId =
     | TOKEN_EQ
     | TOKEN_TOP
     | TOKEN_BOT
+    | TOKEN_TURNSTILE
     | TOKEN_ID
     | TOKEN_end_of_input
     | TOKEN_error
 // This type is used to give symbolic names to token indexes, useful for error messages
 type nonTerminalId = 
     | NONTERM__startFormula
-    | NONTERM_Start
+    | NONTERM__startSequent
+    | NONTERM_Sequent
+    | NONTERM_Formulas
+    | NONTERM_Formulaz
     | NONTERM_Formula
     | NONTERM_Term
     | NONTERM_Terms
@@ -69,7 +74,8 @@ let tagOfToken (t:token) =
   | EQ  -> 11 
   | TOP  -> 12 
   | BOT  -> 13 
-  | ID _ -> 14 
+  | TURNSTILE  -> 14 
+  | ID _ -> 15 
 
 // This function maps integer indexes to symbolic token ids
 let tokenTagToTokenId (tokenIdx:int) = 
@@ -88,21 +94,22 @@ let tokenTagToTokenId (tokenIdx:int) =
   | 11 -> TOKEN_EQ 
   | 12 -> TOKEN_TOP 
   | 13 -> TOKEN_BOT 
-  | 14 -> TOKEN_ID 
-  | 17 -> TOKEN_end_of_input
-  | 15 -> TOKEN_error
+  | 14 -> TOKEN_TURNSTILE 
+  | 15 -> TOKEN_ID 
+  | 18 -> TOKEN_end_of_input
+  | 16 -> TOKEN_error
   | _ -> failwith "tokenTagToTokenId: bad token"
 
 /// This function maps production indexes returned in syntax errors to strings representing the non terminal that would be produced by that production
 let prodIdxToNonTerminal (prodIdx:int) = 
   match prodIdx with
     | 0 -> NONTERM__startFormula 
-    | 1 -> NONTERM_Start 
-    | 2 -> NONTERM_Formula 
-    | 3 -> NONTERM_Formula 
-    | 4 -> NONTERM_Formula 
-    | 5 -> NONTERM_Formula 
-    | 6 -> NONTERM_Formula 
+    | 1 -> NONTERM__startSequent 
+    | 2 -> NONTERM_Sequent 
+    | 3 -> NONTERM_Formulas 
+    | 4 -> NONTERM_Formulas 
+    | 5 -> NONTERM_Formulaz 
+    | 6 -> NONTERM_Formulaz 
     | 7 -> NONTERM_Formula 
     | 8 -> NONTERM_Formula 
     | 9 -> NONTERM_Formula 
@@ -110,14 +117,20 @@ let prodIdxToNonTerminal (prodIdx:int) =
     | 11 -> NONTERM_Formula 
     | 12 -> NONTERM_Formula 
     | 13 -> NONTERM_Formula 
-    | 14 -> NONTERM_Term 
-    | 15 -> NONTERM_Term 
-    | 16 -> NONTERM_Terms 
-    | 17 -> NONTERM_Terms 
+    | 14 -> NONTERM_Formula 
+    | 15 -> NONTERM_Formula 
+    | 16 -> NONTERM_Formula 
+    | 17 -> NONTERM_Formula 
+    | 18 -> NONTERM_Formula 
+    | 19 -> NONTERM_Term 
+    | 20 -> NONTERM_Term 
+    | 21 -> NONTERM_Term 
+    | 22 -> NONTERM_Terms 
+    | 23 -> NONTERM_Terms 
     | _ -> failwith "prodIdxToNonTerminal: bad production index"
 
-let _fsyacc_endOfInputTag = 17 
-let _fsyacc_tagOfErrorTerminal = 15
+let _fsyacc_endOfInputTag = 18 
+let _fsyacc_tagOfErrorTerminal = 16
 
 // This function gets the name of a token as a string
 let token_to_string (t:token) = 
@@ -136,6 +149,7 @@ let token_to_string (t:token) =
   | EQ  -> "EQ" 
   | TOP  -> "TOP" 
   | BOT  -> "BOT" 
+  | TURNSTILE  -> "TURNSTILE" 
   | ID _ -> "ID" 
 
 // This function gets the data carried by a token as an object
@@ -155,19 +169,20 @@ let _fsyacc_dataOfToken (t:token) =
   | EQ  -> (null : System.Object) 
   | TOP  -> (null : System.Object) 
   | BOT  -> (null : System.Object) 
+  | TURNSTILE  -> (null : System.Object) 
   | ID _fsyacc_x -> Microsoft.FSharp.Core.Operators.box _fsyacc_x 
-let _fsyacc_gotos = [| 0us;65535us;0us;65535us;8us;65535us;0us;1us;4us;5us;12us;6us;13us;7us;14us;8us;21us;9us;24us;10us;28us;11us;12us;65535us;0us;25us;4us;25us;12us;25us;13us;25us;14us;25us;16us;34us;21us;25us;24us;25us;26us;27us;28us;25us;31us;34us;35us;34us;3us;65535us;16us;17us;31us;32us;35us;36us;|]
-let _fsyacc_sparseGotoTableRowOffsets = [|0us;1us;2us;11us;24us;|]
-let _fsyacc_stateToProdIdxsTableElements = [| 1us;0us;4us;0us;5us;6us;7us;1us;2us;1us;3us;1us;4us;4us;4us;5us;6us;7us;4us;5us;5us;6us;7us;4us;5us;6us;6us;7us;4us;5us;6us;7us;7us;4us;5us;6us;7us;10us;4us;5us;6us;7us;11us;4us;5us;6us;7us;13us;1us;5us;1us;6us;1us;7us;4us;8us;9us;14us;15us;2us;9us;15us;2us;9us;15us;2us;9us;15us;1us;10us;1us;10us;1us;10us;1us;11us;1us;11us;1us;11us;1us;12us;1us;12us;1us;12us;1us;13us;1us;13us;2us;14us;15us;1us;15us;1us;15us;1us;15us;2us;16us;17us;1us;17us;1us;17us;|]
-let _fsyacc_stateToProdIdxsTableRowOffsets = [|0us;2us;7us;9us;11us;13us;18us;23us;28us;33us;38us;43us;48us;50us;52us;54us;59us;62us;65us;68us;70us;72us;74us;76us;78us;80us;82us;84us;86us;88us;90us;93us;95us;97us;99us;102us;104us;|]
-let _fsyacc_action_rows = 37
-let _fsyacc_actionTableElements = [|7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;3us;49152us;6us;12us;7us;13us;8us;14us;0us;16386us;0us;16387us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;0us;16388us;0us;16389us;0us;16390us;3us;16391us;6us;12us;7us;13us;8us;14us;0us;16394us;0us;16395us;4us;32768us;2us;29us;6us;12us;7us;13us;8us;14us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;2us;16392us;1us;16us;11us;16398us;1us;32768us;14us;30us;1us;32768us;2us;18us;1us;16393us;11us;16399us;1us;32768us;14us;20us;1us;32768us;4us;21us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;1us;32768us;14us;23us;1us;32768us;4us;24us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;1us;32768us;11us;26us;1us;32768us;14us;30us;0us;16396us;7us;32768us;1us;28us;5us;4us;9us;19us;10us;22us;12us;2us;13us;3us;14us;15us;0us;16397us;1us;16398us;1us;31us;1us;32768us;14us;30us;1us;32768us;2us;33us;0us;16399us;1us;16400us;3us;35us;1us;32768us;14us;30us;0us;16401us;|]
-let _fsyacc_actionTableRowOffsets = [|0us;8us;12us;13us;14us;22us;23us;24us;25us;29us;30us;31us;36us;44us;52us;60us;63us;65us;67us;69us;71us;73us;81us;83us;85us;93us;95us;97us;98us;106us;107us;109us;111us;113us;114us;116us;118us;|]
-let _fsyacc_reductionSymbolCounts = [|1us;2us;1us;1us;2us;3us;3us;3us;1us;4us;4us;4us;3us;3us;1us;4us;1us;3us;|]
-let _fsyacc_productionToNonTerminalTable = [|0us;1us;2us;2us;2us;2us;2us;2us;2us;2us;2us;2us;2us;2us;3us;3us;4us;4us;|]
-let _fsyacc_immediateActions = [|65535us;65535us;16386us;16387us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16396us;65535us;16397us;65535us;65535us;65535us;16399us;65535us;65535us;16401us;|]
+let _fsyacc_gotos = [| 0us;65535us;0us;65535us;1us;65535us;2us;3us;2us;65535us;2us;10us;8us;9us;1us;65535us;2us;4us;11us;65535us;0us;1us;2us;7us;5us;6us;8us;7us;13us;14us;21us;15us;22us;16us;23us;17us;30us;18us;33us;19us;37us;20us;15us;65535us;0us;34us;2us;34us;5us;34us;8us;34us;13us;34us;21us;34us;22us;34us;23us;34us;25us;44us;30us;34us;33us;34us;35us;36us;37us;34us;40us;44us;45us;44us;3us;65535us;25us;26us;40us;42us;45us;46us;|]
+let _fsyacc_sparseGotoTableRowOffsets = [|0us;1us;2us;4us;7us;9us;21us;37us;|]
+let _fsyacc_stateToProdIdxsTableElements = [| 1us;0us;4us;0us;10us;11us;12us;1us;1us;1us;1us;1us;2us;1us;2us;4us;2us;10us;11us;12us;5us;3us;4us;10us;11us;12us;1us;4us;1us;4us;1us;6us;1us;7us;1us;8us;1us;9us;4us;9us;10us;11us;12us;4us;10us;10us;11us;12us;4us;10us;11us;11us;12us;4us;10us;11us;12us;12us;4us;10us;11us;12us;15us;4us;10us;11us;12us;16us;4us;10us;11us;12us;18us;1us;10us;1us;11us;1us;12us;5us;13us;14us;19us;20us;21us;3us;14us;20us;21us;2us;14us;21us;2us;14us;21us;1us;15us;1us;15us;1us;15us;1us;16us;1us;16us;1us;16us;1us;17us;1us;17us;1us;17us;1us;18us;1us;18us;3us;19us;20us;21us;2us;20us;21us;1us;20us;1us;21us;1us;21us;2us;22us;23us;1us;23us;1us;23us;|]
+let _fsyacc_stateToProdIdxsTableRowOffsets = [|0us;2us;7us;9us;11us;13us;15us;20us;26us;28us;30us;32us;34us;36us;38us;43us;48us;53us;58us;63us;68us;73us;75us;77us;79us;85us;89us;92us;95us;97us;99us;101us;103us;105us;107us;109us;111us;113us;115us;117us;121us;124us;126us;128us;130us;133us;135us;|]
+let _fsyacc_action_rows = 47
+let _fsyacc_actionTableElements = [|7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;3us;49152us;6us;21us;7us;22us;8us;23us;7us;16389us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;0us;49152us;1us;32768us;14us;5us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;3us;16386us;6us;21us;7us;22us;8us;23us;4us;16387us;3us;8us;6us;21us;7us;22us;8us;23us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;0us;16388us;0us;16390us;0us;16391us;0us;16392us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;0us;16393us;0us;16394us;0us;16395us;3us;16396us;6us;21us;7us;22us;8us;23us;0us;16399us;0us;16400us;4us;32768us;2us;38us;6us;21us;7us;22us;8us;23us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;2us;16397us;1us;25us;11us;16403us;2us;32768us;2us;41us;15us;39us;1us;32768us;2us;27us;1us;16398us;11us;16405us;1us;32768us;15us;29us;1us;32768us;4us;30us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;1us;32768us;15us;32us;1us;32768us;4us;33us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;1us;32768us;11us;35us;1us;32768us;15us;39us;0us;16401us;7us;32768us;1us;37us;5us;13us;9us;28us;10us;31us;12us;11us;13us;12us;15us;24us;0us;16402us;1us;16403us;1us;40us;2us;32768us;2us;41us;15us;39us;0us;16404us;1us;32768us;2us;43us;0us;16405us;1us;16406us;3us;45us;1us;32768us;15us;39us;0us;16407us;|]
+let _fsyacc_actionTableRowOffsets = [|0us;8us;12us;20us;21us;23us;31us;35us;40us;48us;49us;50us;51us;52us;60us;61us;62us;63us;67us;68us;69us;74us;82us;90us;98us;101us;104us;106us;108us;110us;112us;120us;122us;124us;132us;134us;136us;137us;145us;146us;148us;151us;152us;154us;155us;157us;159us;|]
+let _fsyacc_reductionSymbolCounts = [|1us;1us;3us;1us;3us;0us;1us;1us;1us;2us;3us;3us;3us;1us;4us;4us;4us;3us;3us;1us;3us;4us;1us;3us;|]
+let _fsyacc_productionToNonTerminalTable = [|0us;1us;2us;3us;3us;4us;4us;5us;5us;5us;5us;5us;5us;5us;5us;5us;5us;5us;5us;6us;6us;6us;7us;7us;|]
+let _fsyacc_immediateActions = [|65535us;65535us;65535us;49152us;65535us;65535us;65535us;65535us;65535us;16388us;16390us;16391us;16392us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;65535us;16401us;65535us;16402us;65535us;65535us;16404us;65535us;16405us;65535us;65535us;16407us;|]
 let _fsyacc_reductions = lazy [|
-# 170 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 185 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
@@ -176,202 +191,267 @@ let _fsyacc_reductions = lazy [|
                       raise (FSharp.Text.Parsing.Accept(Microsoft.FSharp.Core.Operators.box _1))
                    )
                  : 'gentype__startFormula));
-# 179 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 194 "TUI/LexerParserGenerated/FormulaParser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula list * ProofSyntax.Formula in
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+                      raise (FSharp.Text.Parsing.Accept(Microsoft.FSharp.Core.Operators.box _1))
+                   )
+                 : 'gentype__startSequent));
+# 203 "TUI/LexerParserGenerated/FormulaParser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> 'gentype_Formulaz in
+            let _3 = parseState.GetInput(3) :?> ProofSyntax.Formula in
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 23 "TUI/FormulaParser.fsp"
+                                                            (_1, _3) 
+                   )
+# 23 "TUI/FormulaParser.fsp"
+                 : ProofSyntax.Formula list * ProofSyntax.Formula));
+# 215 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 24 "TUI/FormulaParser.fsp"
-                                           _1 
+# 26 "TUI/FormulaParser.fsp"
+                                                         [_1] 
                    )
-# 24 "TUI/FormulaParser.fsp"
-                 : 'gentype_Start));
-# 190 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 26 "TUI/FormulaParser.fsp"
+                 : 'gentype_Formulas));
+# 226 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula in
+            let _3 = parseState.GetInput(3) :?> 'gentype_Formulas in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
 # 27 "TUI/FormulaParser.fsp"
+                                                        _1 :: _3
+                   )
+# 27 "TUI/FormulaParser.fsp"
+                 : 'gentype_Formulas));
+# 238 "TUI/LexerParserGenerated/FormulaParser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 29 "TUI/FormulaParser.fsp"
+                                                         [] 
+                   )
+# 29 "TUI/FormulaParser.fsp"
+                 : 'gentype_Formulaz));
+# 248 "TUI/LexerParserGenerated/FormulaParser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> 'gentype_Formulas in
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 30 "TUI/FormulaParser.fsp"
+                                                         _1 
+                   )
+# 30 "TUI/FormulaParser.fsp"
+                 : 'gentype_Formulaz));
+# 259 "TUI/LexerParserGenerated/FormulaParser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 33 "TUI/FormulaParser.fsp"
                                                     ProofSyntax.Top 
                    )
-# 27 "TUI/FormulaParser.fsp"
+# 33 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 200 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 269 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 28 "TUI/FormulaParser.fsp"
+# 34 "TUI/FormulaParser.fsp"
                                                     ProofSyntax.Bot 
                    )
-# 28 "TUI/FormulaParser.fsp"
+# 34 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 210 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 279 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _2 = parseState.GetInput(2) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 29 "TUI/FormulaParser.fsp"
+# 35 "TUI/FormulaParser.fsp"
                                                     ProofSyntax.Neg (_2) 
                    )
-# 29 "TUI/FormulaParser.fsp"
+# 35 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 221 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 290 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 30 "TUI/FormulaParser.fsp"
+# 36 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.Con (_1, _3) 
                    )
-# 30 "TUI/FormulaParser.fsp"
+# 36 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 233 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 302 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 31 "TUI/FormulaParser.fsp"
+# 37 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.Dis (_1, _3) 
                    )
-# 31 "TUI/FormulaParser.fsp"
+# 37 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 245 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 314 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Formula in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 32 "TUI/FormulaParser.fsp"
+# 38 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.Imp (_1, _3) 
                    )
-# 32 "TUI/FormulaParser.fsp"
+# 38 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 257 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 326 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 33 "TUI/FormulaParser.fsp"
+# 39 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.Pred (_1, [])
                    )
-# 33 "TUI/FormulaParser.fsp"
+# 39 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 268 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 337 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Term list in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 34 "TUI/FormulaParser.fsp"
+# 40 "TUI/FormulaParser.fsp"
                                                     ProofSyntax.Pred (_1, _3)
                    )
-# 34 "TUI/FormulaParser.fsp"
+# 40 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 280 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 349 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _2 = parseState.GetInput(2) :?> string in
             let _4 = parseState.GetInput(4) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 35 "TUI/FormulaParser.fsp"
+# 41 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.All ((_2, ProofSyntax.Unit), _4) 
                    )
-# 35 "TUI/FormulaParser.fsp"
+# 41 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 292 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 361 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _2 = parseState.GetInput(2) :?> string in
             let _4 = parseState.GetInput(4) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 36 "TUI/FormulaParser.fsp"
+# 42 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.Exi ((_2, ProofSyntax.Unit), _4) 
                    )
-# 36 "TUI/FormulaParser.fsp"
+# 42 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 304 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 373 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Term in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Term in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 37 "TUI/FormulaParser.fsp"
+# 43 "TUI/FormulaParser.fsp"
                                                      ProofSyntax.Eq (_1, _3) 
                    )
-# 37 "TUI/FormulaParser.fsp"
+# 43 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 316 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 385 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _2 = parseState.GetInput(2) :?> ProofSyntax.Formula in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 38 "TUI/FormulaParser.fsp"
+# 44 "TUI/FormulaParser.fsp"
                                                     _2 
                    )
-# 38 "TUI/FormulaParser.fsp"
+# 44 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Formula));
-# 327 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 396 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 40 "TUI/FormulaParser.fsp"
+# 46 "TUI/FormulaParser.fsp"
                                                     ProofSyntax.Var (_1) 
                    )
-# 40 "TUI/FormulaParser.fsp"
+# 46 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Term));
-# 338 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 407 "TUI/LexerParserGenerated/FormulaParser.fs"
+        (fun (parseState : FSharp.Text.Parsing.IParseState) ->
+            let _1 = parseState.GetInput(1) :?> string in
+            Microsoft.FSharp.Core.Operators.box
+                (
+                   (
+# 47 "TUI/FormulaParser.fsp"
+                                                    ProofSyntax.Fun (_1, []) 
+                   )
+# 47 "TUI/FormulaParser.fsp"
+                 : ProofSyntax.Term));
+# 418 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> string in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Term list in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 41 "TUI/FormulaParser.fsp"
+# 48 "TUI/FormulaParser.fsp"
                                                     ProofSyntax.Fun (_1, _3) 
                    )
-# 41 "TUI/FormulaParser.fsp"
+# 48 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Term));
-# 350 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 430 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Term in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 44 "TUI/FormulaParser.fsp"
+# 51 "TUI/FormulaParser.fsp"
                                                     [_1] 
                    )
-# 44 "TUI/FormulaParser.fsp"
+# 51 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Term list));
-# 361 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 441 "TUI/LexerParserGenerated/FormulaParser.fs"
         (fun (parseState : FSharp.Text.Parsing.IParseState) ->
             let _1 = parseState.GetInput(1) :?> ProofSyntax.Term in
             let _3 = parseState.GetInput(3) :?> ProofSyntax.Term list in
             Microsoft.FSharp.Core.Operators.box
                 (
                    (
-# 45 "TUI/FormulaParser.fsp"
+# 52 "TUI/FormulaParser.fsp"
                                                     _1 :: _3 
                    )
-# 45 "TUI/FormulaParser.fsp"
+# 52 "TUI/FormulaParser.fsp"
                  : ProofSyntax.Term list));
 |]
-# 374 "TUI/LexerParserGenerated/FormulaParser.fs"
+# 454 "TUI/LexerParserGenerated/FormulaParser.fs"
 let tables : FSharp.Text.Parsing.Tables<_> = 
   { reductions = _fsyacc_reductions.Value;
     endOfInputTag = _fsyacc_endOfInputTag;
@@ -390,8 +470,10 @@ let tables : FSharp.Text.Parsing.Tables<_> =
                               match parse_error_rich with 
                               | Some f -> f ctxt
                               | None -> parse_error ctxt.Message);
-    numTerminals = 18;
+    numTerminals = 19;
     productionToNonTerminalTable = _fsyacc_productionToNonTerminalTable  }
 let engine lexer lexbuf startState = tables.Interpret(lexer, lexbuf, startState)
 let Formula lexer lexbuf : ProofSyntax.Formula =
     engine lexer lexbuf 0 :?> _
+let Sequent lexer lexbuf : ProofSyntax.Formula list * ProofSyntax.Formula =
+    engine lexer lexbuf 2 :?> _

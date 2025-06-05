@@ -38,6 +38,16 @@ let extractPredFunArities formula : Map<Name, Option<Sort> * List<Sort>> =
       extractFromTerm m1 t2
   extractFromFormula Map.empty formula
 
+let extractPredFunAritiesFromSequent antecedent_map succedent = 
+  Map.fold (fun pred_fun_arities _ f ->
+    extractPredFunArities f |>
+    Map.fold (fun pred_fun_arities name (sort_opt, sorts) ->
+      match Map.tryFind name pred_fun_arities with
+      | Some _ -> pred_fun_arities
+      | None -> Map.add name (sort_opt, sorts) pred_fun_arities
+    ) pred_fun_arities
+  ) (extractPredFunArities succedent) antecedent_map
+
 let rec replaceNegationWithImplicationBot f =
   let rni = replaceNegationWithImplicationBot
   match f with
@@ -203,4 +213,27 @@ let rec getPreds (formula : Formula) : PredName Set =
     | Con (f1, f2) | Dis (f1, f2) | Imp (f1, f2) -> Set.union (getPreds f1) (getPreds f2)
     | Neg f -> getPreds f
     | Bot | Top -> Set.empty
-    | _ -> failwithf "getVars only expects propositional formulas but got %s" (ppFormula formula)        
+    | _ -> failwithf "getVars only expects propositional formulas but got %s" (ppFormula formula)
+
+let rec isFormulaPropositional (formula : Formula) : bool =
+  match formula with
+  | Top | Bot | Pred (_, []) -> true
+  | Neg p -> isFormulaPropositional p
+  | Con (p1, p2) | Dis (p1, p2) | Imp (p1, p2) -> (isFormulaPropositional p1) && (isFormulaPropositional p2)
+  | Pred _ | All _ | Exi _ | Eq  _ -> false
+
+let rec isSequentPropositional (antecedent_map : Map<AssumpName, Formula>) (succedent : Formula): string option =
+  Map.toList antecedent_map
+  |> List.map snd
+  |> List.fold (fun s_opt f ->
+    match s_opt with
+    | Some _ -> s_opt
+    | None when (isFormulaPropositional f) -> None
+    | _ -> Some (sprintf "Assumption %s is not propositional." (ppFormula f))
+  ) None
+  |> (function
+      | Some s -> Some s
+      | None ->
+        if isFormulaPropositional succedent then None
+        else Some (sprintf "Succedent %s is not propositional." (ppFormula succedent))
+    )
