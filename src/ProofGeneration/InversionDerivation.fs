@@ -290,71 +290,73 @@ let alternativeInversionProofSearchProcedure max_depth (proof_refs : Map<Formula
             else helper (cur_depth + 1)
         | Found (_, proof) -> Some proof, None
     helper 1
-open System
-open System.Threading
-open System.Threading.Tasks
-type Either<'a, 'b> =
-    | Left of 'a
-    | Right of 'b
 
-module AsyncEx =
-    let withCancellation (ct: CancellationToken) (computation: Async<'T>) : Async<'T> =
-        Async.FromContinuations(fun (cont, econt, ccont) ->
-            let registration =
-                ct.Register(fun () ->
-                    ccont (OperationCanceledException("Operation was cancelled", ct))
-                )
-            Async.StartWithContinuations(
-                computation,
-                (fun res -> registration.Dispose(); cont res),
-                (fun ex -> registration.Dispose(); econt ex),
-                (fun cancelEx -> registration.Dispose(); ccont cancelEx)
-            )
-        )
-let alternativeInversionProofSearchProcedureTimeBased max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option * CRIP Option =
-    let omega =
-        Map.toList proof_refs
-        |> List.map fst
-    let newAssumptionName = NewNameFunctions.makeAssumptionCreatorFun (proof_refs |> Map.toList |> List.map snd) "AssumptionInversionProof"
 
-    let cts = new CancellationTokenSource()
+// open System
+// open System.Threading
+// open System.Threading.Tasks
+// type Either<'a, 'b> =
+//     | Left of 'a
+//     | Right of 'b
 
-    let il_proof_task = async {
-        return iterativeDeepeningWithProof 1000 proof_refs succedent
-    }
+// module AsyncEx =
+//     let withCancellation (ct: CancellationToken) (computation: Async<'T>) : Async<'T> =
+//         Async.FromContinuations(fun (cont, econt, ccont) ->
+//             let registration =
+//                 ct.Register(fun () ->
+//                     ccont (OperationCanceledException("Operation was cancelled", ct))
+//                 )
+//             Async.StartWithContinuations(
+//                 computation,
+//                 (fun res -> registration.Dispose(); cont res),
+//                 (fun ex -> registration.Dispose(); econt ex),
+//                 (fun cancelEx -> registration.Dispose(); ccont cancelEx)
+//             )
+//         )
+// let alternativeInversionProofSearchProcedureTimeBased max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option * CRIP Option =
+//     let omega =
+//         Map.toList proof_refs
+//         |> List.map fst
+//     let newAssumptionName = NewNameFunctions.makeAssumptionCreatorFun (proof_refs |> Map.toList |> List.map snd) "AssumptionInversionProof"
 
-    let il_counter_task = async {
-        return disprove (omega, [succedent])
-    }
+//     let cts = new CancellationTokenSource()
+
+//     let il_proof_task = async {
+//         return iterativeDeepeningWithProof 1000 proof_refs succedent
+//     }
+
+//     let il_counter_task = async {
+//         return disprove (omega, [succedent])
+//     }
     
-    let raceOptions (compA: Async<Option<'a>>) (compB: Async<Option<'b>>) : Async<Option<Either<'a, 'b>>> =
-        async {
-            let tcs = TaskCompletionSource<Option<Either<'a, 'b>>>()
-            use cts = new CancellationTokenSource()
+//     let raceOptions (compA: Async<Option<'a>>) (compB: Async<Option<'b>>) : Async<Option<Either<'a, 'b>>> =
+//         async {
+//             let tcs = TaskCompletionSource<Option<Either<'a, 'b>>>()
+//             use cts = new CancellationTokenSource()
 
-            let runComp (comp: Async<Option<'x>>) (wrap: 'x -> Either<'a, 'b>) =
-                async {
-                    try
-                        let! result = AsyncEx.withCancellation cts.Token comp
-                        match result with
-                        | Some v -> tcs.TrySetResult(Some (wrap (Some v))) |> ignore
-                        | None -> () // Don't complete the race
-                    with :? OperationCanceledException -> ()
-                }
+//             let runComp (comp: Async<Option<'x>>) (wrap: 'x -> Either<'a, 'b>) =
+//                 async {
+//                     try
+//                         let! result = AsyncEx.withCancellation cts.Token comp
+//                         match result with
+//                         | Some v -> tcs.TrySetResult(Some (wrap (Some v))) |> ignore
+//                         | None -> () // Don't complete the race
+//                     with :? OperationCanceledException -> ()
+//                 }
 
-            Async.Start(runComp compA Left)
-            Async.Start(runComp compB Right)
+//             Async.Start(runComp compA Left)
+//             Async.Start(runComp compB Right)
 
-            let! result = Async.AwaitTask tcs.Task
-            cts.Cancel() // cancel the other computation if one returns Some
-            return result
-        }
-    let either_opt : Option<Either<Proof, CRIP>> = raceOptions il_proof_task il_counter_task |> Async.RunSynchronously
+//             let! result = Async.AwaitTask tcs.Task
+//             cts.Cancel() // cancel the other computation if one returns Some
+//             return result
+//         }
+//     let either_opt : Option<Either<Proof, CRIP>> = raceOptions il_proof_task il_counter_task |> Async.RunSynchronously
 
-    match either_opt with
-    | Some either ->
-        match either with
-        | Left proof -> Some proof, None
-        | Right counter -> None, Some counter
-    | None -> None, None
+//     match either_opt with
+//     | Some either ->
+//         match either with
+//         | Left proof -> Some proof, None
+//         | Right counter -> None, Some counter
+//     | None -> None, None
 
