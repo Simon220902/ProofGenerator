@@ -145,7 +145,7 @@ let extractParametersProof  (introduced : Set<VarName>) (proof : Proof) : Map<Va
       | PBC   ((_, f), p) ->
         Set.union (extractParametersProof introduced p) (extractParametersFormula f)
       | ExiI  (f, p, t, v_n) ->
-        extractParametersProof introduced p
+        Set.union (extractParametersProof introduced p) (extractVariablesTerm t)
       | AllE  (p, t) ->
         Set.union (extractVariablesTerm t) (extractParametersProof introduced p)
       | AllI  (((v_n1, sort), p), v_n2) ->
