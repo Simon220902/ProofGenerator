@@ -2,11 +2,7 @@ module MainTUI
 
 open Spectre.Console
 open ProofTUI
-
-let runCounterTUI () = ()
-let runValidityTUI () = ()
-let runNormalFormTUI () = ()
-let runResolutionTUI () = ()
+open NormalFormTUI
 
 let runMainTUI () =
     let panel = Panel("[blue bold]Welcome to the Logic Toolbox![/]")
@@ -17,7 +13,6 @@ let runMainTUI () =
     prompt.Title <- "What would you like to do?:"
     prompt.AddChoices   
         (["Prove propositional sequents"; 
-        "Disprove propositional sequents";
         "Put formulas in normal form"; 
         "Check validity of propositional formulas"; 
         "Use resolution to reason about predicate logic (Work in progress)"; 
@@ -27,6 +22,9 @@ let runMainTUI () =
         | "Prove propositional sequents" ->
             AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Prove propositional sequents")
             runProofTUI ()
+        | "Put formulas in normal form" ->
+            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Put formulas in normal form")
+            runNormalFormTUI ()
         | "Exit" -> keepRunning <- false
-        | choice -> AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" choice)
+        | choice -> ()
     ()

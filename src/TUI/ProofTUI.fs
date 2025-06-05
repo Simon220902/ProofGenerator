@@ -162,13 +162,13 @@ let runProofTUI () =
         "Back"]) |> ignore
     while keepRunning do
         match AnsiConsole.Prompt(prompt) with
-        | "Inversion based" -> 
+        | "Inversion based" ->
             AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Inversion based")
             runInversionTUI ()
-        | "CNF based" -> 
+        | "CNF based" ->
             AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "CNF based")
             runCNFTUI ()
-        | "LEM based" -> 
+        | "LEM based" ->
             AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "LEM based")
             runLEMTUI ()
         | "Back" -> keepRunning <- false

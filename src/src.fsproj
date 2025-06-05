@@ -66,6 +66,7 @@
     
     <Compile Include="TUI/TUIUtilityFunctions.fs" />
     <Compile Include="TUI/ProofTUI.fs" />
+    <Compile Include="TUI/NormalFormTUI.fs" />
     <Compile Include="TUI/MainTUI.fs" />
 
     <Compile Include="Program.fs" />
