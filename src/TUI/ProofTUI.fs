@@ -97,6 +97,7 @@ let runInversionTUI () =
                 | Some string -> AnsiConsole.MarkupLine(sprintf "[red]%s[/]" string)
             | None ->
                 AnsiConsole.MarkupLine(sprintf "[red]Failed to parse sequent: %s [/]" sequent_string)
+        printfn ""
     ()
 
 
@@ -150,6 +151,7 @@ let runClassicalTUI sequent_prover =
                 | Some string -> AnsiConsole.MarkupLine(sprintf "[red]%s[/]" string)
             | None ->
                 AnsiConsole.MarkupLine(sprintf "[red]Failed to parse sequent: %s [/]" sequent_string)
+        printfn ""
     ()
 
 let runCNFTUI () = runClassicalTUI constructProofCNF

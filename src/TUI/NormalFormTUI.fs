@@ -65,7 +65,7 @@ let runNormalFormTUISkeleton acronym normalFormFunction =
                     | _ -> ()
             | None ->
                 AnsiConsole.MarkupLine(sprintf "[red]Failed to parse formula: %s [/]" formula_string)
-    ()
+        printfn ""
 
 let runNormalFormTUI () =
     let mutable keepRunning = true
