@@ -469,6 +469,12 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let all_added = added_proof1@added_proof2@[indent, ret_formula, EqE_b (line_nr1, line_nr2)]
       let total_proof_len = current_proof_len + len all_added
       (all_added, ret_formula, total_proof_len)
-     
-  let (the_proof, _, _) = ProofToBoxProof 0 (len premises) assumption_map proof
-  premises@the_proof
+    
+  match proof with
+  | Assumption assump_name ->
+    match Map.tryFind assump_name assumption_map with 
+    | Some (line_nr, _) -> premises@[0, convert succedent, Copy line_nr]
+    | None -> premises@[0, convert succedent, Copy -1]
+  | _ ->
+    let (the_proof, _, _) = ProofToBoxProof 0 (len premises) assumption_map proof
+    premises@the_proof
