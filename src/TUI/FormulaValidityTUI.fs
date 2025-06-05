@@ -24,9 +24,10 @@ let getSpectreTruthTable (formula : Formula) =
         let result = evalFormula assignments formula
         let row = 
             if result || found_counter then 
-                found_counter <- true
                 List.map (fun v -> if Map.find v assignments then "T" else "F") preds
-            else List.map (fun v -> if Map.find v assignments then "[green]T[/]" else "[red]F[/]") preds
+            else 
+                found_counter <- true
+                List.map (fun v -> if Map.find v assignments then "[green]T[/]" else "[red]F[/]") preds
         let rowWithResult = row @ [padding + if result then "[green]T[/]" else "[red]F[/]" + padding]
         let renderableRow : Rendering.IRenderable array =
             rowWithResult
