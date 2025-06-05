@@ -1,0 +1,56 @@
+Here is a guide to using this set of tools:
+1. How to use TUI:
+    Select options with the Arrowkeys and confirm with Enter.
+    When prompted to write a formula or a sequent it is also an 
+    option to write "back" in order to go backwards in the UI.
+
+2. Writing formulas and sequents:
+    In many of the tools you will be asked to input a formula or sequent.
+    We have a parser for formulas and sequents, that expect the following input.
+
+    Grammar for formulas:
+    F ::= bot | top | p | p(T1, ..., Tk)
+        | ~ F | F /\ F | F \/ F | F => F
+        | all x. F | exi x. F | T = T
+    Here "p" is a predicate name, "x" is a variablename and "T" a term.
+    p and x must start with a letter or underscore, but can have numbers and primes (') after that.
+    If p has arity 0 it can be written directly and is how one would represent propositional atoms,
+    if p has artiy > 0 the terms should be enclosed in parentheses and comma-separated.
+
+    A sequent is written as: F1, ..., Fk |- F
+    - F1, ..., Fk indicates that the k antecedents are written as comma-separated formulas, where k >= 0.
+    - "|-" is the turnsile symbol separating the antecedents from the succedent.
+    - F is the succedent.
+
+    Grammar for terms:
+    T ::= x | f(T1, ..., Tk)
+    Here "x" is a variable and "f" a function symbol.
+    If f has arity 0 it must have an empty set of parentheses.
+    The same name restrictions apply for names of function symbols as for variables and predicate names.
+
+
+3. How to use BoxProver proofs:
+    The outputted BoxProver syntax is intended for the webtool: 
+    https://boxprover.utr.dk/ made by Ulrik Terp Rasmussen which utilizes twelf inorder to
+    check the correctness of proofs of predicate logic.
+    The proof we output can simply be inputted in the input window of boxprover in order to check them.
+
+4. How to use LaTex proofs:
+    The LaTex proofs that we output use Paul Taylor's latex library "boxproof". 
+    You can find the necessary documentation on https://www.paultaylor.eu/~pt/proofs/
+    , which includes the file "boxproof.sty" needed for the proofs.
+    If you want to use the proofs we output, the following should be included in the .tex file:
+        \usepackage{boxproof}
+        {\escapechar-1 \xdef\bra{\string\{}\xdef\ket{\string\}}}
+        \showboxbreadth 999
+        \showboxdepth 999
+        \tracingoutput 1
+        \def\elim#1{{{#1}{\cal E}}}
+        \def\intro#1{{{#1}{\cal I}}}
+    The LaTex proofs we generate are intendedd for smaller proofs which can fit on one 
+    page. Larger proofs may exhibit strange behavior. 
+    
+5. How to use GraphViz graphs:
+    The intuitionistic counter models are output both as "WorldTrees" (see our report) and
+    given as a graph in the GraphViz DOT language (See https://graphviz.org/)
+    This can be rendered using a GraphViz rendering engine or for a quick copy-paste inspection using this online renderer: https://dreampuf.github.io/GraphvizOnline/?engine=dot

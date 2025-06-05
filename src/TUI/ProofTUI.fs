@@ -55,7 +55,9 @@ let runInversionTUI () =
                             let box_proof = makeBoxProof proof_schema
                             AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
                         | "BoxProver syntax" -> 
-                            printfn "%s" (ppBoxProver "CNFProof" proof_schema)
+                            printfn "%s" (ppBoxProver "InversionProof" proof_schema)
+                            AnsiConsole.MarkupLine("The proof can be checked and loaded using the following link:")
+                            AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
                         | "Latex syntax" -> 
                             let box_proof = makeBoxProof proof_schema
                             printfn "%s" (ppLatexBoxProof box_proof)
@@ -64,13 +66,18 @@ let runInversionTUI () =
                             AnsiConsole.MarkupLine(sprintf "[yellow]This could not be proven intuitionistically.[/]")
                             let countermodel_confirmation = makeYesNoPrompt "Do you want an intuitionistic counter model?"
                             if countermodel_confirmation then
-                                match disprove (antecedents, [succedent]) with
+                                let antecedents' = List.map replaceNegationWithImplicationBot antecedents
+                                let succedent' = replaceNegationWithImplicationBot succedent
+                                match disprove (antecedents', [succedent']) with
                                 | Some crip ->
                                     let world_tree = makeCounterModelWorldTree crip
                                     let dot_string = makeDotForWorldTree world_tree
                                     AnsiConsole.MarkupLine(sprintf "%s" (ppWorldTree world_tree))
                                     let dot_confirmation = makeYesNoPrompt "Do you want a graphviz representation(in text)?"
-                                    if dot_confirmation then printfn "%s" dot_string
+                                    if dot_confirmation then 
+                                        printfn "%s" dot_string
+                                        AnsiConsole.MarkupLine("The graph can be loaded using the following link:")
+                                        AnsiConsole.MarkupLine(sprintf "[blue link]https://dreampuf.github.io/GraphvizOnline/?engine=dot[/]")
                                 | None -> failwith "No intuitionistic counter model found!!!"
                             else ()
                     | None ->
@@ -123,7 +130,9 @@ let runClassicalTUI sequent_prover =
                             let box_proof = makeBoxProof proof_schema
                             AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
                         | "BoxProver syntax" -> 
-                            printfn "%s" (ppBoxProver "CNFProof" proof_schema)
+                            printfn "%s" (ppBoxProver "ClassicalProof" proof_schema)
+                            AnsiConsole.MarkupLine("The proof can be checked and loaded using the following link:")
+                            AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
                         | "Latex syntax" -> 
                             let box_proof = makeBoxProof proof_schema
                             printfn "%s" (ppLatexBoxProof box_proof)
@@ -131,16 +140,11 @@ let runClassicalTUI sequent_prover =
                     | None ->
                         AnsiConsole.MarkupLine(sprintf "[yellow]No proof found of sequent: %s [/]" (ppSequent antecedent_map succedent))
                         let countermodel_confirmation = makeYesNoPrompt "Do you want a counter model?"
-                        
                         if countermodel_confirmation then
                             let full_formula = Imp (List.fold (fun prev_formula formula -> Con (prev_formula, formula)) Top antecedents, succedent)
                             match validFormulaUsingTruthTable full_formula with
                             | Some valuation ->
-                                let ppValuation valuation =
-                                    Map.toList valuation
-                                    |> List.map (fun (pn, b) -> sprintf "%s = %s" pn (if b then "T" else "F"))
-                                    |> String.concat ", "
-                                AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent: %s[/]" (ppValuation valuation))
+                                AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent[/]: %s" (ppValuation valuation))
                             | None -> AnsiConsole.MarkupLine("[red]Failed to find counter model![/]")
                         else ()
                 | Some string -> AnsiConsole.MarkupLine(sprintf "[red]%s[/]" string)
@@ -163,13 +167,13 @@ let runProofTUI () =
     while keepRunning do
         match AnsiConsole.Prompt(prompt) with
         | "Inversion based" ->
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Inversion based")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Inversion based")
             runInversionTUI ()
         | "CNF based" ->
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "CNF based")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "CNF based")
             runCNFTUI ()
         | "LEM based" ->
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "LEM based")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "LEM based")
             runLEMTUI ()
         | "Back" -> keepRunning <- false
         | _ -> ()

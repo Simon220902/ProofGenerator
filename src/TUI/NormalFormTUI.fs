@@ -50,15 +50,17 @@ let runNormalFormTUISkeleton acronym normalFormFunction =
                         AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof_from))
                     | "BoxProver syntax" -> 
                         AnsiConsole.MarkupLine(sprintf "[green]The BoxProver proof to %s:[/]" acronym)
-                        printfn "%s" (ppBoxProver "CNFProof" proof_schema_to)
+                        printfn "%s" (ppBoxProver "NormalFormProof" proof_schema_to)
                         AnsiConsole.MarkupLine(sprintf "[green]The BoxProver proof from %s:[/]" acronym)
-                        printfn "%s" (ppBoxProver "CNFProof" proof_schema_from)
+                        printfn "%s" (ppBoxProver "NormalFormProof" proof_schema_from)
+                        AnsiConsole.MarkupLine("The proofs can be checked and loaded using the following link:")
+                        AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
                     | "Latex syntax" ->
                         AnsiConsole.MarkupLine(sprintf "[green]The Latex proof to %s:[/]" acronym)
                         let box_proof_to = makeBoxProof proof_schema_to
+                        printfn "%s" (ppLatexBoxProof box_proof_to)
                         AnsiConsole.MarkupLine(sprintf "[green]The Latex proof to %s:[/]" acronym)
                         let box_proof_from = makeBoxProof proof_schema_from
-                        printfn "%s" (ppLatexBoxProof box_proof_to)
                         printfn "%s" (ppLatexBoxProof box_proof_from)
                     | _ -> ()
             | None ->
@@ -79,19 +81,19 @@ let runNormalFormTUI () =
     while keepRunning do
         match AnsiConsole.Prompt(prompt)  with
         | "Implication Free (IFF)" -> 
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Implication Free (IFF)")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Implication Free (IFF)")
             runNormalFormTUISkeleton "IFF" toIFF
         | "Negation Normal Form (NNF)" -> 
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Negation Normal Form (NNF)")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Negation Normal Form (NNF)")
             runNormalFormTUISkeleton "NNF" toNNF
         | "Conjuctive Normal Form (CNF)" -> 
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Conjuctive Normal Form (CNF)")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Conjuctive Normal Form (CNF)")
             runNormalFormTUISkeleton "CNF" toCNF
         | "Prenex Normal Form (PNF)" ->
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Prenex Normal Form (PNF)")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prenex Normal Form (PNF)")
             runNormalFormTUISkeleton "PNF" toPNF
         | "Prenex Conjuctive Normal Form (PCNF)" ->
-            AnsiConsole.MarkupLine(sprintf "[green]%s selected[/]" "Prenex Conjuctive Normal Form (PCNF)")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prenex Conjuctive Normal Form (PCNF)")
             runNormalFormTUISkeleton "PCNF" toPCNF
         | "Back" -> keepRunning <- false
         | _ -> ()
