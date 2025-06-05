@@ -2,7 +2,7 @@
 all: build
 
 build:
-	dotnet build src
+	dotnet build -v d src
 
 run:
 	dotnet run --project src

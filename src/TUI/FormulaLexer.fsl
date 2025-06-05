@@ -1,0 +1,46 @@
+{
+module FormulaLexer
+open System
+open System.Text
+open FSharp.Text.Lexing;;
+}
+(*
+    Prossibility 1 (Box prover): /\, \/, =>, ~, exi x. P(x) , all x. P(x), P(x1, x2, x3, ...)
+    %token <string> ID
+    %token LPAR RPAR NEG AND OR IMP ALL EXI EQ TOP BOT
+*)
+
+let top = "top"
+let bot = "bot"
+let neg = "~"
+let con = "/\\"
+let dis  = "\\/"
+let imp = "=>"
+let all = "all"
+let exi = "exi"
+let eq  = '='
+
+rule Token = parse
+    (* Skip whitespace. *)
+    [' ' '\t' '\r' '\n' ]+
+    { Token lexbuf }
+    (* Symbols *)
+  | '(' { FormulaParser.LPAR }
+  | ')' { FormulaParser.RPAR }
+  | ',' { FormulaParser.COMMA }
+  | '.' { FormulaParser.DOT }
+  | top { FormulaParser.TOP }
+  | bot { FormulaParser.BOT }
+  | neg { FormulaParser.NEG }
+  | con { FormulaParser.CON }
+  | dis { FormulaParser.DIS }
+  | imp { FormulaParser.IMP }
+  | all { FormulaParser.ALL }
+  | exi { FormulaParser.EXI }
+  | eq  { FormulaParser.EQ }
+  | ['a'-'z''A'-'Z''_']+['0'-'9''a'-'z''A'-'Z''_''\'']*
+    { FormulaParser.ID (new string(lexbuf.Lexeme)) }
+    //{ FormulaParser.ID (Encoding.UTF8.GetString(lexbuf.Lexeme)) }
+  | eof { FormulaParser.EOF }
+    (* We don't understand anything else. *)
+  | _   { failwith "lexer error" }

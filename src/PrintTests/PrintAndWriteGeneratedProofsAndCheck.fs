@@ -206,7 +206,7 @@ let printAndWriteGeneratedProofsAndCheck () =
         // generateAndCheckProof "check_maybe_stuck_proof" (pred_fun_arities, parameters, antecedents, succedent) true
         generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, parameters, antecedents, succedent)
         // generateAndCheckProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent) true
-        generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent)
+        // generateAndCheckClassicalProof "check_maybe_stuck_proof" (pred_fun_arities, antecedents, succedent)
 
     
     let intuitionistically_provable_sequent =

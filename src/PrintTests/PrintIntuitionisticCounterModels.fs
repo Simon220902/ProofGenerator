@@ -384,7 +384,7 @@ Models: (set [], set [set []; set ["A"]; set ["A"; "B"]; set ["B"]],
     let dbl_nege_new = 
         let name = "dbl_nege_new"
         let succedent = Imp(Neg (Neg P), P)
-        let disproof = (disprove ([Top], [replaceNegationWithImplicationBot succedent])) |> Option.get
+        let disproof = (disprove ([replaceNegationWithImplicationBot Top], [replaceNegationWithImplicationBot succedent])) |> Option.get
         let wt = makeCounterModelWorldTree disproof
         printfn "Disproof of %s: %A" name disproof
         printfn "WorldTree: %s" (ppWorldTree wt)
