@@ -12,6 +12,22 @@ open LatexGenerator
 open ParseFormula
 open CNF
 open PNF
+open Skolemization
+
+let runSkolemNormalFormTUI () =
+    let mutable keepRunning = true
+    while keepRunning do
+        let formula_string_opt = askWithBack "Input a formula"
+        match formula_string_opt with
+        | None -> keepRunning <- false
+        | Some formula_string ->
+            match parseFormula formula_string with
+            | Some formula ->
+                let formula_snf = toSNF formula
+                printfn "Here is the formula in SNF:\n%s"  (ppFormula formula_snf)
+            | None ->
+                AnsiConsole.MarkupLine(sprintf "[red]Failed to parse formula: %s [/]" formula_string)
+        printfn ""
 
 let runNormalFormTUISkeleton acronym normalFormFunction =
     let mutable keepRunning = true
@@ -77,6 +93,7 @@ let runNormalFormTUI () =
         "Conjuctive Normal Form (CNF)";  
         "Prenex Normal Form (PNF)";
         "Prenex Conjuctive Normal Form (PCNF)";
+        "Skolem Normal Form (SNF)";
         "Back"]) |> ignore
     while keepRunning do
         match AnsiConsole.Prompt(prompt)  with
@@ -95,6 +112,9 @@ let runNormalFormTUI () =
         | "Prenex Conjuctive Normal Form (PCNF)" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prenex Conjuctive Normal Form (PCNF)")
             runNormalFormTUISkeleton "PCNF" toPCNF
+        | "Skolem Normal Form (SNF)" ->
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Skolem Normal Form (SNF)")
+            runSkolemNormalFormTUI ()
         | "Back" -> keepRunning <- false
         | _ -> ()
     ()
