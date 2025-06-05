@@ -237,7 +237,7 @@ let rec searchProcedureWithProof newAssumptionName sequents_already_tried depth 
 * ; Gamma ==> A ; *" on p. 65
 *)
 
-let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) =
+let iterativeDeepeningWithProofWithStartDepth start_depth  max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) =
     let omega =
         Map.toList proof_refs
         |> List.map fst
@@ -249,11 +249,112 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
             if cur_depth >= max_depth then failwithf "Could not prove this before max depth (%i): %s |- %s" max_depth (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent)
             else helper (cur_depth + 1)
         | Found (_, proof) -> Some proof
-    helper (min 10 max_depth)
+    helper start_depth
+
+let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) =
+    iterativeDeepeningWithProofWithStartDepth (min 10 max_depth) max_depth proof_refs succedent
 
 // Strong Glivenko
-let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+let iterativeDeepeningWithProofClassicalWithStartDepth start_depth max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let dblneg_succedent = Neg (Neg succedent) //Imp (Imp (succedent, Bot), Bot)
-    match iterativeDeepeningWithProof max_depth proof_refs dblneg_succedent with
+    match iterativeDeepeningWithProofWithStartDepth start_depth max_depth proof_refs dblneg_succedent with
     | Some dbl_neg_proof -> Some (DblNegE succedent dbl_neg_proof) //dbl_neg_proof 
     | None -> None
+
+let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+    iterativeDeepeningWithProofClassicalWithStartDepth (min 10 max_depth) max_depth proof_refs succedent
+
+open IntuitionisticCounterModels
+let alternativeInversionProofSearchProcedure max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option * CRIP Option =
+    let omega =
+        Map.toList proof_refs
+        |> List.map fst
+    let newAssumptionName = NewNameFunctions.makeAssumptionCreatorFun (proof_refs |> Map.toList |> List.map snd) "AssumptionInversionProof"
+    let rec helper cur_depth =
+        match searchProcedureWithProof newAssumptionName Map.empty cur_depth proof_refs ((Set.empty, omega), (Active, succedent)) with
+        | CutOff -> 
+            iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+            , None //disprove_iterative_deepening max_depth cur_depth (omega, [succedent])
+        | MaxDepth -> 
+            if cur_depth % 10 = 0 && cur_depth > 50 then
+                match disprove_deepening_step cur_depth (omega, [succedent]) with
+                | SomeCounter counter -> 
+                    iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+                    , Some counter
+                | NoneCounter -> 
+                    if cur_depth < max_depth then helper (cur_depth + 1)
+                    else failwith "Hit max depth"
+                | ImpossibleCounter -> 
+                    iterativeDeepeningWithProofWithStartDepth (cur_depth + 1) max_depth proof_refs succedent
+                    , None
+            else helper (cur_depth + 1)
+        | Found (_, proof) -> Some proof, None
+    helper 1
+open System
+open System.Threading
+open System.Threading.Tasks
+type Either<'a, 'b> =
+    | Left of 'a
+    | Right of 'b
+
+module AsyncEx =
+    let withCancellation (ct: CancellationToken) (computation: Async<'T>) : Async<'T> =
+        Async.FromContinuations(fun (cont, econt, ccont) ->
+            let registration =
+                ct.Register(fun () ->
+                    ccont (OperationCanceledException("Operation was cancelled", ct))
+                )
+            Async.StartWithContinuations(
+                computation,
+                (fun res -> registration.Dispose(); cont res),
+                (fun ex -> registration.Dispose(); econt ex),
+                (fun cancelEx -> registration.Dispose(); ccont cancelEx)
+            )
+        )
+let alternativeInversionProofSearchProcedureTimeBased max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option * CRIP Option =
+    let omega =
+        Map.toList proof_refs
+        |> List.map fst
+    let newAssumptionName = NewNameFunctions.makeAssumptionCreatorFun (proof_refs |> Map.toList |> List.map snd) "AssumptionInversionProof"
+
+    let cts = new CancellationTokenSource()
+
+    let il_proof_task = async {
+        return iterativeDeepeningWithProof 1000 proof_refs succedent
+    }
+
+    let il_counter_task = async {
+        return disprove (omega, [succedent])
+    }
+    
+    let raceOptions (compA: Async<Option<'a>>) (compB: Async<Option<'b>>) : Async<Option<Either<'a, 'b>>> =
+        async {
+            let tcs = TaskCompletionSource<Option<Either<'a, 'b>>>()
+            use cts = new CancellationTokenSource()
+
+            let runComp (comp: Async<Option<'x>>) (wrap: 'x -> Either<'a, 'b>) =
+                async {
+                    try
+                        let! result = AsyncEx.withCancellation cts.Token comp
+                        match result with
+                        | Some v -> tcs.TrySetResult(Some (wrap (Some v))) |> ignore
+                        | None -> () // Don't complete the race
+                    with :? OperationCanceledException -> ()
+                }
+
+            Async.Start(runComp compA Left)
+            Async.Start(runComp compB Right)
+
+            let! result = Async.AwaitTask tcs.Task
+            cts.Cancel() // cancel the other computation if one returns Some
+            return result
+        }
+    let either_opt : Option<Either<Proof, CRIP>> = raceOptions il_proof_task il_counter_task |> Async.RunSynchronously
+
+    match either_opt with
+    | Some either ->
+        match either with
+        | Left proof -> Some proof, None
+        | Right counter -> None, Some counter
+    | None -> None, None
+

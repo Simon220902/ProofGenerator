@@ -77,16 +77,18 @@ type CRIP =
 
 type CRIPSequent = (Formula list) * (Formula list)
 
-type CripOption = SomeProof of CRIP | NoneProof | ImpossibleProof
+type IterativeDeepeningOption<'a> = Something of 'a | MaybeSomething | Nothing
+
+type CripOption = SomeCounter of CRIP | NoneCounter | ImpossibleCounter
 
 let toCripOption crip_opt =
   match crip_opt with
-  | Some c -> SomeProof c
-  | None -> NoneProof
+  | Some c -> SomeCounter c
+  | None -> NoneCounter
 
 let fromCripOption crip_opt =
   match crip_opt with
-  | SomeProof c -> Some c
+  | SomeCounter c -> Some c
   | _ -> None
 let isDisjoint gamma delta = (Set.intersect (Set.ofList gamma) (Set.ofList delta)) = Set.empty
 
@@ -241,6 +243,164 @@ let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) op
   | [Imp(A,B)] -> Some ((A::gamma), [B])
   | _ -> None
 
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+let rec disprove_deepening_step depth ((gamma, delta) : CRIPSequent) : CripOption =
+  let dp_step_min1 =
+    // printfn "INTERNAL RECURSIVE CALL"
+    disprove_deepening_step (depth - 1)
+  
+  let tryAxiom ((gamma, delta) : CRIPSequent) : CRIP option =
+    applyAxiom (gamma, delta)
+    |> 
+    Option.map (fun gamma' -> 
+      gamma'
+      |> List.filter (fun f -> match f with Pred _ -> true | _ -> false)
+      |> List.map (fun f -> match f with Pred (pn,_) -> pn | _ -> failwithf "All none predicate formula should be filted out before this.")
+      |> Set.ofList
+      |> Axiom
+    )
+
+  let tryElseNext (try_rule : CRIPSequent -> CripOption) (crip_opt: CripOption) =
+    match crip_opt with
+    | NoneCounter -> try_rule (gamma, delta)
+    | _ -> crip_opt
+
+  let applyTryRuleCutoff (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
+    let fits = try_rule (gamma, delta)
+    match fits with
+    | Some crip_seq ->
+      match dp_step_min1 crip_seq with
+      | SomeCounter counter -> SomeCounter (rule counter)
+      | ImpossibleCounter -> ImpossibleCounter
+      | NoneCounter -> NoneCounter
+    | None -> NoneCounter
+
+  let applyTryRule (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
+    match try_rule (gamma, delta) with
+    | Some crip_seq ->
+      match dp_step_min1 crip_seq with
+      | SomeCounter counter -> SomeCounter (rule counter)
+      | ImpossibleCounter -> NoneCounter
+      | NoneCounter -> NoneCounter
+    | None -> NoneCounter
+   
+
+  let applyTryRuleAllCombi (rule: CRIP -> CRIP) try_rule ((gamma, delta) : CRIPSequent) =
+    try_rule (gamma, delta)
+    |> 
+      List.fold (fun result (delta, gamma) ->
+        match result with
+        | SomeCounter counter -> SomeCounter counter
+        | _ -> dp_step_min1 (delta, gamma)
+      ) NoneCounter
+    |> function | SomeCounter counter -> SomeCounter (rule counter) | _ -> NoneCounter
+
+  let tryRule11 (gamma, delta) =
+    let delta_implications_LHS_RHS, delta =
+      List.fold (fun (di, d) f ->
+        match f with
+        | Imp (A, B) -> ((A, B)::di, d)
+        | _ -> (di, f::d)
+      ) ([],[]) delta
+    let gamma' = gamma
+    let gamma_nested_implications, gamma =
+      List.fold (fun (ni, g) (i, f) ->
+        match f with
+        | Imp (Imp (C, D), B) -> ((i, (C, D, B))::ni, g)
+        | _ -> (ni, f::g)
+      ) ([], []) (List.indexed gamma')
+    // Every formula in Gamma is either atomic or an atomic implication and
+    let gamma_either_atomic_implication_or_atom () = boolAndFoldCutOff (fun b f -> b && ((isAtom f) || (isAtomicImplication f))) true gamma
+    let gamma_atomic_implications = List.filter (fun f -> isAtomicImplication f) gamma
+    let gamma_atoms = List.filter (fun f -> isAtom f) gamma
+    let ps_of_atomic_implication = List.map (fun f -> match f with Imp (p, _) -> p | _ -> failwithf "Only expected implications but was %s" (ppFormula f)) gamma_atomic_implications
+    // none of the antecedents of the atomic implications are equal to any of the atomic formulae
+    let gamma_contains_no_atom_of_atomic_implication () = isDisjoint gamma_atoms ps_of_atomic_implication
+    let gamma_contains_no_bot () = boolAndFoldCutOff (fun acc f -> match f with Bot -> acc && false | _ -> acc ) true gamma_atoms
+    // Delta contains only atomic formula
+    let all_delta_atomic () = boolAndFoldCutOff (fun b f -> b && (isAtom f)) true delta
+
+    // Gamma and Delta are disjoint
+    let isDeltaGammaDisjoint () = isDisjoint gamma delta
+
+    // OWN HEURISTIC: Gamma must not contain Bot
+    if (gamma_either_atomic_implication_or_atom ()) && (gamma_contains_no_atom_of_atomic_implication ()) && (all_delta_atomic ()) && (isDeltaGammaDisjoint ()) && (gamma_contains_no_bot ()) then //&& ((delta_implications_LHS_RHS.Length+gamma_nested_implications.Length) > 0) then // && gamma_contains_no_bot then
+      let cdb_imp_proofs_opt =
+        List.fold (fun res_opt_list (i, (Ci, Di, Bi)) ->
+          match res_opt_list with
+          | Something p_lst ->
+            let gammai = List.removeAt i gamma' 
+            dp_step_min1 ((Imp (Di, Bi))::(Ci)::gammai, [Di]) 
+            |> function
+              | SomeCounter counter -> Something (counter::p_lst)
+              | NoneCounter -> MaybeSomething
+              | ImpossibleCounter -> Nothing
+          | nothing -> nothing
+        ) (Something []) gamma_nested_implications
+      match cdb_imp_proofs_opt with
+      | Something cdb_imp_proofs ->
+        let ef_imp_proofs_opt =
+          List.fold (fun res_opt_list (E, F) ->
+            match res_opt_list with
+            | Something p_lst ->
+              dp_step_min1 (E::gamma', [F])
+              |> function
+                | SomeCounter counter -> Something (counter::p_lst)
+                | NoneCounter -> MaybeSomething
+                | ImpossibleCounter -> Nothing
+            | nothing -> nothing
+          ) (Something []) delta_implications_LHS_RHS
+        match ef_imp_proofs_opt with
+        | Something ef_imp_proofs ->
+          let w =
+            gamma_atoms
+            |> List.map (fun f -> match f with Pred (pn,_) -> Some pn | _ -> None)
+            |> List.filter Option.isSome
+            |> List.map Option.get
+            |> Set.ofList
+          SomeCounter (R11 (cdb_imp_proofs, ef_imp_proofs, w))
+        | Nothing -> ImpossibleCounter
+        | MaybeSomething -> NoneCounter
+      | Nothing -> ImpossibleCounter
+      | MaybeSomething -> NoneCounter
+    else ImpossibleCounter
+  if depth <= 0 then NoneCounter
+  else
+    tryAxiom (gamma, delta) |> toCripOption
+    |> tryElseNext  (applyTryRuleCutoff   R1   tryRule1)
+    |> tryElseNext  (applyTryRule         R2   tryRule2)
+    |> tryElseNext  (applyTryRuleCutoff   R3   tryRule3)
+    |> tryElseNext  (applyTryRule         R4   tryRule4) 
+    |> tryElseNext  (applyTryRuleCutoff   R5   tryRule5)
+    |> tryElseNext  (applyTryRuleCutoff   R6   tryRule6)
+    |> tryElseNext  (applyTryRuleCutoff   R7   tryRule7)
+    |> tryElseNext  (applyTryRuleCutoff   R9   tryRule9)
+    |> tryElseNext  (applyTryRuleCutoff   R8   tryRule8)
+    // |> tryElseNext  (applyTryRule         R11' tryRule11') // This can be CUT OFF?? (wrt CRIP prolog)
+    |> tryElseNext  (applyTryRuleCutoff         R11' tryRule11') // This can be CUT OFF?? (wrt CRIP prolog)
+    |> tryElseNext  (applyTryRuleAllCombi R10  tryRule10)
+    // |> tryElseNext  (fun arg -> tryRule11 arg) 
+    |> function
+      | NoneCounter -> 
+        match tryRule11 (gamma, delta) with
+        | ImpossibleCounter
+        | NoneCounter -> NoneCounter
+        | counter -> counter
+      | crip_opt -> crip_opt
+
+let disprove_iterative_deepening max_depth start_depth ((gamma, delta) : CRIPSequent) : CRIP option =
+  let rec helper cur_depth =
+    match disprove_deepening_step cur_depth (gamma, delta) with
+    | NoneCounter ->
+      if cur_depth >= max_depth then None
+      else
+        helper (cur_depth + 1)
+    | ImpossibleCounter -> None
+    | SomeCounter cm -> Some cm
+  helper start_depth
+///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+
+
 let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
   let tryAxiom ((gamma, delta) : CRIPSequent) : CRIP option =
     applyAxiom (gamma, delta)
@@ -255,7 +415,7 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
 
   let tryElseNext (try_rule : CRIPSequent -> CripOption) (crip_opt: CripOption) =
     match crip_opt with
-    | NoneProof -> try_rule (gamma, delta)
+    | NoneCounter -> try_rule (gamma, delta)
     | _ -> crip_opt
 
   let applyTryRuleCutoff (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
@@ -263,9 +423,9 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
     match fits with
     | Some _ ->
       match fits |> Option.map disprove|> Option.flatten|> Option.map rule with
-      | Some crip -> SomeProof crip
-      | None -> ImpossibleProof
-    | None -> NoneProof
+      | Some crip -> SomeCounter crip
+      | None -> ImpossibleCounter
+    | None -> NoneCounter
 
   let applyTryRule (rule: CRIP -> CRIP) (try_rule : CRIPSequent -> Option<CRIPSequent>) ((gamma, delta) : CRIPSequent) : CripOption =
     try_rule (gamma, delta)
@@ -362,6 +522,12 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
   |> tryElseNext  (applyTryRuleAllCombi R10  tryRule10)
   |> tryElseNext  (fun arg -> tryRule11 arg |> toCripOption) 
   |> fromCripOption
+
+
+
+
+
+
 
 
 type WorldTree = B of Set<PredName> * Set<WorldTree>

@@ -1,4 +1,6 @@
 ﻿open ProofSyntax
+open Spectre.Console
+open System.Threading
 (* This function call prints and checks some written proofs *)
 // PrintProofsAndCheck.printProofsAndCheck ()
 
@@ -33,7 +35,7 @@
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
+// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()
@@ -67,6 +69,36 @@ PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* Statistics test*)
 // WriteProofGenerationStatistics.WriteStatisticsForValidSeqeunts 4 2
+// WriteProofGenerationStatistics.WriteStatisticsForValidSeqeuntsInversionTest 30 2
 
 (* LICS exercises*)
 // PrintLICSExercises.PrintLICSExercises ()
+
+AnsiConsole.MarkupLine("[green]Welcome to the Logic Toolbox![/]")
+
+let prompt = SelectionPrompt<string>()
+prompt.Title <- "Choose a tool:"
+prompt.AddChoices([ 
+    "Parser"
+    "Proof Generator"
+    "Countermodel Generator"
+    "Normal Form Tools"
+    "Pretty Printer"
+    "Exit"
+]) |> ignore
+
+// let choice = AnsiConsole.Prompt(prompt)
+// AnsiConsole.MarkupLine($"[blue]You selected:[/] {choice}")
+
+let mutable keepRunning = true
+while keepRunning do
+    let choice =
+      let prompt = SelectionPrompt<string>()
+      prompt.Title <- "Choose a tool:"
+      prompt.AddChoices(["Parser"; "Proof Generator"; "Exit"]) |> ignore
+      AnsiConsole.Prompt(prompt)
+    match choice with
+    | "Parser" -> AnsiConsole.MarkupLine("[green]Parser selected[/]")
+    | "Proof Generator" -> AnsiConsole.MarkupLine("[green]Proof Generator selected[/]")
+    | "Exit" -> keepRunning <- false
+    | _ -> ()
