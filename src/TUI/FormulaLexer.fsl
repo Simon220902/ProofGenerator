@@ -10,15 +10,15 @@ open FSharp.Text.Lexing;;
     %token LPAR RPAR NEG AND OR IMP ALL EXI EQ TOP BOT
 *)
 
-let top = "top"
-let bot = "bot"
-let neg = "~"
-let con = "/\\"
-let dis  = "\\/"
-let imp = "=>"
-let all = "all"
-let exi = "exi"
-let eq  = '='
+let top = "top" | "⊤"
+let bot = "bot" | "⊥"
+let neg = "~" | "¬"
+let con = "/\\" | "∧"
+let dis  = "\\/" | "∨"
+let imp = "=>" | "→"
+let all = "all" | "∀"
+let exi = "exi" | "∃"
+let eq  = "="
 let turnstile = "|-"
 
 rule Token = parse

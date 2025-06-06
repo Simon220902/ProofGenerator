@@ -8,9 +8,11 @@ open FSharp.Text.Parsing
 
 // CHECK THESE PRECEDENCES AND ASSOCIATIVITIES.
 //%nonassoc EQ
+%nonassoc DOT // DOT is the last terminal for both EXI and ALL and therefore determines its precedence.
 %right IMP
-%left CON DIS
-%nonassoc NEG DOT // DOT is the last terminal for both EXI and ALL and therefore determines its precedence.
+%left DIS
+%left CON
+%nonassoc NEG 
 
 
 %start Formula Sequent
