@@ -44,24 +44,8 @@ let runInversionTUI () =
                         let pred_fun_arities = extractPredFunAritiesFromSequent antecedent_map succedent
                         let proof_schema = (pred_fun_arities, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
                         check true proof_schema |> ignore
-                        let prompt = SelectionPrompt<string>()
-                        prompt.Title <- "Choose format to print the proof"
-                        prompt.AddChoices   
-                            (["Terminal syntax"; 
-                            "BoxProver syntax";
-                            "Latex syntax"]) |> ignore
-                        match AnsiConsole.Prompt(prompt) with
-                        | "Terminal syntax" ->
-                            let box_proof = makeBoxProof proof_schema
-                            AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
-                        | "BoxProver syntax" -> 
-                            printfn "%s" (ppBoxProver "InversionProof" proof_schema)
-                            AnsiConsole.MarkupLine("The proof can be checked and loaded using the following link:")
-                            AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
-                        | "Latex syntax" -> 
-                            let box_proof = makeBoxProof proof_schema
-                            printfn "%s" (ppLatexBoxProof box_proof)
-                        | _ -> ()
+                        let proofPrintMethod = chooseProofPrintMethod ()
+                        proofPrintMethod proof_schema
                         if not intuitionistic then
                             AnsiConsole.MarkupLine(sprintf "[yellow]This could not be proven intuitionistically.[/]")
                             let countermodel_confirmation = makeYesNoPrompt "Do you want an intuitionistic counter model?"
@@ -120,24 +104,8 @@ let runClassicalTUI sequent_prover =
                         let pred_fun_arities = extractPredFunAritiesFromSequent antecedent_map succedent
                         let proof_schema = (pred_fun_arities, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
                         check true proof_schema |> ignore
-                        let prompt = SelectionPrompt<string>()
-                        prompt.Title <- "Choose format to print the proof"
-                        prompt.AddChoices   
-                            (["Terminal syntax"; 
-                            "BoxProver syntax";
-                            "Latex syntax"]) |> ignore
-                        match AnsiConsole.Prompt(prompt) with
-                        | "Terminal syntax" ->
-                            let box_proof = makeBoxProof proof_schema
-                            AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
-                        | "BoxProver syntax" -> 
-                            printfn "%s" (ppBoxProver "ClassicalProof" proof_schema)
-                            AnsiConsole.MarkupLine("The proof can be checked and loaded using the following link:")
-                            AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
-                        | "Latex syntax" -> 
-                            let box_proof = makeBoxProof proof_schema
-                            printfn "%s" (ppLatexBoxProof box_proof)
-                        | _ -> ()
+                        let proofPrintMethod = chooseProofPrintMethod ()
+                        proofPrintMethod proof_schema
                     | None ->
                         AnsiConsole.MarkupLine(sprintf "[yellow]No proof found of sequent: %s [/]" (ppSequent antecedent_map succedent))
                         let countermodel_confirmation = makeYesNoPrompt "Do you want a counter model?"

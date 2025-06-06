@@ -20,7 +20,7 @@ let all = "all" | "∀"
 let exi = "exi" | "∃"
 let eq  = "="
 let neq = "≠"
-let turnstile = "|-"
+let turnstile = "|-" | "⊢"
 
 rule Token = parse
     (* Skip whitespace. *)

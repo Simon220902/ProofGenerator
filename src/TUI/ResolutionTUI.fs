@@ -59,24 +59,8 @@ let runResolutionProofGenerationTUI () =
                 | Some proof_schema ->
                     let proof_schema = proof_schema |> ProofNormalization.normalizeProof
                     check true proof_schema |> ignore
-                    let prompt = SelectionPrompt<string>()
-                    prompt.Title <- "Choose format to print the proof"
-                    prompt.AddChoices   
-                        (["Terminal syntax"; 
-                        "BoxProver syntax";
-                        "Latex syntax"]) |> ignore
-                    match AnsiConsole.Prompt(prompt) with
-                    | "Terminal syntax" ->
-                        let box_proof = makeBoxProof proof_schema
-                        AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
-                    | "BoxProver syntax" -> 
-                        printfn "%s" (ppBoxProver "ClassicalProof" proof_schema)
-                        AnsiConsole.MarkupLine("The proof can be checked and loaded using the following link:")
-                        AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
-                    | "Latex syntax" -> 
-                        let box_proof = makeBoxProof proof_schema
-                        printfn "%s" (ppLatexBoxProof box_proof)
-                    | _ -> ()
+                    let proofPrintMethod = chooseProofPrintMethod ()
+                    proofPrintMethod proof_schema
                 | None -> 
                     AnsiConsole.MarkupLine(sprintf "[yellow]No proof found of sequent: %s [/]" (ppSequent antecedent_map succedent))
             | None ->

@@ -41,44 +41,20 @@ let runNormalFormTUISkeleton acronym normalFormFunction =
                 let formula_nf, to_nf_prover, from_nf_prover = normalFormFunction formula
                 printfn "Here is the formula in %s:\n%s" acronym (ppFormula formula_nf)
                 if makeYesNoPrompt "Do you want a proof of equivalence?" then
-                    let proof_to_nf = to_nf_prover (Assumption "Premise")
-                    let proof_from_nf = from_nf_prover (Assumption "Premise")
                     let pred_fun_arities = extractPredFunArities formula
-                    let parameters_to_nf = extractParametersProof (extractParametersFormula formula) proof_to_nf
-                    let parameters_from_nf = extractParametersProof (extractParametersFormula formula_nf) proof_from_nf
-                    let proof_schema_to   = (pred_fun_arities, parameters_to_nf, Map.ofList ["Premise", formula], formula_nf, proof_to_nf) |> normalizeProof
-                    let proof_schema_from = (pred_fun_arities, parameters_from_nf, Map.ofList ["Premise", formula_nf], formula, proof_from_nf) |> normalizeProof
+                    let makeEquivalenceProof prover f_ante f_suc =
+                        let proof = prover (Assumption "Premise")
+                        let parameters = extractParametersProof (extractParametersFormula f_ante) proof
+                        (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof) |> normalizeProof
+                    let proof_schema_to   = makeEquivalenceProof to_nf_prover formula formula_nf
+                    let proof_schema_from = makeEquivalenceProof from_nf_prover formula_nf formula
                     check true proof_schema_to   |> ignore
                     check true proof_schema_from |> ignore
-                    let prompt = SelectionPrompt<string>()
-                    prompt.Title <- "Choose format to print the proof"
-                    prompt.AddChoices   
-                        (["Terminal syntax"; 
-                        "BoxProver syntax";
-                        "Latex syntax"]) |> ignore
-                    match AnsiConsole.Prompt(prompt) with
-                    | "Terminal syntax" ->
-                        let box_proof_to = makeBoxProof proof_schema_to
-                        let box_proof_from = makeBoxProof proof_schema_from
-                        AnsiConsole.MarkupLine(sprintf "[green]The proof to %s:[/]" acronym)
-                        AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof_to))
-                        AnsiConsole.MarkupLine(sprintf "[green]The proof from %s:[/]" acronym)
-                        AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof_from))
-                    | "BoxProver syntax" -> 
-                        AnsiConsole.MarkupLine(sprintf "[green]The BoxProver proof to %s:[/]" acronym)
-                        printfn "%s" (ppBoxProver "NormalFormProof" proof_schema_to)
-                        AnsiConsole.MarkupLine(sprintf "[green]The BoxProver proof from %s:[/]" acronym)
-                        printfn "%s" (ppBoxProver "NormalFormProof" proof_schema_from)
-                        AnsiConsole.MarkupLine("The proofs can be checked and loaded using the following link:")
-                        AnsiConsole.MarkupLine(sprintf "[blue link]https://boxprover.utr.dk/[/]")
-                    | "Latex syntax" ->
-                        AnsiConsole.MarkupLine(sprintf "[green]The Latex proof to %s:[/]" acronym)
-                        let box_proof_to = makeBoxProof proof_schema_to
-                        printfn "%s" (ppLatexBoxProof box_proof_to)
-                        AnsiConsole.MarkupLine(sprintf "[green]The Latex proof to %s:[/]" acronym)
-                        let box_proof_from = makeBoxProof proof_schema_from
-                        printfn "%s" (ppLatexBoxProof box_proof_from)
-                    | _ -> ()
+                    let proofPrintMethod = chooseProofPrintMethod ()
+                    AnsiConsole.MarkupLine(sprintf "[green]The proof to %s:[/]" acronym)
+                    proofPrintMethod proof_schema_to
+                    AnsiConsole.MarkupLine(sprintf "[green]The proof from %s:[/]" acronym)
+                    proofPrintMethod proof_schema_from
             | None ->
                 AnsiConsole.MarkupLine(sprintf "[red]Failed to parse formula: %s [/]" formula_string)
         printfn ""
