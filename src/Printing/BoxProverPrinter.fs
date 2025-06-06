@@ -140,7 +140,9 @@ let rec findTermOfVarSubstitution var var_formula term_formula : Term option  =
 
 let ppBoxProver proof_name (proof_schema : ProofSchema) =
   let (pred_fun_arities, parameters, antecedents, succedent, proof) = proof_schema
-
+  let universal_replacement_var = NewNameFunctions.findFreeBaseName (parameters |> Map.toList |> List.map fst |> Set.ofList) "universal_replacement_term"
+  let universal_replacement_term = Var universal_replacement_var
+  let mutable universal_replacement_term_used = false
   let box_proof = makeBoxProof proof_schema
   let ppIndent i = String.replicate i "  "
   let ppInterval (lnr1,lnr2) = sprintf "l%i" lnr2
@@ -185,7 +187,9 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
       let replacement_term =
         match findTermOfVarSubstitution var var_formula term_formula with
         | Some t -> t
-        | None -> failwithf "Could not find replacement term for l%i" lnr
+        | None -> 
+          universal_replacement_term_used <- true
+          universal_replacement_term//failwithf "Could not find replacement term for l%i" lnr
       sprintf "%s%s%sby exi_i %s l%i %s" lindent (ppF f) rindent (ppTerm replacement_term) lnr line_ending
     | AllE_b lnr ->
       let (var, var_formula) =
@@ -195,7 +199,9 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
       let replacement_term =
         match findTermOfVarSubstitution var var_formula f with
         | Some t -> t
-        | None -> failwithf "Could not find replacement term for l%i" lnr
+        | None -> 
+          universal_replacement_term_used <- true
+          universal_replacement_term//failwithf "Could not find replacement term for l%i, var=%s, var_formula=%s, f=%s" lnr var (ppBoxProverFormula var_formula) (ppBoxProverFormula f)
       sprintf "%s%s%sby all_e %s l%i %s" lindent (ppF f) rindent (ppTerm replacement_term) lnr line_ending
     | AllI_b box -> sprintf "%s%s%sby all_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     | EqI_b -> sprintf "%s%s%sby eq_i %s" lindent (ppF f) rindent line_ending
@@ -220,11 +226,33 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
   // let all_variables =
   //   (Set.unionMany (List.map getAllVariables antecedents_b))
   //   |> Set.union (getAllVariables succedent_b)
+  let (top_lines, bottom_lines) = findBoxLines box_proof
+  let folder (s : string) ((index, (indent, formula, rule)) : (int * (int * Formula_b * Rule))) : string =
+    let s : string =
+      if List.contains index top_lines
+      then sprintf "%s%s(\n" s (ppIndent (indent-1))
+      else s
+    let line_ending : string =
+      if index = box_proof.Length-1 then ".\n"
+      else
+        if List.contains index bottom_lines
+        then sprintf "\n%s);[l%i]\n" (ppIndent (indent-1)) (index+1)
+        else sprintf "; [l%i]\n" (index+1)
+
+    let proof_line : string = ppProofLine line_ending (indent, formula, rule)
+    sprintf "%s%s" s proof_line
+  
+  let proof_string_without_preable = List.fold folder "" (List.indexed box_proof)
+
   let term_arity arity = String.replicate arity "term -> "
   let pred_to_boxprover pn arity =
     sprintf "{%s : %sprop}" pn (term_arity arity)
   let fun_to_boxprover fn arity =
     sprintf "{%s : %sterm}" fn (term_arity arity)
+  let parameters = 
+    if universal_replacement_term_used then
+      Map.add universal_replacement_var Unit parameters
+    else parameters
   let parameter_strings = Map.fold (fun s p _ -> Set.add p s) Set.empty parameters
   let vars_curly_brackets = String.concat "" (Set.map (sprintf "{%s}") parameter_strings) //all_variables)
   let vars_square_brackets = String.concat "" (Set.map (sprintf "[%s]") parameter_strings) //all_variables)
@@ -246,23 +274,8 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
     else ""
   let succedent_str = ppBoxProverFormula succedent_b  
   let preamble : string = sprintf "%sabbrev\n%s : %s\n    proof ( %s |- %s ) =\n%s\n" "%" proof_name curly_brackets_str antecedents_str succedent_str square_brackets_str
-  let (top_lines, bottom_lines) = findBoxLines box_proof
-  let folder (s : string) ((index, (indent, formula, rule)) : (int * (int * Formula_b * Rule))) : string =
-    let s : string =
-      if List.contains index top_lines
-      then sprintf "%s%s(\n" s (ppIndent (indent-1))
-      else s
-    let line_ending : string =
-      if index = box_proof.Length-1 then ".\n"
-      else
-        if List.contains index bottom_lines
-        then sprintf "\n%s);[l%i]\n" (ppIndent (indent-1)) (index+1)
-        else sprintf "; [l%i]\n" (index+1)
 
-    let proof_line : string = ppProofLine line_ending (indent, formula, rule)
-    sprintf "%s%s" s proof_line
-  
-  List.fold folder preamble (List.indexed box_proof)
+  preamble + proof_string_without_preable
   // List.fold (fun (s : string) ((index, (indent, formula, rule)) : (int * (int * Formula_b * Rule))) ->
   //             let s : string =
   //               if List.contains index top_lines
