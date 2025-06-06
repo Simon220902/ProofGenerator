@@ -48,7 +48,7 @@ let runInversionTUI () =
                         proofPrintMethod proof_schema
                         if not intuitionistic then
                             AnsiConsole.MarkupLine(sprintf "[yellow]This could not be proven intuitionistically.[/]")
-                            let countermodel_confirmation = makeYesNoPrompt "Do you want an intuitionistic counter model?"
+                            let countermodel_confirmation = makeYesNoPrompt "Do you want an intuitionistic countermodel?"
                             if countermodel_confirmation then
                                 let antecedents' = List.map replaceNegationWithImplicationBot antecedents
                                 let succedent' = replaceNegationWithImplicationBot succedent
@@ -62,21 +62,17 @@ let runInversionTUI () =
                                         printfn "%s" dot_string
                                         AnsiConsole.MarkupLine("The graph can be loaded using the following link:")
                                         AnsiConsole.MarkupLine(sprintf "[blue link]https://dreampuf.github.io/GraphvizOnline/?engine=dot[/]")
-                                | None -> failwith "No intuitionistic counter model found!!!"
+                                | None -> AnsiConsole.MarkupLine("[red]ERROR: No intuitionistic counter model was found![/]")
                             else ()
                     | None ->
                         AnsiConsole.MarkupLine(sprintf "[yellow]No proof found of sequent: %s [/]" (ppSequent antecedent_map succedent))
-                        let countermodel_confirmation = makeYesNoPrompt "Do you want a counter model?"
+                        let countermodel_confirmation = makeYesNoPrompt "Do you want a classical countermodel?"
                         if countermodel_confirmation then
                             let full_formula = Imp (List.fold (fun prev_formula formula -> Con (prev_formula, formula)) Top antecedents, succedent)
                             match validFormulaUsingTruthTable full_formula with
                             | Some valuation ->
-                                let ppValuation valuation =
-                                    Map.toList valuation
-                                    |> List.map (fun (pn, b) -> sprintf "%s = %s" pn (if b then "T" else "F"))
-                                    |> String.concat ", "
-                                AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent: %s[/]" (ppValuation valuation))
-                            | None -> AnsiConsole.MarkupLine("[red]Failed to find counter model![/]")
+                                AnsiConsole.MarkupLine(sprintf "%s" (ppValuationSequent valuation))
+                            | None -> AnsiConsole.MarkupLine("[red]Failed to find countermodel![/]")
                         else ()
                 | Some string -> AnsiConsole.MarkupLine(sprintf "[red]%s[/]" string)
             | None ->
@@ -108,13 +104,13 @@ let runClassicalTUI sequent_prover =
                         proofPrintMethod proof_schema
                     | None ->
                         AnsiConsole.MarkupLine(sprintf "[yellow]No proof found of sequent: %s [/]" (ppSequent antecedent_map succedent))
-                        let countermodel_confirmation = makeYesNoPrompt "Do you want a counter model?"
+                        let countermodel_confirmation = makeYesNoPrompt "Do you want a countermodel?"
                         if countermodel_confirmation then
                             let full_formula = Imp (List.fold (fun prev_formula formula -> Con (prev_formula, formula)) Top antecedents, succedent)
                             match validFormulaUsingTruthTable full_formula with
                             | Some valuation ->
-                                AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent[/]: %s" (ppValuation valuation))
-                            | None -> AnsiConsole.MarkupLine("[red]Failed to find counter model![/]")
+                                AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent[/]: %s" (ppValuationSequent valuation))
+                            | None -> AnsiConsole.MarkupLine("[red]Failed to find countermodel![/]")
                         else ()
                 | Some string -> AnsiConsole.MarkupLine(sprintf "[red]%s[/]" string)
             | None ->

@@ -24,7 +24,7 @@ let printGuide () =
     AnsiConsole.MarkupLine("[grey]The LaTex proofs that we output use Paul Taylor's latex library \"boxproof\".\nYou can find the necessary documentation on [blue link]https://www.paultaylor.eu/~pt/proofs/[/],\nwhich includes the file \"boxproof.sty\" needed for the proofs.\nIf you want to use the proofs we output, the following should be included in the .tex file:[mediumpurple]\n\t\\usepackage{boxproof}\n\t{\\escapechar-1 \\xdef\\bra{\\string\\{}\\xdef\\ket{\\string\\}}}\n\t\\showboxbreadth 999\n\t\\showboxdepth 999\n\t\\tracingoutput 1\n\t\\def\\elim#1{{{#1}{\\cal E}}}\n\t\\def\\intro#1{{{#1}{\\cal I}}}[/]\nThe LaTex proofs we generate are intendedd for smaller proofs which can fit on one page.\nLarger proofs may exhibit strange behavior.[/]\n")
     continuePrompt ()
     AnsiConsole.MarkupLine("[underline bold]5. How to use GraphViz graphz:[/]")
-    AnsiConsole.MarkupLine("[grey]The intuitionistic counter models are output both as \"WorldTrees\" (see our report) and\ngiven as a graph in the GraphViz DOT language (See [blue link]https://graphviz.org/[/])\nThis can be rendered using a GraphViz rendering engine or for a quick copy-paste inspection using this online renderer: [blue link]https://dreampuf.github.io/GraphvizOnline/?engine=dot[/]\n[/]\n")
+    AnsiConsole.MarkupLine("[grey]The intuitionistic countermodels are output both as \"WorldTrees\" (see our report) and\ngiven as a graph in the GraphViz DOT language (See [blue link]https://graphviz.org/[/])\nThis can be rendered using a GraphViz rendering engine or for a quick copy-paste inspection using this online renderer: [blue link]https://dreampuf.github.io/GraphvizOnline/?engine=dot[/]\n[/]\n")
 
 let runMainTUI () =
     let panel = Panel("[blue bold]Tools for Propositional and Predicate Logic\nby Rasmus Kiel & Simon Lykke Andersen[/]")
@@ -56,7 +56,6 @@ let runMainTUI () =
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Check validity of propositional formulas")
             runFormulaValidityTUI ()
         | "[grey]Use resolution to reason about predicate logic (Work in progress)[/]" ->
-            // AnsiConsole.MarkupLine(sprintf "[red]Not implemented yet![/]")
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Use resolution to reason about predicate logic (Work in progress)")
             runResolutionTUI ()
         | "Exit" -> keepRunning <- false

@@ -40,9 +40,9 @@ let getSpectreTruthTable (formula : Formula) =
 let valid_or_counter_gen_truth_table formula : Unit =
     match validFormulaUsingTruthTable formula with
     | Some valuation ->
-        AnsiConsole.MarkupLine("[red]The formula is not valid.[/]")
+        AnsiConsole.MarkupLine("[red]The formula is not valid as can be seen by the following truth table:[/]")
         AnsiConsole.Write(getSpectreTruthTable formula)
-        AnsiConsole.MarkupLine(ppValuation valuation)
+        AnsiConsole.MarkupLine(ppValuationFormula valuation)
     | None ->
         AnsiConsole.MarkupLine("[green]The formula is valid as can be seen by the following truth table:[/]")
         AnsiConsole.Write(getSpectreTruthTable formula)
@@ -149,15 +149,16 @@ let valid_or_counter_gen_cnf formula : Unit =
             if evalFormula valuation formula then simplePrintClause formula
             else sprintf "[red]%s[/]" (simplePrintClause formula)
 
-    let formula_cnf, _, _ = toCNF formula
+    let formula_cnf, toCNFProver, fromCNFProver = toCNF formula
     match validFormulaUsingCNF formula_cnf with
     | Some valuation ->
-        AnsiConsole.MarkupLine("[red]The formula is not valid.[/]")
+        AnsiConsole.MarkupLine("[red]The formula is not valid as can be seen by the formulas CNF equivalence:[/]")
         AnsiConsole.MarkupLine(markInvalidClause valuation formula_cnf)
-        AnsiConsole.MarkupLine(ppValuation valuation)
+        AnsiConsole.MarkupLine(ppValuationFormula valuation)
     | None ->
         AnsiConsole.MarkupLine("[green]The formula is valid as can be seen by the formulas CNF equivalence:[/]")
         AnsiConsole.MarkupLine(markValidityCNFFormula formula_cnf)
+    printEquivalenceProofsTUI toCNFProver fromCNFProver formula formula_cnf "CNF"
 
 let runFormulaValidityTUISkeleton validity_counter_gen =
     let mutable keepRunning = true

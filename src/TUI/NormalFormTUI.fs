@@ -39,22 +39,8 @@ let runNormalFormTUISkeleton acronym normalFormFunction =
             match parseFormula formula_string with
             | Some formula ->
                 let formula_nf, to_nf_prover, from_nf_prover = normalFormFunction formula
-                printfn "Here is the formula in %s:\n%s" acronym (ppFormula formula_nf)
-                if makeYesNoPrompt "Do you want a proof of equivalence?" then
-                    let pred_fun_arities = extractPredFunArities formula
-                    let makeEquivalenceProof prover f_ante f_suc =
-                        let proof = prover (Assumption "Premise")
-                        let parameters = extractParametersProof (extractParametersFormula f_ante) proof
-                        (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof) |> normalizeProof
-                    let proof_schema_to   = makeEquivalenceProof to_nf_prover formula formula_nf
-                    let proof_schema_from = makeEquivalenceProof from_nf_prover formula_nf formula
-                    check true proof_schema_to   |> ignore
-                    check true proof_schema_from |> ignore
-                    let proofPrintMethod = chooseProofPrintMethod ()
-                    AnsiConsole.MarkupLine(sprintf "[green]The proof to %s:[/]" acronym)
-                    proofPrintMethod proof_schema_to
-                    AnsiConsole.MarkupLine(sprintf "[green]The proof from %s:[/]" acronym)
-                    proofPrintMethod proof_schema_from
+                AnsiConsole.MarkupLine(sprintf "[green]Here is the formula in %s:[/]\n%s" acronym (ppFormula formula_nf))
+                printEquivalenceProofsTUI to_nf_prover from_nf_prover formula formula_nf acronym
             | None ->
                 AnsiConsole.MarkupLine(sprintf "[red]Failed to parse formula: %s [/]" formula_string)
         printfn ""

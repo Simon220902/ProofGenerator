@@ -1,8 +1,15 @@
 module TUIUtilityFunctions
 
 open Spectre.Console
-
 open System
+open BoxProofSyntax
+open BoxProverPrinter
+open LatexGenerator
+open LambdaPrettyPrinter
+open ProofSyntax
+open ProofUtilityFunctions
+open ProofNormalization
+open ProofChecker
 
 let continuePrompt () =
     AnsiConsole.MarkupLine("[yellow]Press [green]Enter[/] to continue...[/]")
@@ -23,13 +30,14 @@ let ppValuation valuation =
     Map.toList valuation
     |> List.map (fun (pn, b) -> sprintf "%s = %s" pn (if b then "[green]T[/]" else "[red]F[/]"))
     |> String.concat ", "
-    |> sprintf "A valuation disproving the sequent: %s"
 
-open ProofChecker
-open BoxProofSyntax
-open BoxProverPrinter
-open LatexGenerator
-open LambdaPrettyPrinter
+let ppValuationSequent valuation =
+    ppValuation valuation
+    |> sprintf "Here's a valuation disproving the sequent: %s"
+
+let ppValuationFormula valuation =
+    ppValuation valuation
+    |> sprintf "Here's a valuation for which the formula is not valid: %s"
 
 let chooseProofPrintMethod () =
     let prompt = SelectionPrompt<string>()
@@ -58,3 +66,21 @@ let chooseProofPrintMethod () =
         fun proof_schema ->
             let box_proof = makeBoxProof proof_schema
             AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
+
+let makeEquivalenceProofTUI prover f_ante f_suc =
+    let pred_fun_arities = extractPredFunArities f_ante
+    let proof = prover (Assumption "Premise")
+    let parameters = extractParametersProof (extractParametersFormula f_ante) proof
+    (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof) |> normalizeProof
+
+let printEquivalenceProofsTUI to_nf_prover from_nf_prover formula formula_nf acronym =
+    if makeYesNoPrompt "Do you want a proof of equivalence?" then
+        let proof_schema_to   = makeEquivalenceProofTUI to_nf_prover formula formula_nf
+        let proof_schema_from = makeEquivalenceProofTUI from_nf_prover formula_nf formula
+        check true proof_schema_to   |> ignore
+        check true proof_schema_from |> ignore
+        let proofPrintMethod = chooseProofPrintMethod ()
+        AnsiConsole.MarkupLine(sprintf "[green]The proof to %s:[/]" acronym)
+        proofPrintMethod proof_schema_to
+        AnsiConsole.MarkupLine(sprintf "[green]The proof from %s:[/]" acronym)
+        proofPrintMethod proof_schema_from
