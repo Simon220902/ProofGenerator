@@ -81,21 +81,21 @@ let rec ppTerm = function
   | Fun (fn, terms) -> sprintf "%s(%s)" fn (String.concat "," (List.map ppTerm terms))
 
 let ppFormula f =
-  let rec ppFormulaHelper f =
+  let rec ppFormulaHelper f right_most =
     let ppF = addNecessaryParen f
     match f with
     | Top -> "⊤"
     | Bot -> "⊥"
     | Neg (Eq  (t1, t2)) -> sprintf "%s ≠ %s" (ppTerm t1) (ppTerm t2)
-    | Neg f' -> sprintf "¬%s" (ppF f' Right)
-    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF f1 Left) (ppF f2 Right) //⋀ ∧
-    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF f1 Left) (ppF f2 Right) //⋁ ∨
-    | Imp (f1, f2) -> sprintf "%s → %s" (ppF f1 Left) (ppF f2 Right) 
+    | Neg f' -> sprintf "¬%s" (ppF right_most f' Right)
+    | Con (f1, f2) -> sprintf "%s ∧ %s" (ppF false f1 Left) (ppF right_most f2 Right) //⋀ ∧
+    | Dis (f1, f2) -> sprintf "%s ∨ %s" (ppF false f1 Left) (ppF right_most f2 Right) //⋁ ∨
+    | Imp (f1, f2) -> sprintf "%s → %s" (ppF false f1 Left) (ppF right_most f2 Right)
     | Pred (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))
       else pn
-    | All (x, f) -> sprintf "∀%s. %s" (fst x) (ppF f Right)
-    | Exi (x, f) -> sprintf "∃%s. %s" (fst x) (ppF f Right)
+    | All (x, f) -> sprintf "∀%s. %s" (fst x) (ppF right_most f Right)
+    | Exi (x, f) -> sprintf "∃%s. %s" (fst x) (ppF right_most f Right)
     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
 
   (*
@@ -114,15 +114,15 @@ let ppFormula f =
   (P /\ Q) /\ R
   *)
 
-  and addNecessaryParen outer_f inner_f pos = 
+  and addNecessaryParen outer_f right_most inner_f pos = 
     let precedence = function
-      | Top | Bot | Pred _ -> 5
-      | Eq _ -> 4
-      | Neg _ -> 3
-      | All _ | Exi _ -> 3
-      | Con _ -> 2
+      | Top | Bot | Pred _ -> 6
+      | Eq _ -> 5
+      | Neg _ -> 4
+      | Con _ -> 3
       | Dis _ -> 2
       | Imp _ -> 1
+      | All _ | Exi _ -> 0
     let associativity = function
       | Top | Bot | Pred _ -> NonAssociative
       | Neg _ -> NonAssociative 
@@ -131,21 +131,18 @@ let ppFormula f =
       | Dis _ -> LeftAssociative
       | Imp _ -> RightAssociative
       | All _ | Exi _ -> NonAssociative
-    let same_connective f1 f2 =
-      match (f1, f2) with
-      | (Neg _, Neg _) | (Con _, Con _)
-      | (Dis _, Dis _) | (Imp _, Imp _) -> true
-      | _ -> false
     let outer_p = precedence outer_f
     let inner_p = precedence inner_f
-    let str = ppFormulaHelper inner_f
-    if inner_p < outer_p then "(" + str + ")" 
-    elif not (same_connective outer_f inner_f) && inner_p = outer_p && not (associativity outer_f = NonAssociative) then "(" + str + ")"
-    elif same_connective outer_f inner_f && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
-    elif same_connective outer_f inner_f && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
-    else str
+    let str = ppFormulaHelper inner_f right_most
+    match inner_f with
+      | All _ | Exi _ when right_most -> str
+      | _ -> 
+        if inner_p < outer_p then "(" + str + ")" 
+        elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
+        elif inner_p = outer_p && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
+        else str
   
-  ppFormulaHelper f
+  ppFormulaHelper f true
 
 let ppSequent (antecedents : Map<AssumpName, Formula>) (succedent : Formula) =
   let antecedents_str =

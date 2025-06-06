@@ -60,10 +60,10 @@ let precedence_b = function
   | Top_b | Bot_b | Pred_b _ -> 6
   | Eq_b _ -> 5
   | Neg_b _ -> 4
-  | Con_b _ -> 2
+  | Con_b _ -> 3
   | Dis_b _ -> 2
   | Imp_b _ -> 1
-  | All_b _ | Exi_b _ -> 4
+  | All_b _ | Exi_b _ -> 0
   | _ -> 7
 
 let associativity = function
@@ -77,8 +77,8 @@ let associativity = function
   | _ -> NonAssociative
 
 let ppFormula_b f =
-  let rec ppFormulaHelper f =
-    let ppF = addNecessaryParen f
+  let rec ppFormulaHelper f i =
+    let ppF = addNecessaryParen (i+1) f
     match f with
     | Top_b -> "⊤"
     | Bot_b -> "⊥"
@@ -95,22 +95,20 @@ let ppFormula_b f =
     | Variable_b var_name -> var_name
     | Unknown -> "???"
 
-  and addNecessaryParen outer_f inner_f pos = 
-    let same_connective f1 f2 =
-      match (f1, f2) with
-      | (Neg_b _, Neg_b _) | (Con_b _, Con_b _)
-      | (Dis_b _, Dis_b _) | (Imp_b _, Imp_b _) -> true
-      | _ -> false
+   and addNecessaryParen i outer_f inner_f pos = 
     let outer_p = precedence_b outer_f
     let inner_p = precedence_b inner_f
-    let str = ppFormulaHelper inner_f
-    if inner_p < outer_p then "(" + str + ")" 
-    elif not (same_connective outer_f inner_f) && inner_p = outer_p && not (associativity outer_f = NonAssociative) then "(" + str + ")"
-    elif same_connective outer_f inner_f && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
-    elif same_connective outer_f inner_f && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
-    else str
-  
-  ppFormulaHelper f
+    let str = ppFormulaHelper inner_f i
+    match inner_f with
+    | All_b _ | Exi_b _ -> 
+      if pos = Right && i = 1 then str
+      else "(" + str + ")"
+    | _ -> 
+      if inner_p < outer_p then "(" + str + ")" 
+      elif inner_p = outer_p && associativity inner_f = RightAssociative && pos = Left then "(" + str + ")"
+      elif inner_p = outer_p && associativity inner_f = LeftAssociative && pos = Right then "(" + str + ")"
+      else str
+  ppFormulaHelper f 0
 
 let ppInterval (line_nr1, line_nr2) = sprintf "%d-%d" line_nr1 line_nr2
 
