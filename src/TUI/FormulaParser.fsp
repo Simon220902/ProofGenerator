@@ -3,7 +3,7 @@ open FSharp.Text.Parsing
 %}
 
 %token <string> ID
-%token LPAR RPAR COMMA DOT NEG CON DIS IMP ALL EXI EQ TOP BOT TURNSTILE
+%token LPAR RPAR COMMA DOT NEG CON DIS IMP ALL EXI EQ NEQ TOP BOT TURNSTILE
 %token EOF
 
 // CHECK THESE PRECEDENCES AND ASSOCIATIVITIES.
@@ -43,6 +43,7 @@ Formula : TOP                { ProofSyntax.Top }
         | ALL ID DOT Formula  { ProofSyntax.All (($2, ProofSyntax.Unit), $4) }
         | EXI ID DOT Formula  { ProofSyntax.Exi (($2, ProofSyntax.Unit), $4) }
         | Term EQ Term        { ProofSyntax.Eq ($1, $3) }
+        | Term NEQ Term        { ProofSyntax.Neg (ProofSyntax.Eq ($1, $3)) }
         | LPAR Formula RPAR  { $2 }
 ;
 Term    : ID                 { ProofSyntax.Var ($1) } 
