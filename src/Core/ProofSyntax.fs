@@ -55,7 +55,7 @@ type Proof =
   | AllE  of Proof * Term                             // Gamma |- All x. P ; t                          ==>  P[t/x]
   | AllI  of ((VarName * Sort) * Proof) * VarName              // (x' ; Gamma |- P[x'/x]) ; x                    ==>  All x. P
   | EqI   of Term                                     // t                                              ==>  t = t
-  | EqE   of (Formula * VarName) * Proof * Proof      // (P ; x) ; Gamma |- t1 = t2 ; Gamma |- P[t1/x]  ==>  P[t2/x]
+  | EqE   of (VarName * Formula) * Proof * Proof      // (P ; x) ; Gamma |- t1 = t2 ; Gamma |- P[t1/x]  ==>  P[t2/x]
   
   // Proof_A     ImpI(Assume A, Proof_B_Assuming_A)
   // Gamma |- A, Gamma |- A => B

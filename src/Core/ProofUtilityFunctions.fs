@@ -161,7 +161,7 @@ let extractParametersProof  (introduced : Set<VarName>) (proof : Proof) : Map<Va
         Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersFormula f]
       | ExiE  (f, p1, (v_n, p2)) -> 
         Set.union (extractParametersProof introduced p1) (extractParametersProof (Set.add v_n introduced) p2)
-      | EqE  ((f, v_n), p1, p2) ->
+      | EqE  ((v_n, f), p1, p2) ->
         extractParametersProof introduced p1
       | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
         Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersProof introduced p3]
@@ -193,7 +193,7 @@ let rec extractAllVariableNames proof =
     | AllE  (p1, t) ->  Set.union (extractAllVariableNames p1) (extractVariablesTerm t)
     | AllI  (((vn1, _), p1), vn2) -> Set.union (Set.ofList [vn1; vn2]) (extractAllVariableNames p1) 
     | EqI   t -> extractVariablesTerm t         
-    | EqE   ((_, vn), p1, p2) -> 
+    | EqE   ((vn, _), p1, p2) -> 
         Set.add vn (Set.union (extractAllVariableNames p1) (extractAllVariableNames p2))
 
 let rec getFormulaSize f =

@@ -258,7 +258,7 @@ type TestProofCheckerSomeProofs () =
         let antecedents = Map.ofList [("Prem", assumption_f)]
         let succedent = Eq (Fun ("0", []), Var "x")
         let proof =
-            EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
+            EqE (("y'", Eq (Var "y'", Var "x")), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
         let result = check false (pred_fun_arities, Map.ofList ["x", Unit; "y", Unit], antecedents, succedent, proof)
         Assert.Null result 
 
