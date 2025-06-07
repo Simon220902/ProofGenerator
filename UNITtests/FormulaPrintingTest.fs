@@ -23,7 +23,7 @@ type FormulaPrintingTest () =
     
     [<Test>]
     member this.TestRoundTrip1000RandomPredicateLogicFormula () =
-        for i=0 to 1000 do
+        for i = 0 to 1000 do
             let rng = Random(i)
             let formula = FormulaGenerator.generatorMediumPredicateLogicFormula rng
             let formula_string = ppFormula formula
@@ -32,7 +32,7 @@ type FormulaPrintingTest () =
             | Some formula_parsed ->
                 Assert.AreEqual (formula, formula_parsed)
             | None -> Assert.Fail()
-
+    
     [<Test>]
     member this.TestCon1 () = 
         let formula = Con (Con(P, Q), P)

@@ -60,7 +60,7 @@ type TestImplFreeProofs () =
 
             let result_to_impl_free = check true (pred_fun_arities, parameters, antecedents_to_impl_free, succedent, proof_to_impl_free)
             let result_from_impl_free = check true (pred_fun_arities, parameters, antecedents_from_impl_free, formula, proof_from_impl_free)
-
+            Assert.AreEqual (validFormulaUsingTruthTable formula, validFormulaUsingTruthTable succedent)
             Assert.IsNull result_to_impl_free
             Assert.IsNull result_from_impl_free
     
@@ -140,7 +140,7 @@ type TestNNFProof () =
 
             let result_to_NNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", formula)], succedent, proof_to_NNF)
             let result_from_NNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", succedent)], formula, proof_from_NNF)
-
+            Assert.AreEqual (validFormulaUsingTruthTable formula, validFormulaUsingTruthTable succedent)
             Assert.IsNull result_to_NNF
             Assert.IsNull result_from_NNF
 
@@ -242,7 +242,7 @@ type TestCNFProof () =
 
             let result_to_CNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", formula)], succedent, proof_to_CNF)
             let result_from_CNF = check true (pred_fun_arities, parameters, Map.ofList [("Premise", succedent)], formula, proof_from_CNF)
-
+            Assert.AreEqual (validFormulaUsingTruthTable formula, validFormulaUsingTruthTable succedent)
             Assert.IsNull result_to_CNF
             Assert.IsNull result_from_CNF
     

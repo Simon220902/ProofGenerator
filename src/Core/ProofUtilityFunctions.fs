@@ -38,7 +38,7 @@ let extractPredFunArities formula : Map<Name, Option<Sort> * List<Sort>> =
       extractFromTerm m1 t2
   extractFromFormula Map.empty formula
 
-let extractPredFunAritiesFromSequent antecedent_map succedent = 
+let extractPredFunAritiesFromSequent antecedent_map succedent =
   Map.fold (fun pred_fun_arities _ f ->
     extractPredFunArities f |>
     Map.fold (fun pred_fun_arities name (sort_opt, sorts) ->
@@ -47,6 +47,7 @@ let extractPredFunAritiesFromSequent antecedent_map succedent =
       | None -> Map.add name (sort_opt, sorts) pred_fun_arities
     ) pred_fun_arities
   ) (extractPredFunArities succedent) antecedent_map
+  
 
 let rec replaceNegationWithImplicationBot f =
   let rni = replaceNegationWithImplicationBot

@@ -36,10 +36,16 @@ let generateRandomFormula (rng : Random) terms preds var_names max_depth first_o
     gen max_depth
 
 let generatorMediumPredicateLogicFormula rng =
+    let rec allPermutations lst =
+        match lst with
+        | [] -> [[]]
+        | elm :: rst ->
+            List.fold (fun acc map -> acc @ List.map (fun elm2 -> map :: elm2) (allPermutations rst)) [] elm
+
     let var_names = ["x"; "y"; "z"; "t"; "u"]
     let terms_vars = var_names |> List.map (fun vn -> Var vn)
     let pred_names = ["P"; "Q"; "R"; "S"; "T"; "U"]
-    let preds = pred_names |> List.collect (fun pn -> terms_vars |> List.map (fun t -> Pred (pn, [t])))
+    let preds = List.collect (fun arity -> List.map (fun pn -> pn, arity) pred_names) [0; 1; 2; 3] |> List.collect (fun (pn, arity) -> (allPermutations (List.replicate arity terms_vars)) |> List.map (fun terms -> Pred (sprintf "%s%i" pn arity, terms)))
     let parameters = var_names |> List.map (fun x -> x, Unit)
     let max_depth = 8
     generateRandomFormula rng terms_vars preds parameters max_depth true

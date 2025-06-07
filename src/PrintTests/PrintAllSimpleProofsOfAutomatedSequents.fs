@@ -77,13 +77,13 @@ let testSequentMaximal premise succedent : testCount * int * int =
         |> List.map (fun (assump_name, formula) -> (formula, Assumption assump_name))
         |> Map.ofList
 
-    let intuitionistic_proof_opt = iterativeDeepeningWithProof max_depth proof_refs succedent
-    let classical_proof_opt = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+    let intuitionistic_proof_opt         = iterativeDeepeningWithProof max_depth proof_refs succedent
+    let classical_proof_opt              = iterativeDeepeningWithProofClassical max_depth proof_refs succedent
     let intuitionistic_counter_model_opt = disprove (gamma, delta) |> Option.map makeCounterModel
-    let classic_counter_model_tt_opt = validFormulaUsingTruthTable (Imp (premise, succedent))
-    let classic_counter_model_cnf_opt = validFormulaUsingCNF (Imp (premise, succedent))
-    let classical_cnf_proof_opt = constructProofCNF proof_refs succedent
-    let classical_LICS_proof_opt = constructProofLICS proof_refs succedent
+    let classic_counter_model_tt_opt     = validFormulaUsingTruthTable (Imp (premise, succedent))
+    let classic_counter_model_cnf_opt    = validFormulaUsingCNF (Imp (premise, succedent))
+    let classical_cnf_proof_opt          = constructProofCNF proof_refs succedent
+    let classical_LICS_proof_opt         = constructProofLICS proof_refs succedent
     match intuitionistic_proof_opt, classical_proof_opt, classical_cnf_proof_opt, classical_LICS_proof_opt, classic_counter_model_tt_opt, classic_counter_model_cnf_opt, intuitionistic_counter_model_opt with
     | Some intuitionistic_proof, Some classical_proof, Some cnf_proof, Some lics_proof, None, None, None -> 
         check false (pred_fun_arities, parameters, antecedents, succedent, intuitionistic_proof)

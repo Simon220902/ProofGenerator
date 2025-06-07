@@ -2,7 +2,9 @@
 *.json
 *.pbd
 coverage-report/*
-*/*/TestResults/*
+*/TestResults/*
+*/generated/*
+
 
 */obj/*
 */*/obj/*
