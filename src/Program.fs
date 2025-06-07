@@ -33,7 +33,7 @@
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
 // PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
 // PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
+PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
 
 (* JSON Experiment *)
 // JSONFormula.tryItOut()
@@ -64,6 +64,8 @@
 // RiegerNishimuraExperiment.printCannonicalCounterModels ()
 // RiegerNishimuraExperiment.checkTheorem4 ()
 // RiegerNishimuraExperiment.compareCannonicalToCrip ()
+//(((P → Q) ∧ (Q → R)) ∧ (R → S)) → (P → S)
+//((P → Q) ∧ (Q → R)) → (P → R)//((P=>Q)/\(Q=>R))=>(P=>R)
 
 (* Statistics test*)
 // WriteProofGenerationStatistics.WriteStatisticsForValidSeqeunts 4 2
@@ -74,4 +76,5 @@
 (* Formula Parser *)
 // FormulaParserInteractive.simpleInteractive ()
 
-MainTUI.runMainTUI()
+// WriteProofGenerationStatistics.WriteStatisticsForValidSeqeuntsInversionTest 15 2
+// MainTUI.runMainTUI()
