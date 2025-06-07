@@ -63,6 +63,9 @@
     <Compile Include="PrintTests/PrintLICSExercises.fs" />
     <Compile Include="PrintTests/WriteTimeStatisticsForCNFandTruthTable.fs" />
     <Compile Include="PrintTests/FormulaParserInteractive.fs" />
+
+
+    <Compile Include="PrintTests/PNFTestThatFailsProofChecking.fs" />
     
     <Compile Include="TUI/TUIUtilityFunctions.fs" />
     <Compile Include="TUI/ProofTUI.fs" />

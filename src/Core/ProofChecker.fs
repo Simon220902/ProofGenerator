@@ -206,8 +206,6 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
     | not_all_f -> raise (CheckingError ("Antecedent to AllE was not a universal quantifier", active_assumptions, proof, Some not_all_f))
 
   | AllI (((x', x'_sort), proof), x) ->
-    // x' is not in set of parameters (delta), f.
-
     match Map.tryFind x' parameters with
     | Some _ -> raise (CheckingError (sprintf "Variable %s was not a fresh variable" x', active_assumptions, proof, None))
     | None ->

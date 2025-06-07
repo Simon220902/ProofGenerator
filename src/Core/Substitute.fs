@@ -3,6 +3,8 @@ module Substitute
 open ProofSyntax
 open OccursFreeIn
 
+exception SubstitutionError of string
+
 // Returns [term/var]f
 let rec termSub (term : Term) (var : VarName) term' =
     let termSub = termSub term var
@@ -25,14 +27,8 @@ let rec substitute (term : Term) (var : VarName) (f : Formula) : Formula =
   | Pred (pred_name, terms) -> Pred (pred_name, List.map (termSub term var) terms)
   | All ((var_name, _), f') when var_name = var -> f    
   | Exi ((var_name, _), f') when var_name = var -> f
-  | All ((var_name, sort), f') when occursFreeInTerm var_name term ->
-    let var_name' = pickFreeName var_name term f'
-    let f'' = substitute (Var var_name') var_name f' // f'' = f'[var_name' / var_name]
-    All ((var_name', sort), substitute term var f'') // All var_name'. (f''[term / var_name])
-  | Exi ((var_name, sort), f') when occursFreeInTerm var_name term ->
-    let var_name' = pickFreeName var_name term f'
-    let f'' = substitute (Var var_name') var_name f'
-    Exi ((var_name', sort), substitute term var f'')
+  | All ((var_name, sort), f') // Disallow capturing substitutions.
+  | Exi ((var_name, sort), f') when occursFreeInTerm var_name term && occursFreeIn var f' -> raise (SubstitutionError (sprintf "Tried to make Capturing Substitution: [%s/%s](%s) [Disallowed since the bound variable %s occurs free in the substitution term %s and the variable being substituted %s occurs free in the formula %s]" (ppTerm term) var (ppFormula f) var_name (ppTerm term) var (ppFormula f)))
   | All (var_name, f') -> All (var_name, sub f')
   | Exi (var_name, f') -> Exi (var_name, sub f') 
   | Eq  (t1, t2) -> Eq (termSub term var t1, termSub term var t2)

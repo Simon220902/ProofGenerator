@@ -145,29 +145,39 @@ type TestSubstitute () =
     [<Test>]
     member this.Test16 () =
         let formula = All (("x", Unit), Pred ("P", [Var "y"; Var "x"]))
-        let expected = All (("x'", Unit), Pred ("P", [Var "x"; Var "x'"]))
         let term = Var "x"
         let v    = "y"
-        let result = substitute term v formula
-        Assert.AreEqual(expected, result)
+        try
+            let result = substitute term v formula
+            Assert.Fail()
+        with
+        | SubstitutionError _ -> Assert.Pass()
+        | _ -> Assert.Fail()
+
 
     [<Test>]
     member this.Test17 () =
         let formula = Exi (("x", Unit), Exi (("x'", Unit), Pred ("P", [Var "y"; Var "x"; Var "x'"])))
-        let expected = Exi (("x''", Unit), Exi(("x'''", Unit), Pred ("P", [Fun ("f", [Var "x" ; Var "x'"]); Var "x''"; Var "x'''"])))
         let term = Fun ("f", [Var "x" ; Var "x'"])
         let v    = "y"
-        let result = substitute term v formula
-        Assert.AreEqual(expected, result)
+        try
+            let result = substitute term v formula
+            Assert.Fail()
+        with
+        | SubstitutionError _ -> Assert.Pass()
+        | _ -> Assert.Fail()
     
     [<Test>]
     member this.Test18 () =
         let formula = All (("x", Unit), All(("x'", Unit), Pred ("P", [Var "y";Var "x";Var "x'"])))
-        let expected = All (("x'", Unit), All(("x''", Unit), Pred ("P", [Fun ("f", [Var "x"]); Var "x'"; Var "x''"])))
         let term = Fun ("f", [Var "x"])
         let v    = "y"
-        let result = substitute term v formula
-        Assert.AreEqual(expected, result)
+        try
+            let result = substitute term v formula
+            Assert.Fail()
+        with
+        | SubstitutionError _ -> Assert.Pass()
+        | _ -> Assert.Fail()
 
     [<Test>]
     member this.Test19 () =
