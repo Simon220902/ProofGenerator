@@ -19,7 +19,7 @@ let imp = "=>" | "→"
 let all = "all" | "∀"
 let exi = "exi" | "∃"
 let eq  = "="
-let neq = "≠"
+let neq = "!=" | "≠"
 let turnstile = "|-" | "⊢"
 
 rule Token = parse
