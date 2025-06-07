@@ -35,34 +35,14 @@ let generateRandomFormula (rng : Random) terms preds var_names max_depth first_o
 
     gen max_depth
 
-let generatorMediumFormula () =
-    let rng = Random()
-    let terms = [Var "a"; Var "b"; Var "c"; Var "d"; Var "e"; Var "f"]
-    let preds = [Pred ("P", []); Pred ("Q", []); Pred ("R", []); Pred ("S", []); Pred ("T", []); Pred ("U", [])]
-    let var_names = ["x"; "y"; "z"; "t"; "u"] |> List.map (fun x -> x, Unit)
+let generatorMediumPredicateLogicFormula rng =
+    let var_names = ["x"; "y"; "z"; "t"; "u"]
+    let terms_vars = var_names |> List.map (fun vn -> Var vn)
+    let pred_names = ["P"; "Q"; "R"; "S"; "T"; "U"]
+    let preds = pred_names |> List.collect (fun pn -> terms_vars |> List.map (fun t -> Pred (pn, [t])))
+    let parameters = var_names |> List.map (fun x -> x, Unit)
     let max_depth = 8
-    generateRandomFormula rng terms preds var_names max_depth false
-
-let generatorSmallFormula () =
-    let rng = Random()
-    let terms = [Var "a"; Var "b"; Var "c"; Var "d"; Var "e"; Var "f"]
-    let preds = [Pred ("P", []); Pred ("Q", []); Pred ("R", [])]
-    let var_names = ["x"; "y"; "z"; "t"; "u"] |> List.map (fun x -> x, Unit)
-    let max_depth = 4
-    generateRandomFormula rng terms preds var_names max_depth false
-
-let generateNValidFormulas generator n =
-    let rec generateNValidFormulasHelper n' (lst : Formula list) =
-        if lst.Length = n' then lst
-        else
-            let f = generator ()
-            if validFormulaUsingTruthTable f |> Option.isNone then generateNValidFormulasHelper (n'-1) (f::lst)
-            else generateNValidFormulasHelper n' lst
-    generateNValidFormulasHelper n []
-
-let genNValidMediumFormula = generateNValidFormulas generatorMediumFormula
-
-let genNValidSmallFormula = generateNValidFormulas generatorSmallFormula
+    generateRandomFormula rng terms_vars preds parameters max_depth true
 
 let generateAllFormulas depth predicates =
     let rec fh depth =

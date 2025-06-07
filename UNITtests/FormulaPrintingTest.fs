@@ -25,13 +25,7 @@ type FormulaPrintingTest () =
     member this.TestRoundTrip1000RandomPredicateLogicFormula () =
         for i=0 to 1000 do
             let rng = Random(i)
-            let var_names = ["x"; "y"; "z"; "t"; "u"]
-            let terms_vars = var_names |> List.map (fun vn -> Var vn)
-            let pred_names = ["P"; "Q"; "R"; "S"; "T"; "U"]
-            let preds = pred_names |> List.collect (fun pn -> terms_vars |> List.map (fun t -> Pred (pn, [t])))
-            let parameters = var_names |> List.map (fun x -> x, Unit)
-            let max_depth = 8
-            let formula = FormulaGenerator.generateRandomFormula rng terms_vars preds parameters max_depth true
+            let formula = FormulaGenerator.generatorMediumPredicateLogicFormula rng
             let formula_string = ppFormula formula
             let formula_parsed_opt = parseFormula formula_string
             match formula_parsed_opt with

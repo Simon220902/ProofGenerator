@@ -25,37 +25,55 @@ type TestExtractTakenNamesP () =
 
 [<TestFixture>]
 type TestRenaming () =
+    let makeEquivalenceProofTesting prover f_ante f_suc =
+        let pred_fun_arities = extractPredFunArities f_ante
+        let proof = prover (Assumption "Premise")
+        let parameters = extractParametersProof (extractParametersFormula f_ante) proof
+        (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
     [<Test>]
     member this.TestRenamingEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
-        let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
-        let proof_to_renaming = toRenamed (Assumption "Premise")
-        let proof_from_renaming = fromRenamed (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
-        let parameters_to_renaming = extractParametersProof (extractParametersFormula f) proof_to_renaming
-        let parameters_from_renaming = extractParametersProof (extractParametersFormula f_renamed) proof_from_renaming
-        let result_to_renaming   = check true (pred_fun_arities, parameters_to_renaming, Map.ofList ["Premise", f], f_renamed, proof_to_renaming)
-        let result_from_renaming = check true (pred_fun_arities, parameters_from_renaming, Map.ofList ["Premise", f_renamed], f, proof_from_renaming)
-
-        Assert.IsNull result_to_renaming
-        Assert.IsNull result_from_renaming
+            let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
+            let proof_schema_to   = makeEquivalenceProofTesting toRenamed f f_renamed
+            let proof_schema_from = makeEquivalenceProofTesting fromRenamed f_renamed f
+            check true proof_schema_to |> Assert.IsNull 
+            check true proof_schema_from |> Assert.IsNull
+    
+    [<Test>]
+    member this.TestRenamingEquivalenceProofs1000Random () = 
+        for i=0 to 1000 do
+            let rng = Random(i)
+            let f = FormulaGenerator.generatorMediumPredicateLogicFormula rng
+            let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
+            let proof_schema_to   = makeEquivalenceProofTesting toRenamed f f_renamed
+            let proof_schema_from = makeEquivalenceProofTesting fromRenamed f_renamed f
+            let (_, _, _, _, proof) = proof_schema_from
+            check true proof_schema_to |> Assert.IsNull 
+            // try
+            check true proof_schema_from 
+            |> Assert.IsNull
+            // with
+            //     _ ->
+            //         printfn "%A" proof//(proof_schema_from |> makeBoxProof |> ppBoxProof)
+            //         printfn "%s" (proof_schema_from |> makeBoxProof |> ppBoxProof)
+            //         Assert.Fail()
 
 [<TestFixture>]
 type TestPNF () =
     [<Test>]
     member this.TestPNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
-        let f_PNF, toPNF, fromPNF = toPNF f
-        let proof_to_PNF = toPNF (Assumption "Premise")
-        let proof_from_PNF = fromPNF (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
-        let parameters_to_PNF = extractParametersProof (extractParametersFormula f) proof_to_PNF
-        let parameters_from_PNF = extractParametersProof (extractParametersFormula f_PNF) proof_from_PNF
-        let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
-        let result_from_PNF = check true (pred_fun_arities, parameters_from_PNF, Map.ofList ["Premise", f_PNF], f, proof_from_PNF)
+            let f_PNF, toPNF, fromPNF = toPNF f
+            let proof_to_PNF = toPNF (Assumption "Premise")
+            let proof_from_PNF = fromPNF (Assumption "Premise")
+            let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
+            let parameters_to_PNF = extractParametersProof (extractParametersFormula f) proof_to_PNF
+            let parameters_from_PNF = extractParametersProof (extractParametersFormula f_PNF) proof_from_PNF
+            let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
+            let result_from_PNF = check true (pred_fun_arities, parameters_from_PNF, Map.ofList ["Premise", f_PNF], f, proof_from_PNF)
 
-        Assert.IsNull result_to_PNF
-        Assert.IsNull result_from_PNF
+            Assert.IsNull result_to_PNF
+            Assert.IsNull result_from_PNF
 
     [<Test>]
     member this.DifficultTest () =
