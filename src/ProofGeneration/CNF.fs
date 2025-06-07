@@ -41,7 +41,7 @@ let clausify (formula: Formula) : Clause List =
 let toIFF f : Formula * (Proof -> Proof) * (Proof -> Proof) = 
     let rec toIFFFormula formula = 
         match formula with
-        | Top | Bot | Pred _ -> formula
+        | Top | Bot | Pred _ | Eq _-> formula
         | Neg f -> Neg (toIFFFormula f)
         | Con (f1, f2) -> Con (toIFFFormula f1, toIFFFormula f2)
         | Dis (f1, f2) -> Dis (toIFFFormula f1, toIFFFormula f2)
@@ -153,6 +153,7 @@ let toNNF f : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toNNFFormula formula =
         match formula with
         | Neg Top | Neg Bot | Top | Bot | Pred (_, _)
+        | Eq _ | Neg (Eq _)
         | Neg (Pred (_, _)) -> formula
         | Neg (Neg f) -> toNNFFormula f
         | Con (f1, f2) -> Con (toNNFFormula f1, toNNFFormula f2)
@@ -268,6 +269,7 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
     let rec toCNFFormula formula =
         match formula with
         | Neg Top | Neg Bot | Top | Bot | Pred (_, _)
+        | Eq _ | Neg (Eq _)
         | Neg (Pred (_, _)) -> formula
         | Con (f1, f2) -> Con (toCNFFormula f1, toCNFFormula f2)
         | Dis (f1, f2) -> toDISTR (toCNFFormula f1) (toCNFFormula f2)
