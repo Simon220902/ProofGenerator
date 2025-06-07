@@ -185,9 +185,7 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
       | None ->
         let active_assumptions' = Map.add assump_name (substitute (Var x') x f) active_assumptions
         let parameters' = Map.add x' sort parameters
-        let f2 = cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
-        if occursFreeIn x' f2 then raise (CheckingError (sprintf "Variable %s occurs free in %A in antecedents" x' f2, active_assumptions, proof2, Some f2))
-        else f2
+        cp_consistency classical pred_fun_arities parameters' active_assumptions' proof2
     | not_exi_f -> raise (CheckingError ("Antecedent to ExiE was not an existential quantifier", active_assumptions, proof1, Some not_exi_f))
   
   | ExiI (f', proof, term, x') -> 
