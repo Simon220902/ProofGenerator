@@ -8,8 +8,8 @@ open InversionDerivation
 open DrawIntuitionisticCounterModels
 open FormulaGenerator
 
-let printHelper model =
-    sprintf "\\begin{dot2tex}\n%s\n\\end{dot2tex}\n" (makeDotForKripkeModel model)
+// let printHelper model =
+    // sprintf "\\begin{dot2tex}\n%s\n\\end{dot2tex}\n" (makeDotForKripkeModel model)
 
 let printIntuitionisticCounterModels () =
     let A = Pred ("A", [])
