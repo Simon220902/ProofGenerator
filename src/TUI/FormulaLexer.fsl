@@ -42,7 +42,7 @@ rule Token = parse
   | eq  { FormulaParser.EQ }
   | neq  { FormulaParser.NEQ }
   | turnstile {FormulaParser.TURNSTILE}
-  | ['a'-'z''A'-'Z''_']+['0'-'9''a'-'z''A'-'Z''_''\'']*
+  | ['a'-'z''A'-'Z''\\']+['0'-'9''a'-'z''A'-'Z''_''\'']*
     { FormulaParser.ID (new string(lexbuf.Lexeme)) }
     //{ FormulaParser.ID (Encoding.UTF8.GetString(lexbuf.Lexeme)) }
   | eof { FormulaParser.EOF }
