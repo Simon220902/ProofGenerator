@@ -236,17 +236,17 @@ type TestUsingAssumption () =
     
     [<Test>]
     member this.TestEqEPositive1 () =
-        let p = EqE ((Top, ""), Assumption "a", Assumption "b")
+        let p = EqE (("", Top), Assumption "a", Assumption "b")
         Assert.IsTrue (usingAssumption "a" p)
     
     [<Test>]
     member this.TestEqEPositive2 () =
-        let p = EqE ((Top, ""), Assumption "a", Assumption "b")
+        let p = EqE (("", Top), Assumption "a", Assumption "b")
         Assert.IsTrue (usingAssumption "b" p)
     
     [<Test>]
     member this.TestEqENegative () =
-        let p = EqE ((Top, ""), Assumption "a", Assumption "b")
+        let p = EqE (("", Top), Assumption "a", Assumption "b")
         Assert.IsFalse (usingAssumption "c" p)
     
 [<TestFixture>]
@@ -449,8 +449,8 @@ type TestAlphaRenaming () =
     
     [<Test>]
     member this.TestEqE () =
-        let p  = EqE ((Top, "x"), Assumption "a", Assumption "b")
-        let p' = EqE ((Top, "x"), Assumption "a'", Assumption "b'")
+        let p  = EqE (("x", Top), Assumption "a", Assumption "b")
+        let p' = EqE (("x", Top), Assumption "a'", Assumption "b'")
         Assert.AreEqual (p', alphaRenaming (Map.ofList ["a", "a'"; "b", "b'"]) Set.empty p)
 
 [<TestFixture>]
@@ -703,26 +703,26 @@ type TestReplaceAssumption () =
     
     [<Test>]
     member this.TestEqE1 () =
-        let p  = EqE ((Top, "x"), Assumption "a", Assumption "b")
-        let p' = EqE ((Top, "x"), Assumption "a", Assumption "b")
+        let p  = EqE (("x", Top), Assumption "a", Assumption "b")
+        let p' = EqE (("x", Top), Assumption "a", Assumption "b")
         Assert.AreEqual (p', replaceAssumption "c" TopI p)
     
     [<Test>]
     member this.TestEqE2 () =
-        let p  = EqE ((Top, "x"), Assumption "a", Assumption "b")
-        let p' = EqE ((Top, "x"), TopI, Assumption "b")
+        let p  = EqE (("x", Top), Assumption "a", Assumption "b")
+        let p' = EqE (("x", Top), TopI, Assumption "b")
         Assert.AreEqual (p', replaceAssumption "a" TopI p)
     
     [<Test>]
     member this.TestEqE3 () =
-        let p  = EqE ((Top, "x"), Assumption "a", Assumption "b")
-        let p' = EqE ((Top, "x"), Assumption "a", TopI)
+        let p  = EqE (("x", Top), Assumption "a", Assumption "b")
+        let p' = EqE (("x", Top), Assumption "a", TopI)
         Assert.AreEqual (p', replaceAssumption "b" TopI p)
     
     [<Test>]
     member this.TestEqE4 () =
-        let p  = EqE ((Top, "x"), Assumption "a", Assumption "a")
-        let p' = EqE ((Top, "x"), TopI, TopI)
+        let p  = EqE (("x", Top), Assumption "a", Assumption "a")
+        let p' = EqE (("x", Top), TopI, TopI)
         Assert.AreEqual (p', replaceAssumption "a" TopI p)
     
 [<TestFixture>]
@@ -982,8 +982,8 @@ type TestNormalization () =
     
     [<Test>]
     member this.TestEqE () =
-        let proof          = EqE ((Top, ""), ConE2 (ConI (TopI, Assumption "a")), ConE2 (ConI (TopI, Assumption "b")))
-        let expected_proof = EqE ((Top, ""), Assumption "a", Assumption "b")
+        let proof          = EqE (("", Top), ConE2 (ConI (TopI, Assumption "a")), ConE2 (ConI (TopI, Assumption "b")))
+        let expected_proof = EqE (("", Top), Assumption "a", Assumption "b")
         let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
         let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)

@@ -104,7 +104,7 @@ and proofToElim pred_fun_arities active_variables (antecedents : Map<AssumpName,
     let f = cp_consistency true pred_fun_arities active_variables antecedents proof
     let t = ptI proof
     Let (free_assump_name, f, t, Hyp free_assump_name)
-  | EqE ((f, x), p_s_eq_t, p_f_s) ->
+  | EqE ((x, f), p_s_eq_t, p_f_s) ->
     Subst ((x, f), ptE p_s_eq_t, ptI p_f_s)
 
 let rec ppLambdaIntro (lI : LambdaIntro) : string =

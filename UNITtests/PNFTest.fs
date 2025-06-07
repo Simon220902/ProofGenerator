@@ -19,7 +19,7 @@ type TestExtractTakenNamesP () =
     
     [<Test>]
     member this.TestEqE () =
-        let eqe = EqE ((Eq (Var "a'", Var "b"), "c"), EqI (Var "d"), EqI (Var "e"))
+        let eqe = EqE (("c", Eq (Var "a'", Var "b")), EqI (Var "d"), EqI (Var "e"))
         let taken_names = extractAllVariableNames eqe
         Assert.AreEqual (Set.ofList ["c"; "d"; "e"], taken_names)
 
@@ -61,14 +61,6 @@ type TestPNF () =
     [<Test>]
     member this.TestPNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
-            // let f_PNF, toPNF, fromPNF = toPNF f
-            // let proof_to_PNF = toPNF (Assumption "Premise")
-            // let proof_from_PNF = fromPNF (Assumption "Premise")
-            // let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
-            // let parameters_to_PNF = extractParametersProof (extractParametersFormula f) proof_to_PNF
-            // let parameters_from_PNF = extractParametersProof (extractParametersFormula f_PNF) proof_from_PNF
-            // let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
-            // let result_from_PNF = check true (pred_fun_arities, parameters_from_PNF, Map.ofList ["Premise", f_PNF], f, proof_from_PNF)
             let f_PNF, toPNF, fromPNF = toPNF f
             let proof_schema_to   = makeEquivalenceProofTesting toPNF f f_PNF
             let proof_schema_from = makeEquivalenceProofTesting fromPNF f_PNF f

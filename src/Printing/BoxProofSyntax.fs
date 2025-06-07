@@ -457,7 +457,7 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
     
     | EqI t -> ([indent, Eq_b (t, t), EqI_b], Eq_b (t, t), current_proof_len + 1)
 
-    | EqE ((f', x), proof1, proof2) ->
+    | EqE ((x, f'), proof1, proof2) ->
       let (added_proof1, f1, line_nr1) = PTBP proof1
       let current_proof_len' = current_proof_len + len added_proof1
       let (added_proof2, f2, line_nr2) = ProofToBoxProof indent current_proof_len' assumption_map proof2

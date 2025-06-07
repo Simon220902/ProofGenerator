@@ -216,7 +216,7 @@ and checkProof classical pred_fun_arities parameters active_assumptions proof : 
 
   | EqI t -> Eq (t, t)
 
-  | EqE ((f', x), proof1, proof2) ->
+  | EqE ((x, f'), proof1, proof2) ->
     let f1 = cp proof1
     match f1 with
     | Eq (t1, t2) ->

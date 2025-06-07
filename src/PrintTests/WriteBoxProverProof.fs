@@ -109,7 +109,7 @@ let writeBoxProverProof () =
         let antecedents = Map.ofList [("Prem", assumption_f)]
         let succedent = Eq (Fun ("0", []), Var "x")
         let proof =
-            EqE ((Eq (Var "y'", Var "x"), "y'"), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
+            EqE (("y'", Eq (Var "y'", Var "x")), ConE1 (Assumption "Prem"), ConE2 (Assumption "Prem"))
         // checkProof "Proof Exercise 2.3.1(a)" (pred_fun_arities, parameters, antecedents, succedent, proof) false
         File.AppendAllText(filePath, (ppBoxProver "proof_Exercise_2_3_1_a" (pred_fun_arities,  Map.ofList ["y", Unit; "x", Unit], antecedents, succedent, proof)))
 
