@@ -249,4 +249,4 @@ let check classical ((pred_fun_sorts, parameters, antecedents, succedent, proof)
   let final_formula = cp_consistency classical pred_fun_sorts initial_parameters antecedents proof
   if final_formula = succedent then ()
   else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
-      raise (ProofError ("The proof did not prove the sequent but proved",  final_formula))
+      raise (ProofError (sprintf "The proof of the sequent %s did not prove the succedent but proved %s" (ppSequent antecedents succedent) (ppFormula final_formula),  final_formula))
