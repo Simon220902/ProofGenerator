@@ -9,4 +9,9 @@
 */bin/*
 */*/bin/*
 
-*.fsyacc.output
+
+/src/TUI/LexerParserGenerated/FormulaLexer.fs
+/src/TUI/LexerParserGenerated/FormulaLexer.fsi
+/src/TUI/LexerParserGenerated/FormulaParser.fs
+/src/TUI/LexerParserGenerated/FormulaParser.fsi
+/src/TUI/LexerParserGenerated/*.output
