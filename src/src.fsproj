@@ -68,6 +68,7 @@
     <Compile Include="TUI/ProofTUI.fs" />
     <Compile Include="TUI/NormalFormTUI.fs" />
     <Compile Include="TUI/FormulaValidityTUI.fs" />
+    <Compile Include="TUI/LICSExercisesTUI.fs" />
     <Compile Include="TUI/ResolutionTUI.fs" />
     <Compile Include="TUI/MainTUI.fs" />
 

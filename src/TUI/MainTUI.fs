@@ -6,6 +6,7 @@ open ProofTUI
 open NormalFormTUI
 open FormulaValidityTUI
 open ResolutionTUI
+open LICSExercisesTUI
 
 let printGuide () =
     let panel = Panel("[bold]Guide to using these tools:[/]")
@@ -31,33 +32,37 @@ let runMainTUI () =
     panel.Border <- BoxBorder.Double
     AnsiConsole.Write(panel)
     let mutable keepRunning = true
+    let multi_prompt = MultiSelectionPrompt<string>()
     let prompt = SelectionPrompt<string>()
-    prompt.Title <- "What would you like to do?:"
+    prompt.Title <- "Select a tool:"
     prompt.AddChoices   
-        (["Guide for using these tools";
+        (["Guide";
         "Prove propositional sequents"; 
-        "Put formulas in normal form"; 
-        "Check validity of propositional formulas"; 
+        "Formula normal-form"; 
+        "Classical formula validity"; 
+        "LICS exercises";
         // "[grey]Use resolution to reason about predicate logic (Work in progress)[/]"; 
         "Exit"]) |> ignore
 
     while keepRunning do
         match AnsiConsole.Prompt(prompt) with
-        | "Guide for using these tools" ->
+        | "Guide" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Guide for using these tools")
             printGuide()
         | "Prove propositional sequents" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prove propositional sequents")
             runProofTUI ()
-        | "Put formulas in normal form" ->
+        | "Normal-form" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Put formulas in normal form")
             runNormalFormTUI ()
-        |  "Check validity of propositional formulas" ->
+        |  "Classical validity" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Check validity of propositional formulas")
             runFormulaValidityTUI ()
         | "[grey]Use resolution to reason about predicate logic (Work in progress)[/]" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Use resolution to reason about predicate logic (Work in progress)")
             runResolutionTUI ()
+        | "LICS exercises" ->
+            runLICSExercisesTUI ()
         | "Exit" -> keepRunning <- false
         | choice -> ()
     ()

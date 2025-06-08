@@ -16,10 +16,18 @@ let writeTimeStatistics1 () =
         let validity_cnf = validFormulaUsingCNF f
         let validity_truthtable = validFormulaUsingTruthTable f
         ()
-    for i = 1 to 25 do
+    for i = 1 to 13 do
         let numb_reps = 500
         for j = 1 to numb_reps do
-            let f = generateRandomPropositionalFormulaOfSize 35 i
+            let f =
+                let mutable f = generateRandomPropositionalFormulaOfSize 35 (i + 1)
+                let mutable num_preds_cur : int =  getPreds f |> Set.count
+                while num_preds_cur <> i do
+                    f <- generateRandomPropositionalFormulaOfSize 35 (i + 1)
+
+                    num_preds_cur <- getPreds f |> Set.count
+                f
+            // let f = generateRandomPropositionalFormulaOfSize 35 i
             let num_preds = Set.count (getPreds f)
             let mutable validity_cnf = None
             let sw = Stopwatch.StartNew()
@@ -43,7 +51,7 @@ let writeTimeStatistics1 () =
     data_map 
     |> Map.iter (fun num_preds (cnf_time, truth_table_time, count) ->
         let csvRow =
-            sprintf "%d,%.5f,%.5f"
+            sprintf "%d,%.6f,%.6f"
                 num_preds (cnf_time / float count) (truth_table_time / float count)
         writer.WriteLine(csvRow)
     ) 
@@ -85,7 +93,7 @@ let writeTimeStatistics2 () =
     data_map 
     |> Map.iter (fun num_preds (cnf_time, truth_table_time) ->
         let csvRow =
-            sprintf "%d,%.5f,%.5f"
+            sprintf "%d,%.6f,%.6f"
                 num_preds cnf_time truth_table_time
         writer.WriteLine(csvRow)
     ) 

@@ -69,8 +69,10 @@ type Proof =
 
 type PredOrFun = PredType | FunType
 
+type Signature = Map<Name, Option<Sort> * List<Sort>>
+
 //                  antecedents |- succedent by proof
-type ProofSchema = Map<Name, Option<Sort> * List<Sort>> * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
+type ProofSchema = Signature * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
 
 // type NewProofSchema = Map<Name, Option<Sort> * List<Sort>> * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
 // Sequent, natural deduction proof (some tree structure of proof rules, with top level giving antecedent)
