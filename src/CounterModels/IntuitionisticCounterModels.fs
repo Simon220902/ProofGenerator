@@ -229,15 +229,7 @@ let tryRule10 ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) lis
   |> List.map Option.get
 
 let tryRule11' ((gamma, delta) : CRIPSequent) : (Formula list * Formula list) option =
-  // List.fold (fun res_opt (i, f) ->
-  //   if Option.isNone res_opt then
-  //     match f with
-  //     | Imp(A,B) -> Some ((A::gamma), B :: List.removeAt i delta)
-  //     | _ -> None
-  //   else res_opt
-  // ) None (List.indexed delta)
-  // Maybe our implementation is actually justified???
-  match delta with // This is actually what rule (11') says (and it seems to work?)
+  match delta with
   | [Imp(A,B)] -> Some ((A::gamma), [B])
   | _ -> None
 
@@ -357,8 +349,7 @@ let rec disprove ((gamma, delta) : CRIPSequent) : CRIP option =
   |> tryElseNext  (applyTryRuleCutoff   R7   tryRule7)
   |> tryElseNext  (applyTryRuleCutoff   R9   tryRule9)
   |> tryElseNext  (applyTryRuleCutoff   R8   tryRule8)
-  // |> tryElseNext  (applyTryRule         R11' tryRule11') // This can be CUT OFF?? (wrt CRIP prolog)
-  |> tryElseNext  (applyTryRuleCutoff         R11' tryRule11') // This can be CUT OFF?? (wrt CRIP prolog)
+  |> tryElseNext  (applyTryRuleCutoff   R11' tryRule11')
   |> tryElseNext  (applyTryRuleAllCombi R10  tryRule10)
   |> tryElseNext  (fun arg -> tryRule11 arg |> toCripOption) 
   |> fromCripOption
