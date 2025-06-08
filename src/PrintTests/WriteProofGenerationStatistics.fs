@@ -63,7 +63,7 @@ let WriteStatisticsForValidSeqeunts size num_preds =
     writer.WriteLine("Size,Generator,Depth,NormalizedDepth,MaxDepth,TimeMs")
     let mutable data_map : Map<int * string, int64 * int64 * int64 * float * int> = Map.empty
     let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-    let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+    let pred_fun_arities = Set.empty, List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
     let predicates = 
         List.map (fun name -> Pred (name, [])) predicate_names
         |> List.take num_preds
@@ -101,7 +101,7 @@ let WriteStatisticsForValidSeqeunts_v2 size num_preds =
     writer.WriteLine("Size,Generator,Depth,NormalizedDepth,MaxDepth,TimeMs, MaxTimeMs")
     let mutable data_map : Map<int * string, int64 * int64 * int64 * float * float * int> = Map.empty
     let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-    let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+    let pred_fun_arities =  Set.empty, List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
     for k = 1 to size do 
         printfn "\r%i" k
         for i = 1 to 2000 do  
@@ -136,7 +136,7 @@ let WriteStatisticsForValidSeqeunts2 size num_preds =
     writer.WriteLine("NumPreds,Generator,Depth,NormalizedDepth,MaxDepth,TimeMs")
     let mutable data_map : Map<int * string, int64 * int64 * int64 * float * int> = Map.empty
     let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-    let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+    let pred_fun_arities = Set.empty, List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
     for k = 1 to num_preds do 
         for i = 1 to 1000 do  
             let antecedent = generateRandomPropositionalFormulaOfSize size k
@@ -170,7 +170,7 @@ let WriteStatisticsForValidSeqeunts2_v2 size num_preds =
     writer.WriteLine("NumPreds,Generator,Depth,NormalizedDepth,MaxDepth,TimeMs, MaxTimeMs")
     let mutable data_map : Map<int * string, int64 * int64 * int64 * float * float * int> = Map.empty
     let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-    let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+    let pred_fun_arities = Set.empty, List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
     for k = 1 to num_preds do 
         for i = 1 to 10000 do  
             let antecedent, succedent, num_preds =
@@ -316,3 +316,40 @@ let WriteCounterModelsStatistics2 size num_preds =
                 sequent_size p_dep_sum max_p_dep time_sum1 time_sum2
         writer.WriteLine(csvRow)
     )
+
+let WriteStatisticsForValidSeqeuntsInversionTest size num_preds =
+    use writer = new StreamWriter("src/generated/ProofGenerationStatisticsInversionTest.csv")
+    writer.WriteLine("Size,TimeMsPrev, TimeMsNew, MaxTimeMsPrev, MaxTimeMsNew")
+    let mutable data_map : Map<int, float * float * int * float * float> = Map.empty
+    let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
+    let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+    for i = 1 to size do 
+        for j = 1 to 100 do 
+            printf "\r                                    "
+            printf "\ri=%i, j=%i" i j
+            let antecedent = generateRandomPropositionalFormulaOfSize i num_preds
+            let proof_refs = Map.ofList [(antecedent, Assumption "premise")]
+            let succedent  = generateRandomPropositionalFormulaOfSize i num_preds
+            if validFormulaUsingTruthTable (Imp (antecedent, succedent)) |> Option.isNone then
+                let _, time_prev = inversionMethod proof_refs succedent
+                let sw = Stopwatch.StartNew()
+                let proof_opt, crip_opt = alternativeInversionProofSearchProcedure 1000 proof_refs succedent
+                if Option.isNone proof_opt then 
+                    failwithf "Given invalid sequent%s. Found no proof." (ppFormula (Imp (antecedent, succedent)))
+                sw.Stop()
+                let time_new = sw.Elapsed.TotalMilliseconds
+                match Map.tryFind (i*2) data_map with
+                | Some (time_ms_prev, time_ms_new, count, max_time_ms_prev, max_time_ms_new) ->
+                    data_map <- Map.add (i*2) (time_ms_prev + time_prev, time_ms_new + time_new, count + 1, max max_time_ms_prev time_prev, max max_time_ms_new time_new) data_map
+                | None ->
+                    data_map <- Map.add (i*2) (time_prev, time_new, 1, time_prev, time_new) data_map
+    data_map 
+    |> Map.map (fun size (time_ms_prev, time_ms_new, count, max_time_ms_prev, max_time_ms_new) ->
+        (time_ms_prev / float count, time_ms_new / float count, max_time_ms_prev, max_time_ms_new)
+    )
+    |> Map.iter (fun size (time_ms_prev, time_ms_new, max_time_ms_prev, max_time_ms_new) ->
+        let csvRow =
+            sprintf "%d,%.5f,%.5f,%.5f,%.5f"
+                size time_ms_prev time_ms_new max_time_ms_prev max_time_ms_new
+        writer.WriteLine(csvRow)
+    ) 

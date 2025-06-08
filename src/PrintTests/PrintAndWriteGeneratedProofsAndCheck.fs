@@ -77,13 +77,13 @@ let printAndWriteGeneratedProofsAndCheck () =
     // LICS Assignment 1 
     //          (1.2.1(b))
     let check_1_2_1_b =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Con (Q, P)
         generateAndCheckProof "Proof_Exercise_1_2_1_b_" (pred_fun_arities, parameters, antecedents, succedent) true
     //          (1.2.1(f))
     let check_1_2_1_f =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.empty
         let succedent = Imp (Con (P, Q), P)
         generateAndCheckProof "Proof_Exercise_1_2_1_f_" (pred_fun_arities, parameters, antecedents, succedent) true
@@ -91,34 +91,34 @@ let printAndWriteGeneratedProofsAndCheck () =
     // LICS Assignment 2
     //Exercise 1.2.1(y)
     let check_1_2_1_y =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []))]
         let antecedents = Map.ofList [("Prem", Dis (Con (P, Q), Con (P, R)))]
         let succedent = Con (P, Dis (Q, R))
 
         generateAndCheckProof "Proof_Exercise_1_2_1_y" (pred_fun_arities, parameters, antecedents, succedent) true
 
     let check_neg_e =
-        let pred_fun_arities = Map.ofList [("P", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []))]
         let antecedents = Map.ofList [("Prem1", Imp (P, Bot)); ("Prem2", P)]
         let succedent = Bot
 
         generateAndCheckProof "Proof_NegE" (pred_fun_arities, parameters, antecedents, succedent) true
     let check_neg_e_proper =
-        let pred_fun_arities = Map.ofList [("P", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []))]
         let antecedents = Map.ofList [("Prem1", (Neg P)); ("Prem2", P)]
         let succedent = Bot
 
         generateAndCheckProof "Proof_NegE__proper" (pred_fun_arities, parameters, antecedents, succedent) true
     
     let check_dbl_neg_i =
-        let pred_fun_arities = Map.ofList [("P", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []))]
         let antecedents = Map.ofList [("Prem", P)]
         let succedent = Imp (Imp (P, Bot), Bot)
 
         generateAndCheckProof "Proof_DblNegI" (pred_fun_arities, parameters, antecedents, succedent) true
 
     let check_1_2_3_n =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Imp (Dis (Imp (P, Bot), Imp (Q, Bot)), Bot)
         generateAndCheckProof "Proof_Exercise_1_2_3_n_" (pred_fun_arities, parameters, antecedents, succedent) true
@@ -126,7 +126,7 @@ let printAndWriteGeneratedProofsAndCheck () =
 
     //Exercise 1.2.3(n) (DOES NOT WORK AT THE MOMENT)
     let check_1_2_3_n_proper =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Neg (Dis (Neg P, Neg Q))
         generateAndCheckProof "Proof_Exercise_1_2_3_n_proper" (pred_fun_arities, parameters, antecedents, succedent) true
@@ -134,33 +134,33 @@ let printAndWriteGeneratedProofsAndCheck () =
     // Intuitionistic demorgan laws
     // ~(phi \/ psi) , |- (~ phi) /\ (~ psi)
     let check_intuitionistic_demorgan_law1 =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Neg( Dis (P, Q)))]
         let succedent = Con (Neg P, Neg Q)
         generateAndCheckProof "check_intuitionistic_demorgan_law1" (pred_fun_arities, parameters, antecedents, succedent) true
     // (~ phi) /\ (~ psi) , |- ~(phi \/ psi)
     let check_intuitionistic_demorgan_law2 =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (Neg P, Neg Q))]
         let succedent = Neg( Dis (P, Q))
         generateAndCheckProof "check_intuitionistic_demorgan_law2" (pred_fun_arities, parameters, antecedents, succedent) true
     // (~ phi) \/ (~ psi) , |- ~(phi /\ psi)
     let check_intuitionistic_demorgan_law3 =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Dis (Neg P, Neg Q))]
         let succedent = Neg( Con (P, Q))
         generateAndCheckProof "check_intuitionistic_demorgan_law3" (pred_fun_arities, parameters, antecedents, succedent) true
     // Classical Demorgan Law
     // ( ~(phi /\ psi) , |- (~ phi) \/ (~ psi)
     let check_classic_demorgan_law3 =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem",  Neg( Con (P, Q)))]
         let succedent = Dis (Neg P, Neg Q)
         generateAndCheckClassicalProof "check_classic_demorgan_law" (pred_fun_arities, parameters, antecedents, succedent)
 
     
     let hard_sequent_test =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Dis (Imp (P, Q), Imp (Q, P))) ]
         let succedent = 
             Imp (
@@ -179,7 +179,7 @@ let printAndWriteGeneratedProofsAndCheck () =
     
     // //Exercise 1.2.3(q) (USES CLASSICAL RULES)
     let check_1_2_3_q =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, [])); ("R", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, [])); ("R", (None, []))]
         let antecedents = Map.empty
         let succedent = Dis (Imp (P, Q), Imp (Q, R))
         generateAndCheckClassicalProof "Proof Exercise 1.2.3(q)" (pred_fun_arities, parameters, antecedents, succedent)
@@ -199,7 +199,7 @@ let printAndWriteGeneratedProofsAndCheck () =
 
     // [(⊤ → ⊤) ∧ (⊤ → P)] |- ¬Q ∨ P ∧ Q
     let check_maybe_stuck_proof =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (Imp (Top, Top), Imp (Top, P)))]
         let succedent = Dis (Neg Q, Con(P, Q))
         
@@ -213,7 +213,7 @@ let printAndWriteGeneratedProofsAndCheck () =
         //¬(⊤ → B) ⊢ (⊥ → ⊥) ∧ A ∨ (B → ⊥))
         //¬(⊤ → B) ⊢ (⊥ → ⊥) ∧ ⊥ ∨ (B → ⊥)
         //¬(⊤ → B) ⊢ ⊤ ∧ ⊥ ∨ (B → ⊥)
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Neg(Imp(Top, Q)))]
         // let succedent = Dis (Con (Top, Bot), Imp (Q, Bot))
         let succedent = Dis(Bot,Imp (Q, Bot))
@@ -262,7 +262,7 @@ let printAndWriteGeneratedProofsAndCheck () =
     printfn "\nProofs from LICS Exam:"
     // LICS Exam question that uses MT and Double negation (USES CLASSICAL RULES)
     let check_Exam_question_MT_Double_negation_elim =
-        let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
         let antecedents = Map.ofList [("Premise", Con (Imp (S, R), Imp (Neg T, Neg R)))]
         let succedent = Imp (S, T)
         generateAndCheckClassicalProof "LICS Exam Question 1.1(a)" (pred_fun_arities, parameters, antecedents, succedent)
@@ -279,7 +279,7 @@ let printAndWriteGeneratedProofsAndCheck () =
         // checkProof "LICS Exam Question 1.1(a)" (pred_fun_arities, antecedents, succedent, proof) true
     // Checking get_assumptions and pick new name
     let nested_macro_use = //(USES  CLASSICAL RULES)
-        let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
         let antecedents = Map.ofList [("Premise", Imp (Neg (Imp (S, R)), T)) ; ("Neg_Neg_Neg_T", Neg (Neg ( Neg (T)))) ; ("Neg_R", Neg R)]
         let succedent = Neg S
         generateAndCheckClassicalProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, parameters, antecedents, succedent)
@@ -298,7 +298,7 @@ let printAndWriteGeneratedProofsAndCheck () =
 
     // Glivenko check
     let glivenko_check = 
-        let pred_fun_arities = Map.ofList [("P", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []))]
         let antecedents = Map.empty
         let succedent = Neg (Neg (Neg (Neg (Neg (Neg (Neg (Neg (Dis (P, Neg P)))))))))
         generateAndCheckProof "glivenko_check" (pred_fun_arities, parameters, antecedents, succedent) true
@@ -311,7 +311,7 @@ let printAndWriteGeneratedProofsAndCheck () =
         ()
     
     let heuristics_check =
-        let pred_fun_arities = Map.ofList [("P", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []))]
         let antecedents = Map.empty
         let succedent = Imp (Neg (Neg P), P)
         try
@@ -320,13 +320,13 @@ let printAndWriteGeneratedProofsAndCheck () =
         | _ -> printfn "heuristics_check failed as expected!"
     
     let glivenko_helper_forward =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Neg (Neg( Imp (P , Q))))]
         let succedent = Imp (P, Neg (Neg Q))
         generateAndCheckProof "glivenko_helper_forward" (pred_fun_arities, parameters, antecedents, succedent) true
 
     let glivenko_helper_backward =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Imp (P, Neg (Neg Q)))]
         let succedent = Neg (Neg( Imp (P , Q)))
         let proof = iterativeDeepeningWithProof 

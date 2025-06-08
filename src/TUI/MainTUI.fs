@@ -7,6 +7,7 @@ open NormalFormTUI
 open FormulaValidityTUI
 open ResolutionTUI
 open LICSExercisesTUI
+open ATPProblemsTUI
 
 let printGuide () =
     let panel = Panel("[bold]Guide to using these tools:[/]")
@@ -41,28 +42,33 @@ let runMainTUI () =
         "Formula normal-form"; 
         "Classical formula validity"; 
         "LICS exercises";
+        "ATP problems";
         // "[grey]Use resolution to reason about predicate logic (Work in progress)[/]"; 
         "Exit"]) |> ignore
 
     while keepRunning do
         match AnsiConsole.Prompt(prompt) with
         | "Guide" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Guide for using these tools")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Guide")
             printGuide()
         | "Prove propositional sequents" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prove propositional sequents")
             runProofTUI ()
         | "Normal-form" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Put formulas in normal form")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Normal-form")
             runNormalFormTUI ()
         |  "Classical validity" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Check validity of propositional formulas")
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Classical validity")
             runFormulaValidityTUI ()
         | "[grey]Use resolution to reason about predicate logic (Work in progress)[/]" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Use resolution to reason about predicate logic (Work in progress)")
             runResolutionTUI ()
         | "LICS exercises" ->
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "LICS exercises")
             runLICSExercisesTUI ()
+        | "ATP problems" ->
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "ATP problems")
+            runATPProblemsTUI ()
         | "Exit" -> keepRunning <- false
         | choice -> ()
     ()

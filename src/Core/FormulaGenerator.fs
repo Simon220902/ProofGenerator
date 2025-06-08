@@ -46,7 +46,7 @@ let generatorMediumPredicateLogicFormula rng =
     let terms_vars = var_names |> List.map (fun vn -> Var vn)
     let pred_names = ["P"; "Q"; "R"; "S"; "T"; "U"]
     let preds = List.collect (fun arity -> List.map (fun pn -> pn, arity) pred_names) [0; 1; 2; 3] |> List.collect (fun (pn, arity) -> (allPermutations (List.replicate arity terms_vars)) |> List.map (fun terms -> Pred (sprintf "%s%i" pn arity, terms)))
-    let parameters = var_names |> List.map (fun x -> x, Unit)
+    let parameters = var_names |> List.map (fun x -> x, "Uni")
     let max_depth = 8
     generateRandomFormula rng terms_vars preds parameters max_depth true
 
@@ -151,10 +151,10 @@ let generateRandomPropositionalFormulaOfSize size number_of_preds : Formula =
 let FOL_formulas_for_testing = 
     let P = Pred ("P", [Var "x"])
     let Q = Pred ("Q", [Var "x"])
-    let AllP = All (("x", Unit), P)
-    let AllQ = All (("x", Unit), Q)
-    let ExiP = Exi (("x", Unit), P)
-    let ExiQ = Exi (("x", Unit), Q)
+    let AllP = All (("x", "Uni"), P)
+    let AllQ = All (("x", "Uni"), Q)
+    let ExiP = Exi (("x", "Uni"), P)
+    let ExiQ = Exi (("x", "Uni"), Q)
     [Neg AllP; Imp (AllP, AllQ); Con (AllP, AllQ); Dis (AllP, AllQ);
     Neg ExiP; Imp (ExiP, ExiQ); Con (ExiP, ExiQ); Dis (ExiP, ExiQ);
     Imp (AllP, ExiQ); Con (AllP, ExiQ); Dis (AllP, ExiQ);

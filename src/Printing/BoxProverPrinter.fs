@@ -139,7 +139,7 @@ let rec findTermOfVarSubstitution var var_formula term_formula : Term option  =
   | _ -> failwithf "Formulas did not match in findTermOfVarSubstitution %s vs. %s" (ppBoxProverFormula var_formula) (ppBoxProverFormula term_formula)
 
 let ppBoxProver proof_name (proof_schema : ProofSchema) =
-  let (pred_fun_arities, parameters, antecedents, succedent, proof) = proof_schema
+  let ((allowed_sorts, pred_fun_arities), parameters, antecedents, succedent, proof) = proof_schema
   let universal_replacement_var = NewNameFunctions.findFreeBaseName (parameters |> Map.toList |> List.map fst |> Set.ofList) "universal_replacement_term"
   let universal_replacement_term = Var universal_replacement_var
   let mutable universal_replacement_term_used = false
@@ -251,7 +251,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
     sprintf "{%s : %sterm}" fn (term_arity arity)
   let parameters = 
     if universal_replacement_term_used then
-      Map.add universal_replacement_var Unit parameters
+      Map.add universal_replacement_var "Uni" parameters
     else parameters
   let parameter_strings = Map.fold (fun s p _ -> Set.add p s) Set.empty parameters
   let vars_curly_brackets = String.concat "" (Set.map (sprintf "{%s}") parameter_strings) //all_variables)

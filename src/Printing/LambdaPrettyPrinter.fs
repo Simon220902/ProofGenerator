@@ -78,7 +78,7 @@ let rec proofToIntro pred_fun_arities parameters (antecedents : Map<AssumpName, 
         | Some _ -> failwith "ExiE fail 1"
         | None ->
           let antecedents' = Map.add u (substitute (Var x) x' f) antecedents
-          let parameters' = Map.add x ProofSyntax.Unit parameters
+          let parameters' = Map.add x "Uni" parameters
           proofToIntro pred_fun_arities parameters' antecedents' pi
       | not_exi_f -> failwith "ExiE fail 2"
     ExiElim (x, u, te, ti)

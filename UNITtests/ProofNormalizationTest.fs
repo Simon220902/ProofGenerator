@@ -216,12 +216,12 @@ type TestUsingAssumption () =
     
     [<Test>]
     member this.TestAllIPositive () =
-        let p = AllI ((("", Unit), Assumption "a"), "")
+        let p = AllI ((("", "Uni"), Assumption "a"), "")
         Assert.IsTrue (usingAssumption "a" p)
     
     [<Test>]
     member this.TestAllINegative () =
-        let p = AllI ((("", Unit), Assumption "a"), "")
+        let p = AllI ((("", "Uni"), Assumption "a"), "")
         Assert.IsFalse (usingAssumption "b" p)
     
     [<Test>]
@@ -437,8 +437,8 @@ type TestAlphaRenaming () =
     
     [<Test>]
     member this.TestAllI () =
-        let p  = AllI ((("", Unit), Assumption "a"), "")
-        let p' = AllI ((("", Unit), Assumption "a'"), "")
+        let p  = AllI ((("", "Uni"), Assumption "a"), "")
+        let p' = AllI ((("", "Uni"), Assumption "a'"), "")
         Assert.AreEqual (p', alphaRenaming (Map.ofList ["a", "a'"]) Set.empty p)
     
     [<Test>]
@@ -685,8 +685,8 @@ type TestReplaceAssumption () =
     
     [<Test>]
     member this.TestAllI () =
-        let p  = AllI ((("", Unit), Assumption "a"), "")
-        let p' = AllI ((("", Unit), TopI), "")
+        let p  = AllI ((("", "Uni"), Assumption "a"), "")
+        let p' = AllI ((("", "Uni"), TopI), "")
         Assert.AreEqual (p', replaceAssumption "a" TopI p)
     
     [<Test>]
@@ -734,13 +734,13 @@ type TestNormalization () =
     let T = Pred ("T", [])
     let Q_pred x = Pred ("Q", [Var x])
     let parameters : Map<VarName, Sort> = Map.empty
-    let pred_fun_arities = Map.ofList []
+    let pred_fun_arities = Set.empty, Map.ofList []
     let antecedents = Map.ofList []
     let succedent = Top
 
     [<Test>]
     member this.Test1 () =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Premise", P)]
         let succedent = Dis (Q, P)
         let proof = DisE (DisI2 (Q, Assumption ("Premise")), ("Assump_name", ImpE (ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name")), Assumption "Premise")), ("Assump_name", ImpE (ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name")), Assumption "Premise")))
@@ -752,7 +752,7 @@ type TestNormalization () =
     
     [<Test>]
     member this.Test2 () =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Premise", P)]
         let succedent = Imp(P, Dis (Q, P))
         let proof = DisE (DisI1 (Assumption ("Premise"), Q), ("Assump_name", ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name"))), ("Assump_name", ImpI (("Assump_name", P), DisI2 (Q, Assumption "Assump_name"))))
@@ -764,7 +764,7 @@ type TestNormalization () =
     
     [<Test>]
     member this.TestFailReplaceAssumption () =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, []))]
         let antecedents = Map.ofList [("Q", P)]
         let succedent = Imp(Q, Con(P, Q))
         let proof = ImpE (ImpI (("P", P), ImpI (("Q", Q), ConI (Assumption "P", Assumption "Q"))), Assumption "Q") ///(AssumpName * Formula) * Proof
@@ -958,8 +958,8 @@ type TestNormalization () =
     
     [<Test>]
     member this.TestAllI () =
-        let proof          = AllI ((("x", Unit), ConE2 (ConI (TopI, Assumption "b"))), "x")
-        let expected_proof = AllI ((("x", Unit), Assumption "b"), "x")
+        let proof          = AllI ((("x", "Uni"), ConE2 (ConI (TopI, Assumption "b"))), "x")
+        let expected_proof = AllI ((("x", "Uni"), Assumption "b"), "x")
         let expected = (pred_fun_arities, parameters, antecedents, succedent, expected_proof)
         let result = normalizeProof (pred_fun_arities, parameters, antecedents, succedent, proof)
         Assert.AreEqual (expected, result)

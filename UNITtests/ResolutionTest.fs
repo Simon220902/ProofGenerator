@@ -12,7 +12,7 @@ type TestResolution () =
     let Q = Pred ("Q", [Var "x"])
     [<Test>]
     member this.Test1 () =   
-        let f = Imp (All (("x", Unit), P), Exi (("x", Unit), P))
+        let f = Imp (All (("x", "Uni"), P), Exi (("x", "Uni"), P))
         let neg_f_snf, result = isValid f
         // printfn "SNF_f: %s" (ppFormula neg_f_snf)
         // printfn "result: %A" result
@@ -20,42 +20,42 @@ type TestResolution () =
     
     [<Test>]
     member this.Test2 () =   
-        let f = Imp (All (("x", Unit), Imp (P, Q)), Imp (All (("x", Unit), P), All (("x", Unit), Q)))
+        let f = Imp (All (("x", "Uni"), Imp (P, Q)), Imp (All (("x", "Uni"), P), All (("x", "Uni"), Q)))
         let neg_f_snf, result = isValid f
         Assert.IsNotNull result
     
     [<Test>]
     member this.Test3 () =   
-        let f = Imp (Exi (("x", Unit), P), Neg (All (("x", Unit), Neg P)))
+        let f = Imp (Exi (("x", "Uni"), P), Neg (All (("x", "Uni"), Neg P)))
         let neg_f_snf, result = isValid f
         Assert.IsNotNull result
     
     [<Test>]
     member this.Test4 () =   
-        let f = Imp (Exi (("x", Unit), P), All (("x", Unit), P))
+        let f = Imp (Exi (("x", "Uni"), P), All (("x", "Uni"), P))
         let neg_f_snf, result = isValid f
         Assert.IsNull result
     
     [<Test>]
     member this.Test5 () =   
-        let f = Imp (All (("x", Unit), Dis (P, Q)), Dis (All (("x", Unit), P), All (("x", Unit), Q)))
+        let f = Imp (All (("x", "Uni"), Dis (P, Q)), Dis (All (("x", "Uni"), P), All (("x", "Uni"), Q)))
         let neg_f_snf, result = isValid f
         Assert.IsNull result
     
     [<Test>]
     member this.Test6 () =   
-        let f = Imp (All (("x", Unit), P), All (("x", Unit), Pred ("P", [Fun ("f", [Var "x"])])))
+        let f = Imp (All (("x", "Uni"), P), All (("x", "Uni"), Pred ("P", [Fun ("f", [Var "x"])])))
         let neg_f_snf, result = isValid f
         Assert.IsNotNull result
     
     [<Test>]
     member this.Test7 () =   
-        let f = Imp (All (("x", Unit), Exi (("y", Unit), Pred ("R", [Var "x"; Var "y"]))), Exi (("y", Unit), All (("x", Unit), Pred ("R", [Var "x"; Var "y"]))))
+        let f = Imp (All (("x", "Uni"), Exi (("y", "Uni"), Pred ("R", [Var "x"; Var "y"]))), Exi (("y", "Uni"), All (("x", "Uni"), Pred ("R", [Var "x"; Var "y"]))))
         let neg_f_snf, result = isValid f
         Assert.IsNull result
     
     [<Test>]
     member this.Test8 () =   
-        let f = Imp (Exi (("x", Unit), All (("y", Unit), Pred ("R", [Var "x"; Var "y"]))), All (("y", Unit), Exi (("x", Unit), Pred ("R", [Var "x"; Var "y"]))))
+        let f = Imp (Exi (("x", "Uni"), All (("y", "Uni"), Pred ("R", [Var "x"; Var "y"]))), All (("y", "Uni"), Exi (("x", "Uni"), Pred ("R", [Var "x"; Var "y"]))))
         let neg_f_snf, result = isValid f
         Assert.IsNotNull result

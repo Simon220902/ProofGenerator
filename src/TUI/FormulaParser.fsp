@@ -39,8 +39,8 @@ Formula : TOP                { ProofSyntax.Top }
         | Formula IMP Formula { ProofSyntax.Imp ($1, $3) }
         | ID                  { ProofSyntax.Pred ($1, [])}
         | ID LPAR Terms RPAR { ProofSyntax.Pred ($1, $3)}
-        | ALL ID DOT Formula  { ProofSyntax.All (($2, ProofSyntax.Unit), $4) }
-        | EXI ID DOT Formula  { ProofSyntax.Exi (($2, ProofSyntax.Unit), $4) }
+        | ALL ID DOT Formula  { ProofSyntax.All (($2, "Uni"), $4) }
+        | EXI ID DOT Formula  { ProofSyntax.Exi (($2, "Uni"), $4) }
         | Term EQ Term        { ProofSyntax.Eq ($1, $3) }
         | Term NEQ Term       { ProofSyntax.Neg (ProofSyntax.Eq ($1, $3)) }
         | LPAR Formula RPAR  { $2 }

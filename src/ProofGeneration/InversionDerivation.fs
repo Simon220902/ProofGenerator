@@ -2,6 +2,7 @@ module InversionDerivation
 
 open ProofSyntax
 open ProofMacros
+open ProofUtilityFunctions
 
 (*
 The system presented in ATP chapter 4.1
@@ -237,7 +238,7 @@ let rec searchProcedureWithProof newAssumptionName sequents_already_tried depth 
 * ; Gamma ==> A ; *" on p. 65
 *)
 
-let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) =
+let iterativeDeepeningWithProofWithStartDepth start_depth  max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) =
     let omega =
         Map.toList proof_refs
         |> List.map fst
@@ -249,11 +250,44 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
             if cur_depth >= max_depth then failwithf "Could not prove this before max depth (%i): %s |- %s" max_depth (String.concat ", " (List.map ppFormula omega)) (ppFormula succedent)
             else helper (cur_depth + 1)
         | Found (_, proof) -> Some proof
-    helper (min 10 max_depth)
+    helper start_depth
+
+let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) =
+    iterativeDeepeningWithProofWithStartDepth (min 10 max_depth) max_depth proof_refs succedent
 
 // Strong Glivenko
-let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+let iterativeDeepeningWithProofClassicalWithStartDepth start_depth max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let dblneg_succedent = Neg (Neg succedent) //Imp (Imp (succedent, Bot), Bot)
-    match iterativeDeepeningWithProof max_depth proof_refs dblneg_succedent with
+    match iterativeDeepeningWithProofWithStartDepth start_depth max_depth proof_refs dblneg_succedent with
     | Some dbl_neg_proof -> Some (DblNegE succedent dbl_neg_proof) //dbl_neg_proof 
     | None -> None
+
+let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
+    iterativeDeepeningWithProofClassicalWithStartDepth (min 10 max_depth) max_depth proof_refs succedent
+
+open IntuitionisticCounterModels
+let alternativeInversionProofSearchProcedure max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option * CRIP Option =
+    let omega =
+        Map.toList proof_refs
+        |> List.map fst
+    let omega' = List.map replaceNegationWithImplicationBot omega
+    let succedent' = replaceNegationWithImplicationBot succedent
+    let newAssumptionName = NewNameFunctions.makeAssumptionCreatorFun (proof_refs |> Map.toList |> List.map snd) "AssumptionInversionProof"
+    let rec helper cur_depth =
+        match searchProcedureWithProof newAssumptionName Map.empty cur_depth proof_refs ((Set.empty, omega), (Active, succedent)) with
+        | CutOff -> 
+            iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+            , disprove_iterative_deepening max_depth cur_depth (omega', [succedent'])
+        | MaxDepth -> //helper (cur_depth + 1)
+            match disprove_deepening_step cur_depth (omega', [succedent']) with
+            | SomeCounter counter -> 
+                iterativeDeepeningWithProofClassical max_depth proof_refs succedent
+                , Some counter
+            | NoneCounter -> 
+                if cur_depth < max_depth then helper (cur_depth + 1)
+                else failwith "Hit max depth"
+            | ImpossibleCounter -> 
+                iterativeDeepeningWithProofWithStartDepth (cur_depth + 1) max_depth proof_refs succedent
+                , None
+        | Found (_, proof) -> Some proof, None
+    helper 1

@@ -18,14 +18,14 @@ let printProofsAndCheck () =
     // LICS Assignment 1 
     //          (1.2.1(b))
     let check_1_2_1_b =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Con (Q, P)
         let proof = ConI (ConE2 (Assumption "Prem"), ConE1 ( Assumption "Prem"))
         checkProof "Proof Exercise 1.2.1(b)" (pred_fun_arities, parameters, antecedents, succedent, proof) false
     //          (1.2.1(f))
     let check_1_2_1_f =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.empty
         let succedent = Imp (Con (P, Q), P)
         let proof = ImpI (("imp_assump", Con (P, Q)), ConE1 (Assumption "imp_assump"))
@@ -34,7 +34,7 @@ let printProofsAndCheck () =
     // LICS Assignment 2
     //Exercise 1.2.1(y)
     let check_1_2_1_y =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []))]
         let antecedents = Map.ofList [("Prem", Dis (Con (P, Q), Con (P, R)))]
         let succedent = Con (P, Dis (Q, R))
         let proof =
@@ -50,7 +50,7 @@ let printProofsAndCheck () =
 
     //Exercise 1.2.3(n)
     let check_1_2_3_n =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem", Con (P, Q))]
         let succedent = Neg (Dis (Neg P, Neg Q))
 
@@ -65,7 +65,7 @@ let printProofsAndCheck () =
 
     //Exercise 1.2.3(q)
     let check_1_2_3_q =
-        let pred_fun_arities = Map.ofList [("P", (None, [])); ("Q", (None, [])); ("R", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])); ("Q", (None, [])); ("R", (None, []))]
         let antecedents = Map.empty
         let succedent = Dis (Imp (P, Q), Imp (Q, R))
 
@@ -84,7 +84,7 @@ let printProofsAndCheck () =
 
     // //Exercise 2.3.1(a)
     let check_2_3_1_a =
-        let pred_fun_arities = Map.ofList [("0", (Some Unit, []))]
+        let pred_fun_arities = Set.singleton "Uni", Map.ofList [("0", (Some "Uni", []))]
         let assumption_f = Con (Eq (Var "y", Fun ("0", [])), Eq (Var "y", Var "x"))
         let antecedents = Map.ofList [("Prem", assumption_f)]
         let succedent = Eq (Fun ("0", []), Var "x")
@@ -94,23 +94,23 @@ let printProofsAndCheck () =
 
     //Exercise 2.3.7(c)
     let check_2_3_7_c =
-        let pred_fun_arities = Map.ofList [("P", (None, [Unit; Unit]))]
-        let antecedents = Map.ofList [("Premise", Exi (("x", Unit), All (("y", Unit), Pred ("P", [Var "x" ; Var "y"]))))]
-        let succedent = All (("y", Unit), Exi (("x", Unit), Pred ("P", [Var "x" ; Var "y"])))
+        let pred_fun_arities = Set.singleton "Uni", Map.ofList [("P", (None, ["Uni"; "Uni"]))]
+        let antecedents = Map.ofList [("Premise", Exi (("x", "Uni"), All (("y", "Uni"), Pred ("P", [Var "x" ; Var "y"]))))]
+        let succedent = All (("y", "Uni"), Exi (("x", "Uni"), Pred ("P", [Var "x" ; Var "y"])))
         let proof =
             let l1 = Assumption "Premise"
             let l3 = Assumption "Assump_ExiE"
             let l5 = AllE (l3, Var "y'")
             let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
-            let l7 = AllI ((("y'", Unit), l6), "y")
+            let l7 = AllI ((("y'", "Uni"), l6), "y")
             ExiE ("Assump_ExiE", l1, ("x'", l7))
         checkProof "Proof Exercise 2.3.7(c)" (pred_fun_arities, parameters, antecedents, succedent, proof) false
 
     //Exercise 2.3.9(a)
     let check_2_3_9_a =
-        let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("Q", (None, [Unit]))]
-        let antecedents = Map.ofList [("Premise", Exi (("x", Unit), Imp (S, Q_pred "x")))]
-        let succedent = Imp (S, Exi (("x", Unit), Q_pred "x"))
+        let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])) ; ("Q", (None, ["Uni"]))]
+        let antecedents = Map.ofList [("Premise", Exi (("x", "Uni"), Imp (S, Q_pred "x")))]
+        let succedent = Imp (S, Exi (("x", "Uni"), Q_pred "x"))
         let proof =
             let l1 = Assumption "Premise"
             let l2 = Assumption "Assump_ExiI"
@@ -123,7 +123,7 @@ let printProofsAndCheck () =
     printfn "\nProofs from LICS Exam:"
     // LICS Exam question that uses MT and Double negation
     let check_Exam_question_MT_Double_negation_elim =
-        let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
         let antecedents = Map.ofList [("Premise", Con (Imp (S, R), Imp (Neg T, Neg R)))]
         let succedent = Imp (S, T)
         let proof =
@@ -139,7 +139,7 @@ let printProofsAndCheck () =
         checkProof "LICS Exam Question 1.1(a)" (pred_fun_arities, parameters, antecedents, succedent, proof) true
     // Checking get_assumptions and pick new name
     let nested_macro_use =
-        let pred_fun_arities = Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("S", (None, [])) ; ("R", (None, [])) ; ("T", (None, []))]
         let antecedents = Map.ofList [("Premise", Imp (Neg (Imp (S, R)), T)) ; ("Neg_Neg_Neg_T", Neg (Neg ( Neg (T)))) ; ("Neg_R", Neg R)]
         let succedent = Neg S
         let proof =
@@ -149,7 +149,7 @@ let printProofsAndCheck () =
             MT S l3 (Assumption "Neg_R")
         checkProof "Test of getAssumptions and pickFreeAssumptionName" (pred_fun_arities, parameters, antecedents, succedent, proof) true
     let proof_using_cut_rule =
-        let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, [])); ("R", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])) ; ("Q", (None, [])); ("R", (None, []))]
         let antecedents = Map.ofList [("prem1", Con (P, R)); ("prem2", Imp (P, R)); ("prem3", Imp (R, Q))]
         let succedent = Q
         let proof =
@@ -164,7 +164,7 @@ let printProofsAndCheck () =
         checkProof "Test of cut rule" (pred_fun_arities, parameters, antecedents, succedent, proof) false
     
     let proof_Px_imp_Px =
-        let pred_fun_arities = Map.ofList [("P", (None, [Unit]))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, ["Uni"]))]
         let antecedents = Map.empty
         let succedent = Imp (Pred ("P", [Var "x"]), Pred ("P", [Var "x"]))
         let proof = ImpI  (("P(x)", Pred ("P", [Var "x"])), Assumption "P(x)")

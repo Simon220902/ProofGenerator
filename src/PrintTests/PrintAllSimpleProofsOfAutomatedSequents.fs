@@ -16,7 +16,7 @@ open LICSProofConstructor
 
 type testCount = Intuitionistic | Classical | Invalid
 let predicate_names = [ for c in 'A' .. 'Z' -> string c ]
-let pred_fun_arities = List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
+let pred_fun_arities = Set.empty, List.map (fun name -> (name, (None, []))) predicate_names |> Map.ofList
 let parameters = Map.empty
 let max_depth = 1000
 

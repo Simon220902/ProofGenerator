@@ -8,9 +8,9 @@ open Substitute
 
 let toSNF (formula : Formula) : Formula = 
     let formula_PCNF, toPCNFProof, fromPCNFProof = toPCNF formula
-    let pred_fun_arities = extractPredFunArities formula_PCNF
+    let signature = extractSignature formula_PCNF |> snd
     let parameters = extractParametersFormula formula_PCNF
-    let taken_names = Set.union parameters (Map.toList pred_fun_arities |> List.map fst |> Set.ofList)
+    let taken_names = Set.union parameters (Map.toList signature |> List.map fst |> Set.ofList)
     let base_f_name = findFreeBaseName taken_names "f_SNF"
     let newFNameFun = makeNameIteratorFun base_f_name
     let rec toSNFFormula (newFNameFun : Unit -> FunName) (parameters : Set<VarName>) (v_to_f_map : Map<VarName, FunName * list<Term>>) (formula : Formula) : Formula = 

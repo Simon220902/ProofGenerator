@@ -63,12 +63,13 @@
     <Compile Include="PrintTests/PrintLICSExercises.fs" />
     <Compile Include="PrintTests/WriteTimeStatisticsForCNFandTruthTable.fs" />
     <Compile Include="PrintTests/FormulaParserInteractive.fs" />
-    
+    <Compile Include="PrintTests/PrintATPProblems.fs" />
     <Compile Include="TUI/TUIUtilityFunctions.fs" />
     <Compile Include="TUI/ProofTUI.fs" />
     <Compile Include="TUI/NormalFormTUI.fs" />
     <Compile Include="TUI/FormulaValidityTUI.fs" />
     <Compile Include="TUI/LICSExercisesTUI.fs" />
+    <Compile Include="TUI/ATPProblemsTUI.fs" />
     <Compile Include="TUI/ResolutionTUI.fs" />
     <Compile Include="TUI/MainTUI.fs" />
 

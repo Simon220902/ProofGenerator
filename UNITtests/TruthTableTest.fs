@@ -133,7 +133,7 @@ type TestEvalFormula () =
     
     [<Test>]
     member this.TestFOL () =
-        let f = Exi (("x", Unit), Pred ("P", [Var "x"]))
+        let f = Exi (("x", "Uni"), Pred ("P", [Var "x"]))
         let map = Map.ofList []
         try
             Assert.IsFalse (evalFormula map f)

@@ -7,9 +7,7 @@ type PredName = string
 type AssumpName = string
 type arity = int
 
-type Sort = 
-  | Unit
-  // Could expanded with | Integer of int
+type Sort = string
 
 type Term =
   | Var of VarName
@@ -69,7 +67,7 @@ type Proof =
 
 type PredOrFun = PredType | FunType
 
-type Signature = Map<Name, Option<Sort> * List<Sort>>
+type Signature = Set<Sort> * Map<Name, Option<Sort> * List<Sort>>
 
 //                  antecedents |- succedent by proof
 type ProofSchema = Signature * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof

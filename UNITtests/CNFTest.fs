@@ -44,7 +44,7 @@ type TestImplFreeProofs () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
     let parameters = Map.empty
-    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, []))]
+    let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])) ; ("Q", (None, []))]
 
     [<Test>]
     member this.TestMultipleIFFProofs () =
@@ -126,7 +126,7 @@ type TestNNFProof () =
     let P = Pred ("P", [])
     let Q = Pred ("Q", [])
     let parameters = Map.empty
-    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, []))]
+    let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])) ; ("Q", (None, []))]
 
     [<Test>]
     member this.TestMultipleNNFProofs () =
@@ -210,7 +210,7 @@ type TestCNFProof () =
     let P = Pred ("P", [])  
     let Q = Pred ("Q", [])
     let parameters = Map.empty
-    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, []))]   
+    let pred_fun_arities = Set.empty, Map.ofList [("P", (None, [])) ; ("Q", (None, []))]   
 
     [<Test>]
     member this.TestConCNFProofs () =
@@ -277,16 +277,16 @@ type TestCNFProof () =
 type TestCNFSequentProver () =
     let P = Pred ("P", [])  
     let Q = Pred ("Q", [])
-    let pred_fun_arities = Map.ofList [("P", (None, [])) ; ("Q", (None, [])) ; ("U", (None, []))]  
+    
     [<Test>]
     member this.TestZeroAntecedents () =
         let antecedents = []
         let succedent = Imp (P, Dis (P, Neg Q))
-        let pred_fun_arities = extractPredFunArities succedent
+        let signature = extractSignature succedent
         let proof_opt = constructProofCNF Map.empty succedent
         match proof_opt with
         | Some proof ->
-            check true (pred_fun_arities, Map.empty, Map.empty, succedent, proof)
+            check true (signature, Map.empty, Map.empty, succedent, proof)
             |> Assert.IsNull
         | None -> failwithf "%s is invalid" (ppSequent ((List.mapi (fun i f -> (sprintf "assump%i" i, f)) antecedents) |> Map.ofList) succedent)
 
@@ -297,7 +297,7 @@ type TestCNFSequentProver () =
         let premises = antecedents |> List.mapi (fun i f -> (sprintf "premise%i" i), f) |> Map.ofList
         let succedent = Pred ("U", [])
         let proof_opt = constructProofCNF proof_refs succedent
-        let pred_fun_arities = ["P", (None ,[]); "Q", (None ,[]); "U", (None ,[])] |> Map.ofList
+        let pred_fun_arities = Set.empty, ["P", (None ,[]); "Q", (None ,[]); "U", (None ,[])] |> Map.ofList
         match proof_opt with
         | Some proof ->
             check true (pred_fun_arities, Map.empty, premises, succedent, proof)

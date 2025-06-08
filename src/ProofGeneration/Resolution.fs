@@ -157,6 +157,7 @@ let isValid (f: Formula) : Formula * Option<List<Clause * Map<VarName, Term>>> =
     let neg_f_snf = toSNF neg_f
     let clauses = neg_f_snf |> dropUniQuanti |> clausify
     let variables = extractParametersFormula (dropUniQuanti neg_f_snf) |> Set.toList
+    // printfn "%s" (ppFormula neg_f_snf)
     let functions = getFunctions neg_f_snf
     let mutable result = None
     let mutable i = 0

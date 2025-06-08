@@ -68,10 +68,10 @@ let chooseProofPrintMethod () =
             AnsiConsole.MarkupLine(sprintf "%s" (ppBoxProof box_proof))
 
 let makeEquivalenceProofTUI prover f_ante f_suc =
-    let pred_fun_arities = extractPredFunArities f_ante
+    let signature = extractSignature f_ante
     let proof = prover (Assumption "Premise")
     let parameters = extractParametersProof (extractParametersFormula f_ante) proof
-    (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof) |> normalizeProof
+    (signature, parameters, Map.ofList ["Premise", f_ante], f_suc, proof) |> normalizeProof
 
 let printEquivalenceProofsTUI to_nf_prover from_nf_prover formula formula_nf acronym =
     if makeYesNoPrompt "Do you want a proof of equivalence?" then

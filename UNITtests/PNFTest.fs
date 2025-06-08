@@ -26,10 +26,10 @@ type TestExtractTakenNamesP () =
 [<TestFixture>]
 type TestRenaming () =
     let makeEquivalenceProofTesting prover f_ante f_suc =
-        let pred_fun_arities = extractPredFunArities f_ante
+        let signature = extractSignature f_ante
         let proof = prover (Assumption "Premise")
         let parameters = extractParametersProof (extractParametersFormula f_ante) proof
-        (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
+        (signature, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
     [<Test>]
     member this.TestRenamingEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
@@ -54,10 +54,10 @@ type TestRenaming () =
 [<TestFixture>]
 type TestPNF () =
     let makeEquivalenceProofTesting prover f_ante f_suc =
-        let pred_fun_arities = extractPredFunArities f_ante
+        let signature = extractSignature f_ante
         let proof = prover (Assumption "Premise")
         let parameters = extractParametersProof (extractParametersFormula f_ante) proof
-        (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
+        (signature, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
     [<Test>]
     member this.TestPNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
@@ -82,16 +82,16 @@ type TestPNF () =
 
     [<Test>]
     member this.DifficultTest () =
-        let f1 = All (("a", Unit), Pred ("A", [Var "a"]))
-        let f2 = Exi (("b", Unit), Pred ("B", [Var "b"]))
-        let f3 = All (("c", Unit), Pred ("C", [Var "c"]))
-        let f4 = Exi (("d", Unit), Pred ("D", [Var "d"]))
+        let f1 = All (("a", "Uni"), Pred ("A", [Var "a"]))
+        let f2 = Exi (("b", "Uni"), Pred ("B", [Var "b"]))
+        let f3 = All (("c", "Uni"), Pred ("C", [Var "c"]))
+        let f4 = Exi (("d", "Uni"), Pred ("D", [Var "d"]))
 
         let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let f_PNF, toPNF, fromPNF = toPNF f
         let proof_to_PNF = toPNF (Assumption "Premise")
         let proof_from_PNF = fromPNF (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("A", (None, [Unit])) ; ("B", (None, [Unit]));("C", (None, [Unit])) ; ("D", (None, [Unit]))]
+        let pred_fun_arities = Set.singleton "Uni", Map.ofList [("A", (None, ["Uni"])) ; ("B", (None, ["Uni"]));("C", (None, ["Uni"])) ; ("D", (None, ["Uni"]))]
         let parameters_to_PNF = extractParametersProof Set.empty proof_to_PNF
         let parameters_from_PNF = extractParametersProof Set.empty proof_from_PNF
         let result_to_PNF   = check true (pred_fun_arities, parameters_to_PNF, Map.ofList ["Premise", f], f_PNF, proof_to_PNF)
@@ -103,10 +103,10 @@ type TestPNF () =
 [<TestFixture>]
 type TestPCNF () =
     let makeEquivalenceProofTesting prover f_ante f_suc =
-        let pred_fun_arities = extractPredFunArities f_ante
+        let signature = extractSignature f_ante
         let proof = prover (Assumption "Premise")
         let parameters = extractParametersProof (extractParametersFormula f_ante) proof
-        (pred_fun_arities, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
+        (signature, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
 
     [<Test>]
     member this.TestPCNFEquivalenceProofs () = 
@@ -142,15 +142,15 @@ type TestPCNF () =
     
     [<Test>]
     member this.DifficultTestAllTheWayToPCNF () =
-        let f1 = All (("x", Unit), Pred ("A", [Var "x"]))
-        let f2 = Exi (("x", Unit), Pred ("B", [Var "x"]))
-        let f3 = All (("x", Unit), Pred ("C", [Var "x"]))
-        let f4 = Exi (("x", Unit), Pred ("D", [Var "x"]))
+        let f1 = All (("x", "Uni"), Pred ("A", [Var "x"]))
+        let f2 = Exi (("x", "Uni"), Pred ("B", [Var "x"]))
+        let f3 = All (("x", "Uni"), Pred ("C", [Var "x"]))
+        let f4 = Exi (("x", "Uni"), Pred ("D", [Var "x"]))
         let f = Imp (Neg (Dis (f1, f2)), Imp (f3, f4))
         let f_PCNF, toPCNF, fromPCNF = toPCNF f
         let proof_to_PCNF = toPCNF (Assumption "Premise")
         let proof_from_PCNF = fromPCNF (Assumption "Premise")
-        let pred_fun_arities = Map.ofList [("A", (None, [Unit])) ; ("B", (None, [Unit]));("C", (None, [Unit])) ; ("D", (None, [Unit]))]
+        let pred_fun_arities = Set.singleton "Uni", Map.ofList [("A", (None, ["Uni"])) ; ("B", (None, ["Uni"]));("C", (None, ["Uni"])) ; ("D", (None, ["Uni"]))]
         let parameters_to_PCNF = extractParametersProof Set.empty proof_to_PCNF
         let parameters_from_PCNF = extractParametersProof Set.empty proof_from_PCNF
         let proof_schema_to = (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF) |> ProofNormalization.normalizeProof

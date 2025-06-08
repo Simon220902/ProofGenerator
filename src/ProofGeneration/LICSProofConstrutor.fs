@@ -9,7 +9,7 @@ open ProofMacros
 let constructProofLICS (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
     let pred_names =
         List.fold (fun pred_names formula ->
-           extractPredFunArities formula
+           extractSignature formula |> snd
            |> Map.toList 
            |> Set.ofList
            |> Set.filter (fun (name, (pf_type, _)) -> pf_type = None)

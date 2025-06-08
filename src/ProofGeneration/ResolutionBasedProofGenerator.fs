@@ -138,7 +138,7 @@ let proveFirstOrderLogicSequent antecedents succedent : Option<ProofSchema> =
         let proof_of_pnf =  toPCNFProof (Assumption "InitialPBC")
         let proof_of_snf = ImpE (Assumption "PcnfToSnf", proof_of_pnf)
         let f_snf_grounded, proof_of_snf_grounded = eliminateAllQuantifiers neg_f_snf clause_substitution proof_of_snf
-        let proof_of_bot_opt = iterativeDeepeningWithProof 1000 (Map.ofList [f_snf_grounded, proof_of_snf_grounded]) Bot
+        let proof_of_bot_opt = iterativeDeepeningWithProofClassical 1000 (Map.ofList [f_snf_grounded, proof_of_snf_grounded]) Bot
         match proof_of_bot_opt with
         | Some proof_of_bot ->
             let proof_of_imp = PBC (("InitialPBC", Neg implication), proof_of_bot)
@@ -147,9 +147,14 @@ let proveFirstOrderLogicSequent antecedents succedent : Option<ProofSchema> =
                 | Some proof_of_con -> 
                     ImpE (proof_of_imp, proof_of_con)
                 | None -> proof_of_imp
-            let pred_fun_arities = extractPredFunArities f_snf_grounded
-            let parameters = extractParametersProof Set.empty proof
+            let formulas = clause_substitution |> List.collect (fun (_, sub_map) -> sub_map |> Map.toList |> List.map (fun (_, term) -> Eq(term, term)))
+            let all_extracts = Imp (neg_f_pcnf, neg_f_snf)::f_snf_grounded::antecedents@formulas
+            let map = all_extracts |> List.mapi (fun i f -> i, f) |> Map.ofList
+            let signature = extractSignatureFromSequent map succedent
+            let parameters_snf_imp = extractParametersFormula (Imp (neg_f_pcnf, neg_f_snf))
+            let parameters_succedemt = extractParametersFormula succedent
+            let parameters = extractParametersProof (Set.union parameters_succedemt parameters_snf_imp) proof
             let antecedents_proof_schema' = Map.add "PcnfToSnf" (Imp (neg_f_pcnf, neg_f_snf)) antecedents_proof_schema
-            Some (pred_fun_arities, parameters, antecedents_proof_schema', succedent, proof)
+            Some (signature, parameters, antecedents_proof_schema', succedent, proof)
         | None -> failwith "Inversion did not find a proof"
     | None -> None

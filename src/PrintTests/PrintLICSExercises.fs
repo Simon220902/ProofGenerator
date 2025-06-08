@@ -85,6 +85,7 @@ let proveCheckAndPrint exercise_name pred_fun_arities parameters antecedents suc
             | Some classical_counter_proof ->
                 printClassicCounter classical_counter_proof assumptions succedent
             | None -> failwithf "Found no proof and no counter proof of %s" (ppSequent assumptions succedent)
+
 let P = Pred ("P", [])
 let Q = Pred ("Q", [])
 let R = Pred ("R", [])
@@ -95,7 +96,7 @@ let N = Pred ("N", [])
 let H = Pred ("H", [])
 let parameters = Map.empty
 
-let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []));("S", (None, []));("T", (None, []));("C", (None, []));("N", (None, []));("H", (None, []))]
+let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []));("S", (None, []));("T", (None, []));("C", (None, []));("N", (None, []));("H", (None, []))]
     
 let Exercise1_2_1_a () =
     let antecedents = [Con (Con (P, Q), R); Con (S, T)]
@@ -625,9 +626,9 @@ let Exercise1_5_9 () =
     printfn "CNF (NNF (IMPL_FREE %s)) = %s\n" (ppFormula f) (ppFormula f_cnf)
 
 let Exercise2_3_9_a () =
-    let f = Imp (Pred ("S", []), Exi (("x", Unit), Pred ("Q", [Var "x"])))
+    let f = Imp (Pred ("S", []), Exi (("x", "Uni"), Pred ("Q", [Var "x"])))
     let f_pnf, toPNFProof, fromPNFProof = toPNF f
-    let pred_fun_arities =  Map.ofList [("S", (None, [])); ("Q", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])); ("Q", (None, ["Uni"]))]
     let proof = fromPNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pnf],f, proof) |> normalizeProof
@@ -637,9 +638,9 @@ let Exercise2_3_9_a () =
     check true proof_schema
 
 let Exercise2_3_9_b () =
-    let f = Imp (Pred ("S", []), Exi (("x", Unit), Pred ("Q", [Var "x"])))
+    let f = Imp (Pred ("S", []), Exi (("x", "Uni"), Pred ("Q", [Var "x"])))
     let f_pnf, toPNFProof, fromPNFProof = toPNF f
-    let pred_fun_arities =  Map.ofList [("S", (None, [])); ("Q", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])); ("Q", (None, ["Uni"]))]
     let proof = toPNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof 
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f],f_pnf, proof) |> normalizeProof
@@ -649,9 +650,9 @@ let Exercise2_3_9_b () =
     check true proof_schema
 
 let Exercise2_3_9_c () =
-    let f = Imp (Exi (("x", Unit), Pred ("P", [Var "x"])), Pred ("S", []))
+    let f = Imp (Exi (("x", "Uni"), Pred ("P", [Var "x"])), Pred ("S", []))
     let f_pnf, toPNFProof, fromPNFProof = toPNF f
-    let pred_fun_arities =  Map.ofList [("S", (None, [])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])); ("P", (None, ["Uni"]))]
     let proof = toPNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pnf, proof) |> normalizeProof
@@ -661,9 +662,9 @@ let Exercise2_3_9_c () =
     check true proof_schema
 
 let Exercise2_3_9_d () =
-    let f = Imp (All (("x", Unit), Pred ("P", [Var "x"])), Pred ("S", []))
+    let f = Imp (All (("x", "Uni"), Pred ("P", [Var "x"])), Pred ("S", []))
     let f_pnf, toPNFProof, fromPNFProof = toPNF f
-    let pred_fun_arities =  Map.ofList [("S", (None, [])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])); ("P", (None, ["Uni"]))]
     let proof = toPNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pnf, proof) |> normalizeProof
@@ -673,9 +674,9 @@ let Exercise2_3_9_d () =
     check true proof_schema
 
 let Exercise2_3_9_g () =
-    let f = All (("x", Unit), Imp (Pred ("P", [Var "x"]), Pred ("Q", [Var "x"])))
+    let f = All (("x", "Uni"), Imp (Pred ("P", [Var "x"]), Pred ("Q", [Var "x"])))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = fromPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pcnf], f, proof) |> normalizeProof
@@ -685,9 +686,9 @@ let Exercise2_3_9_g () =
     check true proof_schema
 
 let Exercise2_3_9_j () =
-    let f = Exi (("x", Unit), Neg (Con (Pred ("P", [Var "x"]), Neg (Pred ("Q", [Var "x"])))))
+    let f = Exi (("x", "Uni"), Neg (Con (Pred ("P", [Var "x"]), Neg (Pred ("Q", [Var "x"])))))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = fromPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pcnf], f, proof) |> normalizeProof
@@ -697,9 +698,9 @@ let Exercise2_3_9_j () =
     check true proof_schema
 
 let Exercise2_3_9_p () =
-    let f = Neg (All (("x", Unit), Neg (Pred ("P", [Var "x"]))))
+    let f = Neg (All (("x", "Uni"), Neg (Pred ("P", [Var "x"]))))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = toPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
@@ -709,9 +710,9 @@ let Exercise2_3_9_p () =
     check true proof_schema
 
 let Exercise2_3_9_q () =
-    let f = Neg (Exi (("x", Unit), Pred ("P", [Var "x"])))
+    let f = Neg (Exi (("x", "Uni"), Pred ("P", [Var "x"])))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = fromPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f_pcnf], f, proof) |> normalizeProof
@@ -721,9 +722,9 @@ let Exercise2_3_9_q () =
     check true proof_schema
 
 let Exercise2_3_9_r () =
-    let f = Neg (Exi (("x", Unit), Pred ("P", [Var "x"])))
+    let f = Neg (Exi (("x", "Uni"), Pred ("P", [Var "x"])))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = toPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
@@ -738,9 +739,9 @@ let Exercise2_3_10_a () =
     proveCheckAndPrint "2.3.10(a)" pred_fun_arities parameters antecedents succedent
 
 let Exercise2_3_10_b () =
-    let f = Neg (All (("x", Unit), Neg (Pred ("P", [Var "x"]))))
+    let f = Neg (All (("x", "Uni"), Neg (Pred ("P", [Var "x"]))))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = toPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
@@ -755,9 +756,9 @@ let Exercise2_3_10_c () =
     proveCheckAndPrint "2.3.10(c)" pred_fun_arities parameters antecedents succedent
 
 let Exercise2_3_10_d () =
-    let f = All (("x", Unit), Neg (Con (Neg (Pred ("P", [Var "x"])), Neg (Pred ("Q", [Var "x"])))))
+    let f = All (("x", "Uni"), Neg (Con (Neg (Pred ("P", [Var "x"])), Neg (Pred ("Q", [Var "x"])))))
     let f_pcnf, toPCNFProof, fromPCNFProof = toPCNF f
-    let pred_fun_arities =  Map.ofList [("Q", (None, [Unit])); ("P", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("Q", (None, ["Uni"])); ("P", (None, ["Uni"]))]
     let proof = toPCNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pcnf, proof) |> normalizeProof
@@ -767,9 +768,9 @@ let Exercise2_3_10_d () =
     check true proof_schema
 
 let Exercise2_3_12 () =
-    let f = Imp (S, All (("x", Unit), Pred ("Q", [Var "x"])))
+    let f = Imp (S, All (("x", "Uni"), Pred ("Q", [Var "x"])))
     let f_pnf, toPNFProof, fromPNFProof = toPNF f
-    let pred_fun_arities =  Map.ofList [("S", (None, [])); ("Q", (None, [Unit]))]
+    let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])); ("Q", (None, ["Uni"]))]
     let proof = toPNFProof (Assumption "premise")
     let parameters = extractParametersProof Set.empty proof
     let proof_schema = (pred_fun_arities, parameters, Map.ofList ["premise", f], f_pnf, proof) |> normalizeProof

@@ -6,9 +6,6 @@ open ProofSyntax
 open ProofUtilityFunctions
 open ProofNormalization
 open ProofChecker
-open BoxProofSyntax
-open BoxProverPrinter
-open LatexGenerator
 open ParseSequent
 open CNF
 open InversionDerivation
@@ -41,8 +38,8 @@ let runInversionTUI () =
                             | None -> None, false
                     match proof_opt with
                     | Some proof -> 
-                        let pred_fun_arities = extractPredFunAritiesFromSequent antecedent_map succedent
-                        let proof_schema = (pred_fun_arities, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
+                        let signature = extractSignatureFromSequent antecedent_map succedent
+                        let proof_schema = (signature, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
                         check true proof_schema |> ignore
                         let proofPrintMethod = chooseProofPrintMethod ()
                         proofPrintMethod proof_schema
@@ -97,8 +94,8 @@ let runClassicalTUI sequent_prover =
                     let proof_refs = antecedents |> List.mapi (fun i f -> f, Assumption (sprintf "premise%i" i)) |> Map.ofList
                     match sequent_prover proof_refs succedent with
                     | Some proof -> 
-                        let pred_fun_arities = extractPredFunAritiesFromSequent antecedent_map succedent
-                        let proof_schema = (pred_fun_arities, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
+                        let signature = extractSignatureFromSequent antecedent_map succedent
+                        let proof_schema = (signature, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
                         check true proof_schema |> ignore
                         let proofPrintMethod = chooseProofPrintMethod ()
                         proofPrintMethod proof_schema

@@ -435,13 +435,13 @@ let toCNF f  : Formula * (Proof -> Proof) * (Proof -> Proof) =
     f_CNF, toCNFProof, fromCNFProof
 let CNFFormulaEquivalence formula : Formula * (ProofSchema * ProofSchema) =
     let cnf_formula, toCNFProof, fromCNFProof = toCNF formula
-    let pred_fun_arities = extractPredFunArities formula
+    let signature = extractSignature formula
     let parameters = Map.empty
     let premise = Assumption "Premise"
 
     (cnf_formula, 
-    ((pred_fun_arities, parameters, Map.ofList [("Premise", formula)], cnf_formula, toCNFProof premise), 
-    (pred_fun_arities, parameters, Map.ofList [("Premise", cnf_formula)], formula, fromCNFProof premise)))
+    ((signature, parameters, Map.ofList [("Premise", formula)], cnf_formula, toCNFProof premise), 
+    (signature, parameters, Map.ofList [("Premise", cnf_formula)], formula, fromCNFProof premise)))
 
 type PredSetOrPred = PredSet' of Set<Formula> | Pred' of PredName | Top' | NegBot'
 

@@ -49,7 +49,7 @@ let testClassicalProvedIntuitionistically () =
 
 
     let check_classic_demorgan_law3 =
-        let pred_fun_arities = Map.ofList [("P", (None, []));("Q", (None, []))]
+        let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []))]
         let antecedents = Map.ofList [("Prem",  Neg( Con (P, Q)))]
         let succedent = Dis (Neg P, Neg Q)
         generateAndCheckProof "check_classic_demorgan_law" (pred_fun_arities, Map.empty, antecedents, succedent) true

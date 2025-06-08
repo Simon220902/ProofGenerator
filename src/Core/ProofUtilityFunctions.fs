@@ -2,53 +2,6 @@ module ProofUtilityFunctions
 
 open ProofSyntax
 
-let extractPredFunArities formula : Map<Name, Option<Sort> * List<Sort>> =
-  let rec extractFromTerm (m : Map<Name, Option<Sort> * List<Sort>>) (term : Term) : Map<Name, Option<Sort> * List<Sort>> =
-    match term with
-    | Var _ -> m
-    | Fun (fn, terms) ->
-      match Map.tryFind fn m with
-      | Some (Some sort, sorts) when sorts.Length = terms.Length ->
-        List.fold extractFromTerm m terms
-      | Some (Some sort, sorts) -> failwithf "Function symbol %s was already recorded as having arity %i but is also used with arity %i" fn sorts.Length terms.Length
-      | Some (None, _) -> failwithf "Function symbol %s was already recorded as a predicate" fn
-      | None ->
-        List.fold extractFromTerm (Map.add fn (Some Unit, List.init terms.Length (fun _ -> Unit)) m) terms
-  let rec extractFromFormula (m : Map<Name, Option<Sort> * List<Sort>>) formula : Map<Name, Option<Sort> * List<Sort>> =
-    match formula with
-    | Top | Bot -> m
-    | Neg f
-    | All (_, f)
-    | Exi (_, f) ->
-      extractFromFormula m f
-    | Con (f1, f2)
-    | Dis (f1, f2)
-    | Imp (f1, f2) ->
-      let m1 = extractFromFormula m f1
-      extractFromFormula m1 f2
-    | Pred (pn, terms) ->
-      match Map.tryFind pn m with
-      | Some (None, sorts) when sorts.Length = terms.Length ->
-        List.fold extractFromTerm m terms
-      | Some (None, sorts) -> failwithf "Predicate symbol %s was already recorded as having arity %i but is also used with arity %i" pn sorts.Length terms.Length
-      | Some (Some _, _) -> failwithf "Predicate symbol %s was already recorded as a function symbol" pn
-      | None -> List.fold extractFromTerm (Map.add pn (None, List.init terms.Length (fun _ -> Unit)) m) terms
-    | Eq (t1, t2) ->
-      let m1 = extractFromTerm m t1
-      extractFromTerm m1 t2
-  extractFromFormula Map.empty formula
-
-let extractPredFunAritiesFromSequent antecedent_map succedent =
-  Map.fold (fun pred_fun_arities _ f ->
-    extractPredFunArities f |>
-    Map.fold (fun pred_fun_arities name (sort_opt, sorts) ->
-      match Map.tryFind name pred_fun_arities with
-      | Some _ -> pred_fun_arities
-      | None -> Map.add name (sort_opt, sorts) pred_fun_arities
-    ) pred_fun_arities
-  ) (extractPredFunArities succedent) antecedent_map
-  
-
 let rec replaceNegationWithImplicationBot f =
   let rni = replaceNegationWithImplicationBot
   match f with
@@ -166,10 +119,10 @@ let extractParametersProof  (introduced : Set<VarName>) (proof : Proof) : Map<Va
       | DisE  (p1, (a_n1, p2), (a_n2, p3)) ->
         Set.unionMany [extractParametersProof introduced p1; extractParametersProof introduced p2; extractParametersProof introduced p3]
     Set.difference used_variables introduced
-  Set.union introduced (extractParametersProof introduced proof) |> Set.map (fun vn -> vn, Unit) |> Set.toList |> Map.ofList
+  Set.union introduced (extractParametersProof introduced proof) |> Set.map (fun vn -> vn, "Uni") |> Set.toList |> Map.ofList
 
 let extractParametersFormulas antecedents =
-  Map.toList antecedents |> List.map snd |> List.map extractParametersFormula |> Set.unionMany |> Set.map (fun vn -> vn, Unit) |> Set.toList |> Map.ofList
+  Map.toList antecedents |> List.map snd |> List.map extractParametersFormula |> Set.unionMany |> Set.map (fun vn -> vn, "Uni") |> Set.toList |> Map.ofList
 
 let rec extractAllVariableNames proof =
     match proof with
@@ -195,6 +148,60 @@ let rec extractAllVariableNames proof =
     | EqI   t -> extractVariablesTerm t         
     | EqE   ((vn, _), p1, p2) -> 
         Set.add vn (Set.union (extractAllVariableNames p1) (extractAllVariableNames p2))
+
+let extractSignature formula : Signature =
+  let rec extractFromTerm (signature : Signature) (term : Term) : Signature =
+    let allowed_sorts, m = signature
+    match term with
+    | Var _ -> Set.singleton "Uni", m
+    | Fun (fn, terms) ->
+      match Map.tryFind fn m with
+      | Some (Some sort, sorts) when sorts.Length = terms.Length ->
+        List.fold extractFromTerm signature terms
+      | Some (Some sort, sorts) -> failwithf "Function symbol %s was already recorded as having arity %i but is also used with arity %i" fn sorts.Length terms.Length
+      | Some (None, _) -> failwithf "Function symbol %s was already recorded as a predicate" fn
+      | None ->
+        List.fold extractFromTerm (allowed_sorts, Map.add fn (Some "Uni", List.init terms.Length (fun _ -> "Uni")) m) terms
+  let rec extractFromFormula (signature : Signature) formula : Signature =
+    let allowed_sorts, m = signature
+    match formula with
+    | Top | Bot -> signature
+    | Neg f ->
+      extractFromFormula signature f
+    | All ((_, sort), f)
+    | Exi ((_, sort), f) ->
+      let (allowed_sorts, pred_fun_arities) = extractFromFormula signature f
+      Set.add sort allowed_sorts, pred_fun_arities
+    | Con (f1, f2)
+    | Dis (f1, f2)
+    | Imp (f1, f2) ->
+      let m1 = extractFromFormula signature f1
+      extractFromFormula m1 f2
+    | Pred (pn, terms) ->
+      match Map.tryFind pn m with
+      | Some (None, sorts) when sorts.Length = terms.Length ->
+        List.fold extractFromTerm signature terms
+        
+      | Some (None, sorts) -> failwithf "Predicate symbol %s was already recorded as having arity %i but is also used with arity %i" pn sorts.Length terms.Length
+      | Some (Some _, _) -> failwithf "Predicate symbol %s was already recorded as a function symbol" pn
+      | None -> List.fold extractFromTerm (allowed_sorts, (Map.add pn (None, List.init terms.Length (fun _ -> "Uni")) m)) terms
+    | Eq (t1, t2) ->
+      let m1 = extractFromTerm signature t1
+      extractFromTerm m1 t2
+  
+  extractFromFormula (Set.empty, Map.empty) formula
+
+let extractSignatureFromSequent antecedent_map succedent : Signature=
+  Map.fold (fun (sorts, pred_fun_arities) _ f ->
+    let sorts', pred_fun_arities' = extractSignature f
+    Set.union sorts sorts',
+    Map.fold (fun pred_fun_arities name (sort_opt, sorts) ->
+      match Map.tryFind name pred_fun_arities with
+      | Some _ -> pred_fun_arities
+      | None -> Map.add name (sort_opt, sorts) pred_fun_arities
+    ) pred_fun_arities pred_fun_arities'
+  ) (extractSignature succedent) antecedent_map
+ 
 
 let rec getFormulaSize f =
     match f with

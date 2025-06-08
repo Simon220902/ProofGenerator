@@ -236,8 +236,8 @@ let convertToTree formula =
     | Dis_b (f1, f2) -> Dis (cTTH f1, cTTH f2)
     | Imp_b (f1, f2) -> Imp (cTTH f1, cTTH f2)
     | Pred_b (pred_name, terms) -> Pred (pred_name, terms)
-    | All_b (var_name, f) -> All ((var_name, Unit), cTTH f)
-    | Exi_b (var_name, f) -> Exi ((var_name, Unit), cTTH f)
+    | All_b (var_name, f) -> All ((var_name, "Uni"), cTTH f)
+    | Exi_b (var_name, f) -> Exi ((var_name, "Uni"), cTTH f)
     | Eq_b (t1, t2) -> Eq (t1, t2)
     | _ -> raise ConversionError
   try 
