@@ -54,8 +54,8 @@ let runMainTUI () =
         | "Prove propositional sequents" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prove propositional sequents")
             runProofTUI ()
-        | "Normal-form" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Normal-form")
+        | "Formula normal-form" ->
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Formula normal-form")
             runNormalFormTUI ()
         |  "Classical validity" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Classical validity")
