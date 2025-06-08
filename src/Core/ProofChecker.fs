@@ -242,15 +242,28 @@ and checkProof classical signature parameters active_assumptions proof : Formula
 /// ## Returns
 /// Returns () if the proof is correct else raises an error.
 let check classical ((signature, parameters, antecedents, succedent, proof) : ProofSchema) : unit =
+  let allowed_sorts, pred_fun_arities = signature
+  let consistent_sort_use sort = if not (Set.contains sort allowed_sorts) then raise (ConsistencyError (sprintf "The predicates, function symbols or parameters given uses the sort %s which is not allowed." sort))
+  Map.iter (fun _ (sort_opt, sort_list) -> 
+    match sort_opt with
+    | Some sort -> consistent_sort_use sort
+    | None -> ()
+    List.iter consistent_sort_use sort_list
+  ) pred_fun_arities
+
+  Map.iter (fun _ sort -> 
+    consistent_sort_use sort
+  ) parameters
+
   let initial_parameters = parameters
   // We check that the pred/fun symbols are used consistently in the antecedents.
-  (Map.iter (fun assump_name assump ->
+  Map.iter (fun assump_name assump ->
     try
       consistentPredFunUse signature initial_parameters assump
     with
     | ConsistencyError error_msg ->
       raise (ProofError ((sprintf "Assumption \"%s\" has a consistency error: %s" assump_name error_msg),  assump))
-  ) antecedents) |> ignore
+  ) antecedents
   let final_formula = cp_consistency classical signature initial_parameters antecedents proof
   if final_formula = succedent then ()
   else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
