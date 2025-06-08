@@ -7,8 +7,8 @@ open CNF
 open ProofMacros
 open NewNameFunctions
 
-let toRenamedQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
-    let renameQuantifiers f =
+let renameQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
+    let renameQuantifiersFormula f =
         let free_vars = freeVars f
         let mutable taken_names = Set.empty
         let rec rQ f =
@@ -72,7 +72,7 @@ let toRenamedQuantifiers f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             ExiE (ExiE_assump, proof, (v_name'', ExiI (f1', renameQuantifiersProof f1_sub f1'_sub (Assumption ExiE_assump), Var v_name'', v_name')))
         | _ -> failwithf "%s and %s differ but match no patterns" (ppFormula f_cur) (ppFormula f_goal)
     
-    let f_renamed = renameQuantifiers f
+    let f_renamed = renameQuantifiersFormula f
     let name_funs proof = makeAssumptionCreatorFun proof "Assumption_renamed", makeVariableCreatorFun f proof "x_renamed"
 
     f_renamed, (fun proof -> renameQuantifiersProof (name_funs [proof]) f f_renamed proof), (fun proof -> renameQuantifiersProof (name_funs [proof]) f_renamed f proof)
@@ -663,7 +663,7 @@ let toPNF  f : Formula * (Proof -> Proof) * (Proof -> Proof) =
             | _ -> failwithf "No pattern matched when meeting Exi and cur != goal: %s != %s" (ppFormula f_cur) (ppFormula f_goal)
         | _ -> failwithf "Nothing to move in??? from %s to %s" (ppFormula f_cur) (ppFormula f_goal)
 
-    let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
+    let f_renamed, toRenamed, fromRenamed = renameQuantifiers f
     let f_PNF = toPNFFormula f_renamed
     let name_funs proof = makeAssumptionCreatorFun proof "Assumption_PNF", makeVariableCreatorFun f proof "x_PNF"
 

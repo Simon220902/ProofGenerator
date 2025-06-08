@@ -33,7 +33,7 @@ type TestRenaming () =
     [<Test>]
     member this.TestRenamingEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
-            let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
+            let f_renamed, toRenamed, fromRenamed = renameQuantifiers f
             let proof_schema_to   = makeEquivalenceProofTesting toRenamed f f_renamed
             let proof_schema_from = makeEquivalenceProofTesting fromRenamed f_renamed f
             check true proof_schema_to |> Assert.IsNull 
@@ -44,7 +44,7 @@ type TestRenaming () =
         for i=0 to 1000 do
             let rng = Random(i)
             let f = FormulaGenerator.generatorMediumPredicateLogicFormula rng
-            let f_renamed, toRenamed, fromRenamed = toRenamedQuantifiers f
+            let f_renamed, toRenamed, fromRenamed = renameQuantifiers f
             let proof_schema_to   = makeEquivalenceProofTesting toRenamed f f_renamed
             let proof_schema_from = makeEquivalenceProofTesting fromRenamed f_renamed f
             let (_, _, _, _, proof) = proof_schema_from
