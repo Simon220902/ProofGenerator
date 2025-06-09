@@ -13,9 +13,6 @@ let rec termSub (term : Term) (var : VarName) term' =
     | Var var_name -> term'
     | Fun (name, terms) -> Fun (name, List.map termSub terms)
 let rec substitute (term : Term) (var : VarName) (f : Formula) : Formula =
-  let rec pickFreeName (v : VarName) (term : Term) (formula : Formula) : VarName =
-    if occursFreeInTerm v term || occursFreeIn v formula then pickFreeName (v+"'") term formula
-    else v
   let sub = substitute term var
   match f with
   | Top -> Top

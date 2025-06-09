@@ -57,8 +57,8 @@ let runMainTUI () =
         | "Formula normal-form" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Formula normal-form")
             runNormalFormTUI ()
-        |  "Classical validity" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Classical validity")
+        |  "Classical formula validity" ->
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Classical formula validity")
             runFormulaValidityTUI ()
         | "[grey]Use resolution to reason about predicate logic (Work in progress)[/]" ->
             AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Use resolution to reason about predicate logic (Work in progress)")
