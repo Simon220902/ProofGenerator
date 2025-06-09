@@ -11,8 +11,9 @@ open IntuitionisticCounterModels
 open DrawIntuitionisticCounterModels
 open ProofNormalization
 open LICSProofConstructor
+open CNF
 
-let ATPProblemSolver antecedents succedent =
+let ATPProblemSolverInversion antecedents succedent =
     let antecedent_map = antecedents |> List.mapi (fun i f -> sprintf "premise%i" i, f) |> Map.ofList
     let proof_refs = antecedents |> List.mapi (fun i f -> f, Assumption (sprintf "premise%i" i)) |> Map.ofList
     AnsiConsole.MarkupLine(sprintf "[green]Sequent: %s [/]" (ppSequent antecedent_map succedent))
@@ -91,6 +92,31 @@ let ATPProblemSolverLICS antecedents succedent =
                 AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent[/]: %s" (ppValuationSequent valuation))
             | None -> AnsiConsole.MarkupLine("[red]Failed to find countermodel![/]")
         else ()
+
+let ATPProblemSolverCNF antecedents succedent =
+    let antecedent_map = antecedents |> List.mapi (fun i f -> sprintf "premise%i" i, f) |> Map.ofList
+    AnsiConsole.MarkupLine(sprintf "[green]Sequent: %s [/]" (ppSequent antecedent_map succedent))
+    let proof_refs = antecedents |> List.mapi (fun i f -> f, Assumption (sprintf "premise%i" i)) |> Map.ofList
+    match constructProofCNF proof_refs succedent with
+    | Some proof -> 
+        let signature = extractSignatureFromSequent antecedent_map succedent
+        let proof_schema = (signature, Map.empty, antecedent_map, succedent, proof) |> normalizeProof
+        check true proof_schema |> ignore
+        let proofPrintMethod = chooseProofPrintMethod ()
+        proofPrintMethod proof_schema
+    | None ->
+        AnsiConsole.MarkupLine(sprintf "[yellow]No proof found of sequent: %s [/]" (ppSequent antecedent_map succedent))
+        let countermodel_confirmation = makeYesNoPrompt "Do you want a countermodel?"
+        if countermodel_confirmation then
+            let full_formula = Imp (List.fold (fun prev_formula formula -> Con (prev_formula, formula)) Top antecedents, succedent)
+            match validFormulaUsingTruthTable full_formula with
+            | Some valuation ->
+                AnsiConsole.MarkupLine(sprintf "[green]A valuation disproving the sequent[/]: %s" (ppValuationSequent valuation))
+            | None -> AnsiConsole.MarkupLine("[red]Failed to find countermodel![/]")
+        else ()
+
+let ATPProblemSolver = ATPProblemSolverInversion
+
 let p = Pred ("p", [])
 let q = Pred ("q", [])
 let r = Pred ("r", [])
