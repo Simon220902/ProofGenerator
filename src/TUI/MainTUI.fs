@@ -36,39 +36,29 @@ let runMainTUI () =
     let multi_prompt = MultiSelectionPrompt<string>()
     let prompt = SelectionPrompt<string>()
     prompt.Title <- "Select a tool:"
+    let guide, prove, normal_form, validity, lics, atp_props, exit = "Guide", "Prove propositional sequents", "Formula normal-form", "Classical formula validity", "LICS exercises", "ATP problems", "Exit"
+    let choice_map = [guide, printGuide;
+                      prove, runProofTUI; 
+                      normal_form, runNormalFormTUI; 
+                      validity, runFormulaValidityTUI; 
+                      lics, runLICSExercisesTUI;
+                      atp_props, runATPProblemsTUI;
+                      exit, (fun () -> keepRunning <- false)] |> Map.ofList
     prompt.AddChoices   
-        (["Guide";
-        "Prove propositional sequents"; 
-        "Formula normal-form"; 
-        "Classical formula validity"; 
-        "LICS exercises";
-        "ATP problems";
+        ([guide;
+        prove; 
+        normal_form; 
+        validity; 
+        lics;
+        atp_props;
         // "[grey]Use resolution to reason about predicate logic (Work in progress)[/]"; 
-        "Exit"]) |> ignore
+        exit]) |> ignore
 
     while keepRunning do
-        match AnsiConsole.Prompt(prompt) with
-        | "Guide" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Guide")
-            printGuide()
-        | "Prove propositional sequents" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Prove propositional sequents")
-            runProofTUI ()
-        | "Formula normal-form" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" "Formula normal-form")
-            runNormalFormTUI ()
-        |  "Classical formula validity" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Classical formula validity")
-            runFormulaValidityTUI ()
-        | "[grey]Use resolution to reason about predicate logic (Work in progress)[/]" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "Use resolution to reason about predicate logic (Work in progress)")
-            runResolutionTUI ()
-        | "LICS exercises" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "LICS exercises")
-            runLICSExercisesTUI ()
-        | "ATP problems" ->
-            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]"  "ATP problems")
-            runATPProblemsTUI ()
-        | "Exit" -> keepRunning <- false
-        | choice -> ()
+        let str = AnsiConsole.Prompt(prompt)
+        match Map.tryFind str choice_map with
+        | Some (action) ->
+            AnsiConsole.MarkupLine(sprintf "[green]You selected: %s[/]" str)
+            action ()
+        | None -> ()
     ()
