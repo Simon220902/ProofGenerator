@@ -112,16 +112,7 @@ type TestPCNF () =
     member this.TestPCNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
             let f_PCNF, toPCNF, fromPCNF = toPCNF f
-            // let proof_to_PCNF = toPCNF (Assumption "Premise")
-            // let proof_from_PCNF = fromPCNF (Assumption "Premise")
-            // let pred_fun_arities = Map.ofList [("P", (None, [Unit])) ; ("Q", (None, [Unit]))]
-            // let parameters_to_PCNF = extractParametersProof (extractParametersFormula f) proof_to_PCNF
-            // let parameters_from_PCNF = extractParametersProof (extractParametersFormula f_PCNF) proof_from_PCNF
-            // let result_to_PCNF   = check true (pred_fun_arities, parameters_to_PCNF, Map.ofList ["Premise", f], f_PCNF, proof_to_PCNF)
-            // let result_from_PCNF = check true (pred_fun_arities, parameters_from_PCNF, Map.ofList ["Premise", f_PCNF], f, proof_from_PCNF)
-
-            // Assert.IsNull result_to_PCNF
-            // Assert.IsNull result_from_PCNF
+            
             let proof_schema_to   = makeEquivalenceProofTesting toPCNF f f_PCNF
             let proof_schema_from = makeEquivalenceProofTesting fromPCNF f_PCNF f
             let (_, _, _, _, proof) = proof_schema_from
