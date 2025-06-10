@@ -6,24 +6,6 @@ open System.Diagnostics
 
 open IntuitionisticCounterModels
 
-// type WorldID = int
-// type Transition = Set<PredName> * WorldID
-// type KripkeModel' = (WorldID * Set<PredName>) * Map<WorldID, Set<Transition>>
-
-// let makeDotForKripkeModel (((w0, initial_atoms), relations) : KripkeModel) =
-//     let set_atoms_to_label atoms = String.concat ", " atoms
-    
-//     let initial_arrow = sprintf "    start -> %i [label=\"%s\"];" w0 (set_atoms_to_label initial_atoms)
-//     let other_arrows =
-//         Map.fold (fun arrow_str_lst from_world_id transitions ->
-//             Set.fold(fun arrow_str_lst (pred_set, to_world_id) ->
-//                 let arrow_str = sprintf "    %i -> %i [label=\"%s\"];" from_world_id to_world_id (set_atoms_to_label pred_set)
-//                 arrow_str::arrow_str_lst
-//             ) arrow_str_lst transitions
-//         ) [] relations
-    
-//     sprintf "digraph G {\n    rankdir=LR;\n    node [shape = circle];\n    start [shape=point, style=invis];\n%s\n}" (String.concat "\n" (initial_arrow::other_arrows))
-
 let makeDotForWorldTree (B (initial_atoms, intitial_world_trees)) =
     let set_atoms_to_label atoms = String.concat ", " atoms
     let rec helper from_world_id this_world_id (B (atoms, world_trees)) : (string list * string list * int) = // Model

@@ -73,7 +73,7 @@ let rec proofToIntro signature parameters (antecedents : Map<AssumpName, Formula
     let ti =
       let fe = cp_consistency true signature parameters antecedents pe
       match fe with
-      | Exi ((x', _), f) -> // THIS WAS COPIED AND ALTERED FROM CHECK!
+      | Exi ((x', _), f) ->
         match Map.tryFind x parameters with
         | Some _ -> failwith "ExiE fail 1"
         | None ->
@@ -150,7 +150,7 @@ Theorem 3.4 (Bi-Directional Type-Checking)
 2. GivenΓ↓ andE. TheneitherthereisauniqueAsuchthatΓ↓ ⊢+ E:A↓ or there is no such A.
 *)
 
-// WE DON'T CHECK FOR CONSISTENCY OF VARIABLES :O
+// WE DON'T CHECK FOR CONSISTENCY OF VARIABLE USE.
 
 let rec infer antecedents (lE : LambdaElim) : Formula option =
   match lE with
@@ -272,7 +272,6 @@ and check antecedents (lI : LambdaIntro) (res : Formula) : bool =
   | ExiElim (x, a, le, li) ->
     match infer antecedents le with
     | Some (Exi ((x', _), f)) ->
-      // A bit unsure about this one?
       let f' = (substitute (Var x) x' f)
       check (Map.add a f' antecedents) li res
     | Some f ->

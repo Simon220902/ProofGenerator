@@ -28,10 +28,9 @@ type associativity = NonAssociative | LeftAssociative | RightAssociative
 
 type Pos = | Left | Right
 
-// Some proof tree
 type Proof =
   // Intuitionistic Propositional Rules
-  | Assumption of AssumpName // The active assumptions now work as a stack.
+  | Assumption of AssumpName
   | ConE1 of Proof
   | ConE2 of Proof
   | ConI  of Proof * Proof
@@ -72,9 +71,6 @@ type Signature = Set<Sort> * Map<Name, Option<Sort> * List<Sort>>
 //                  antecedents |- succedent by proof
 type ProofSchema = Signature * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
 
-// type NewProofSchema = Map<Name, Option<Sort> * List<Sort>> * Map<VarName, Sort> * Map<AssumpName, Formula> * Formula * Proof
-// Sequent, natural deduction proof (some tree structure of proof rules, with top level giving antecedent)
-
 let rec ppTerm = function
   | Var vn -> vn
   | Fun (fn, []) -> fn
@@ -97,22 +93,6 @@ let ppFormula f =
     | All (x, f) -> sprintf "∀%s. %s" (fst x) (ppF right_most f Right)
     | Exi (x, f) -> sprintf "∃%s. %s" (fst x) (ppF right_most f Right)
     | Eq  (t1, t2) -> sprintf "%s = %s" (ppTerm t1) (ppTerm t2)
-
-  (*
-  Convention 1.3¬ binds more tightly than ∨ and ∧, and the latter two
-  bind more tightly than→. Implication → is right-associative: expressions of
-  the form p → q → r denote p → (q → r).
-
-  Convention 2.4 For convenience, we retain the usual binding priorities
-  agreed upon in Convention 1.3 and add that ∀y and ∃y bind like¬. Thus,
-  the order is:
-  r ¬, ∀y and ∃y bind most tightly;
-  r then ∨ and ∧;
-  r then →, which is right-associative.
-
-
-  (P /\ Q) /\ R
-  *)
 
   and addNecessaryParen outer_f right_most inner_f pos = 
     let precedence = function

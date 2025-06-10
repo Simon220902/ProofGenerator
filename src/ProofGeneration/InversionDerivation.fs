@@ -257,9 +257,9 @@ let iterativeDeepeningWithProof max_depth (proof_refs : Map<Formula, Proof>) (su
 
 // Strong Glivenko
 let iterativeDeepeningWithProofClassicalWithStartDepth start_depth max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
-    let dblneg_succedent = Neg (Neg succedent) //Imp (Imp (succedent, Bot), Bot)
+    let dblneg_succedent = Neg (Neg succedent) 
     match iterativeDeepeningWithProofWithStartDepth start_depth max_depth proof_refs dblneg_succedent with
-    | Some dbl_neg_proof -> Some (DblNegE succedent dbl_neg_proof) //dbl_neg_proof 
+    | Some dbl_neg_proof -> Some (DblNegE succedent dbl_neg_proof) 
     | None -> None
 
 let iterativeDeepeningWithProofClassical max_depth (proof_refs : Map<Formula, Proof>) (succedent : Formula) : Proof option =
@@ -278,7 +278,7 @@ let alternativeInversionProofSearchProcedure max_depth (proof_refs : Map<Formula
         | CutOff -> 
             iterativeDeepeningWithProofClassical max_depth proof_refs succedent
             , disprove_iterative_deepening max_depth cur_depth (omega', [succedent'])
-        | MaxDepth -> //helper (cur_depth + 1)
+        | MaxDepth -> 
             match disprove_deepening_step cur_depth (omega', [succedent']) with
             | SomeCounter counter -> 
                 iterativeDeepeningWithProofClassical max_depth proof_refs succedent

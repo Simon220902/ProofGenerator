@@ -11,7 +11,7 @@ let writeBoxProverProof () =
     let Q = Pred ("Q", [])
     let R = Pred ("R", [])
     let parameters = Map.empty
-    let filePath = "generated/box_prover_proofs.elf"
+    let filePath = "src/generated/box_prover_proofs.elf"
 
     let check_1_2_1_y =
         let pred_fun_arities = Set.empty, Map.ofList [("P", (None, []));("Q", (None, []));("R", (None, []))]
@@ -113,21 +113,6 @@ let writeBoxProverProof () =
         // checkProof "Proof Exercise 2.3.1(a)" (pred_fun_arities, parameters, antecedents, succedent, proof) false
         File.AppendAllText(filePath, (ppBoxProver "proof_Exercise_2_3_1_a" (pred_fun_arities,  Map.ofList ["y", "Uni"; "x", "Uni"], antecedents, succedent, proof)))
 
-    //Exercise 2.3.7(c)
-    let check_2_3_7_c =
-        let pred_fun_arities = Set.singleton "Uni", Map.ofList [("P", (None, ["Uni"; "Uni"]))]
-        let antecedents = Map.ofList [("Premise", Exi (("x", "Uni"), All (("y", "Uni"), Pred ("P", [Var "x" ; Var "y"]))))]
-        let succedent = All (("y'", "Uni"), Exi (("x", "Uni"), Pred ("P", [Var "x" ; Var "y"])))
-        let proof =
-            let l1 = Assumption "Premise"
-            let l3 = Assumption "Assump_ExiE"
-            let l5 = AllE (l3, Var "y'")
-            let l6 = ExiI (Pred ("P", [Var "x" ; Var "y'"]), l5, Var "x'", "x")
-            let l7 = AllI ((("y'", "Uni"), l6), "y")
-            ExiE ("Assump_ExiE", l1, ("x'", l7))
-        // checkProof "Proof Exercise 2.3.7(c)" (pred_fun_arities, parameters, antecedents, succedent, proof) false
-        File.AppendAllText(filePath, (ppBoxProver "proof_Exercise_2_3_7_c" (pred_fun_arities, Map.ofList ["y'", "Uni"], antecedents, succedent, proof)))
-
     //Exercise 2.3.9(a)
     let check_2_3_9_a =
         let pred_fun_arities = Set.singleton "Uni", Map.ofList [("S", (None, [])) ; ("Q", (None, ["Uni"]))]
@@ -187,4 +172,21 @@ let writeBoxProverProof () =
             Cut (proof_P, ("P", P, proof_P_imp_Q))
         // checkProof "Test of cut rule" (pred_fun_arities, parameters, antecedents, succedent, proof) false
         File.AppendAllText(filePath, (ppBoxProver "proof_using_cut_rule" (pred_fun_arities, parameters, antecedents, succedent, proof)))
+    
+    let ten_random_PCNF_proofs =
+        let makeEquivalenceProofTesting prover f_ante f_suc =
+            let signature = ProofUtilityFunctions.extractSignature f_ante
+            let proof = prover (Assumption "Premise")
+            let parameters = ProofUtilityFunctions.extractParametersProof (ProofUtilityFunctions.extractParametersFormula f_ante) proof
+            (signature, parameters, Map.ofList ["Premise", f_ante], f_suc, proof)
+
+        for i=0 to 10 do
+            let rng = System.Random(i)
+            let f = FormulaGenerator.generatorMediumPredicateLogicFormula rng
+            let f_PCNF, toPCNF, fromPCNF = PNF.toPCNF f
+            let proof_schema_to   = makeEquivalenceProofTesting toPCNF f f_PCNF
+            let proof_schema_from = makeEquivalenceProofTesting fromPCNF f_PCNF f
+            File.AppendAllText(filePath, ppBoxProver (sprintf "random%i_PCNF_proof_to" i) proof_schema_to)
+            File.AppendAllText(filePath, ppBoxProver (sprintf "random%i_PCNF_proof_from" i) proof_schema_from)
+    
     ()

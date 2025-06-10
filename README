@@ -1,0 +1,22 @@
+# Overview
+In this project, we have implemented: various proof generators and counter-model generators, a proof checker, various pretty printers for formulas and proofs, and
+a collected terminal interface for our tools. 
+
+# HowTo
+The project can be run via "make run" which gives access to all of our different tools through a TUI.
+The TUI contains a guide for how to use it.
+
+The tests can be run via "make test".
+
+# Dependencies
+The project has the following dependencies needed for running the project:
+    "ConsoleTables" Version="2.6.2"
+    "FSharp.Collections.ParallelSeq" Version="1.2.0"
+    "FsLexYacc" Version="11.3.0"
+    "Spectre.Console" Version="0.50.0" 
+
+The project has the following dependencies needed for testing:
+    "Microsoft.NET.Test.Sdk" Version="17.8.0"
+    "NUnit" Version="3.14.0"
+    "NUnit.Analyzers" Version="3.9.0"
+    "NUnit3TestAdapter" Version="4.5.0" 

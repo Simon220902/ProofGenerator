@@ -1,80 +1,25 @@
-﻿open ProofSyntax
-(* This function call prints and checks some written proofs *)
-// PrintProofsAndCheck.printProofsAndCheck ()
+﻿open WriteProofGenerationStatistics
+open WriteTimeStatisticsForCNFandTruthTable
+open MainTUI
 
-(* This function call prints and check some generated CNF proofs *)
-// PrintCNFProofs.printCNFProofs ()
-
-(* This function call prints and checks some of the generated CNF proofs normalized *)
-// PrintCNFProofs.printNormalizedCNFProof ()
-
-// PrintCNFProofs.printCNFProofsAndGeneratedProofs ()
-
-(* This function call writes boxprover syntax proofs to the file box_prover_proofs.elf *)
-// WriteBoxProverProof.writeBoxProverProof ()
-
-(* This function call prints generated proofs of intuitionistic propositional logic sequents  
-   and writes the proofs in boxproover syntax to the file generated_proofs.elf 
-   This uses inversion from 4.1 of ATP *)
-// PrintAndWriteGeneratedProofsAndCheck.printAndWriteGeneratedProofsAndCheck ()
-
-(* This function writes boxprover syntax proofs to the file cnf_proofs.elf *)
-// WriteNormalizedCNFBoxProof.writeNormalizedCNFBoxProof ()
-
-(* This is an ongoing experiment in trying to use the focused derivations from 4.3 of ATP.
-   THOUG THIS DOES NOT WORK AT THE MOMENT! *)
-// PrintFocusedDerivations.printAndWriteGeneratedProofsAndCheck ()
-
-
-(* Trying out the Lambda pretty printer *)
-// PrintLambda.printProofsAsLambda ()
-
-(* Trying to automatically prove automatically generated sequents *)
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuff 3 [Pred ("A", []); Pred ("B" , [])] PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal 0
-// PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffParallel PrintAllSimpleProofsOfAutomatedSequents.testSequentMinimal
-// PrintAllSimpleProofsOfAutomatedSequents.writeProvableSequent ()
-PrintAllSimpleProofsOfAutomatedSequents.proofTheStuffUI ()
-
-(* JSON Experiment *)
-// JSONFormula.tryItOut()
-
-(* Cut-off heuristic test *)
-// TestCutOffHeuristics.testClassicalProvedIntuitionistically()
-
-(* Intuitionistic Counter Models *)
-// PrintIntuitionisticCounterModels.printIntuitionisticCounterModels ()
-// PrintIntuitionisticCounterModels.checkRiegerNishimuraFormulas ()
-// PrintIntuitionisticCounterModels.printWorldTree ()
-
-(* Brute force kripke models *)
-// PrintAllModels.printAllModels ()
-// PrintAllModels.printAllModelsForAtoms ()
-// PrintAllModels.printAllHandWrittenModelsForTwoPreds ()
-// PrintAllModels.printAllHandWrittenModelsForTwoPredsTunedSize5 ()
-// PrintAllModels.printAllHandWrittenModelsForTwoPredsTunedSize6 ()
-// PrintAllModels.printAllHandWrittenModelsForTwoPredsSize7 ()
-// PrintAllModels.testNeedForGrowingFormula ()
-// PrintAllModels.testIterDNE ()
-
-(* Prenex Normal Form *)
-// PrintPNFProofs.PNFFormulaTranslator()
-
-(* Rieger-Nishimura Experiment*)
-// RiegerNishimuraExperiment.checkRiegerNishimuraFormulas ()
-// RiegerNishimuraExperiment.printCannonicalCounterModels ()
-// RiegerNishimuraExperiment.checkTheorem4 ()
-// RiegerNishimuraExperiment.compareCannonicalToCrip ()
-//(((P → Q) ∧ (Q → R)) ∧ (R → S)) → (P → S)
-//((P → Q) ∧ (Q → R)) → (P → R)//((P=>Q)/\(Q=>R))=>(P=>R)
-
-(* Statistics test*)
-// WriteProofGenerationStatistics.WriteStatisticsForValidSeqeunts 4 2
-
-(* LICS exercises*)
-// PrintLICSExercises.PrintLICSExercises ()
-
-(* Formula Parser *)
-// FormulaParserInteractive.simpleInteractive ()
-
-// WriteProofGenerationStatistics.WriteStatisticsForValidSeqeuntsInversionTest 15 2
-// MainTUI.runMainTUI()
+[<EntryPoint>]
+let main argv =
+   match argv.Length with
+   | 0 ->
+      runMainTUI() |> ignore
+      0
+   | 1 ->
+      match argv[0] with
+      | "RunStatistics" ->
+         WriteStatisticsForValidSeqeuntsSize 40 2
+         WriteStatisticsForValidSeqeuntsPreds 11 18
+         WriteCounterModelsStatisticsSize 40 2
+         WriteCounterModelsStatisticsPreds 10 20
+         writeTimeStatisticsTTvsCNFSize 100 5
+         writeTimeStatisticsTTvsCNFPreds 35 13
+         0
+      | "RunBoxProverTests" ->
+         WriteBoxProverProof.writeBoxProverProof()
+         0
+      | _ -> -1
+   | _ -> -1

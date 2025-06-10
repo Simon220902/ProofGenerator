@@ -70,7 +70,7 @@ let rec proofSubstituteVariable (prev_var : VarName) (term : Term) (proof : Proo
       if v1 = prev_var then f1
       else substitute term prev_var f1
     let t1' = termSub term prev_var t1
-    let v1' = v1//if v1 = prev_var then new_var else v1
+    let v1' = v1
     ExiI (f1', sub p1, t1', v1')
   | AllE  (p1, t1) -> AllE (sub p1, termSub term prev_var t1)
   | AllI (((v1, sort), p1), v2) -> 

@@ -9,9 +9,6 @@ open ParseFormula
 open CNF
 open ProofChecker
 open ParseSequent
-open BoxProofSyntax
-open BoxProverPrinter
-open LatexGenerator
 
 let ppResolution (resolution : List<Clause * Map<VarName, Term>>) : string =
     List.map (fun (clause, sub_map) ->

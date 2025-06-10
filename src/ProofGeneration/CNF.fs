@@ -589,25 +589,3 @@ let constructProofCNF (proof_refs : Map<Formula, Proof>) (succedent : Formula) :
         | Some proof_of_con -> Some (ImpE (proof_of_imp, proof_of_con))
         | None -> Some proof_of_imp
     | None -> None
-
-// let proveSequentCNF antecedents succedent : ProofSchema option = 
-//     let antecedents_list = List.mapi (fun i antecedent -> sprintf "premise_%i" i, antecedent) antecedents
-//     let proof_refs = antecedents_list |> List.map (fun (name, f) -> f, Assumption name) |> Map.ofList
-//     match constructProofCNF proof_refs succedent with
-//     | Some proof ->
-//         let antecedents_map = antecedents_list |> Map.ofList
-//         let pred_fun_arities =
-//             let pred_fun_arities = extractPredFunArities succedent
-//             List.fold (fun pred_fun_arities formula ->
-//                 let pred_fun_arities' = extractPredFunArities formula
-//                 Map.fold (fun pred_fun_arities name (pred_or_fun, arity) ->
-//                     match Map.tryFind name pred_fun_arities with
-//                     | Some (pred_or_fun', arity') -> 
-//                         if (pred_or_fun', arity') = (pred_or_fun, arity) then pred_fun_arities
-//                         else failwith "Inconsistent pred fun use in given antecedents and succedent."
-//                     | None -> Map.add name (pred_or_fun, arity) pred_fun_arities
-//                 ) pred_fun_arities pred_fun_arities'
-//             ) pred_fun_arities antecedents
-        
-//         Some (pred_fun_arities, Map.empty, antecedents_map, succedent, proof)
-//     | None -> None

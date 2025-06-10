@@ -30,8 +30,8 @@ let ppFormulab_latex f =
     | Bot_b -> "\\bot"
     | Neg_b (Eq_b  (t1, t2)) -> sprintf "%s \\neg %s" (ppTerm t1) (ppTerm t2)
     | Neg_b f' -> sprintf "\\neg %s" (ppF right_most f' Right)
-    | Con_b (f1, f2) -> sprintf "%s \\land %s" (ppF false f1 Left) (ppF right_most f2 Right) //⋀ ∧
-    | Dis_b (f1, f2) -> sprintf "%s \\lor %s" (ppF false f1 Left) (ppF right_most f2 Right) //⋁ ∨
+    | Con_b (f1, f2) -> sprintf "%s \\land %s" (ppF false f1 Left) (ppF right_most f2 Right)
+    | Dis_b (f1, f2) -> sprintf "%s \\lor %s" (ppF false f1 Left) (ppF right_most f2 Right)
     | Imp_b (f1, f2) -> sprintf "%s \\rightarrow %s" (ppF false f1 Left) (ppF right_most f2 Right) 
     | Pred_b (pn, terms) ->
       if terms.Length > 0 then sprintf "%s(%s)" pn (String.concat "," (List.map ppTerm terms))

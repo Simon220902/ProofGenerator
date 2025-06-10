@@ -5,7 +5,7 @@ open ProofSyntax
 let rec replaceNegationWithImplicationBot f =
   let rni = replaceNegationWithImplicationBot
   match f with
-  | Top -> Imp (Bot, Bot) // JUST TESTING SOMETHING!!
+  | Top -> Imp (Bot, Bot)
   | Bot | Pred _ | Eq  _ -> f
   | Neg f' -> Imp(rni f', Bot)
   | Con (f1, f2) -> Con (rni f1, rni f2)

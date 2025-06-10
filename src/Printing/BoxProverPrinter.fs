@@ -73,33 +73,10 @@ let rec ppBoxProverFormula  (formula : Formula_b) : string =
   | Pred_b (pn, terms) -> sprintf "(%s %s)" pn (String.concat " " (List.map ppTerms terms))
   | All_b (v, f) -> sprintf "(all ([%s] %s))" v (pp f)
   | Exi_b (v, f) -> sprintf "(exi ([%s] %s))" v (pp f)
-  | Eq_b  (t1, t2) -> sprintf "%s == %s" (ppTerm t1) (ppTerm t2)
+  | Eq_b  (t1, t2) -> sprintf "(%s == %s)" (ppTerm t1) (ppTerm t2)
   | Variable_b v -> sprintf "var[%s]" v
   | Unknown -> "_"
 
-(*
-
-For the rules exi_i and all_e we need to extract the term that has been substituted in instead.
-
-%abbrev
-proof_Exercise_2_3_7_c : {P : term -> term -> prop}
-    proof ( (exi ([x] (all ([y] (P x y))))) , |- (all ([y] (exi ([x] (P x y))))) ) =
-[P]
-(exi ([x] (all ([y] (P x y)))))      premise; [l1]
-(
-  var[x'] (all ([y] (P x' y)))      assumption; [l3]
-  
-  (P x' y')      by all_e l2 ; [l4] // Like here
-
-
-  (exi ([x] (P x y')))      by exi_i l3 ; [l5] // And here
-  (all ([y] (exi ([x] (P x y)))))      by all_i l4 
-);[l6]
-(all ([y] (exi ([x] (P x y)))))      by exi_e l1 l5 .
-
-Also use of the already "used" assumptions needs to be through copies of lines where they are introduced
-
-*)
 // First item where it is substituted will be returned!
 let rec findTermOfVarSubstitution var var_formula term_formula : Term option  =
   let rec findTermOfVarSubstitutionTerm var_term term_term =
@@ -150,9 +127,8 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
   let ppF = ppBoxProverFormula
   let ppProofLine line_ending ((i, f, r) : (indent * Formula_b * Rule)) =
     let lindent = ppIndent i
-    //  top               by top_i ; [l0]
     match r with
-    | Premise_b -> sprintf "%s%s%spremise%s" lindent (ppF f) rindent line_ending  //left_indent formula right_indent rule line_number
+    | Premise_b -> sprintf "%s%s%spremise%s" lindent (ppF f) rindent line_ending
     | Assumption_b -> sprintf "%s%s%sassumption%s" lindent (ppF f) rindent line_ending
     | Variable_intro -> sprintf "%s%s" lindent (ppF f)
     | TopI_b -> sprintf "%s%s%sby top_i %s" lindent (ppF f) rindent line_ending
@@ -174,9 +150,9 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
       let imp_i_line = sprintf "%s%s%sby imp_i %s %s" lindent (ppF (Imp_b (A_formula, f))) rindent (ppInterval box) imp_i_line_ending
       let imp_e_line = sprintf "%s%s%sby imp_e l%i %s %s" lindent (ppF f) rindent lnr imp_i_line_name line_ending
       sprintf "%s%s" imp_i_line imp_e_line
-    // // Classic Propositional Rules
+    // Classic Propositional Rules
     | PBC_b box -> sprintf "%s%s%sby pbc %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
-    // // Intuitionistic First-Order Rules
+    // Intuitionistic First-Order Rules
     | ExiE_b (lnr, box) -> sprintf "%s%s%sby exi_e l%i %s %s" lindent (ppF f) rindent lnr (ppInterval box) line_ending
     | ExiI_b lnr ->
       let (var, var_formula) =
@@ -189,7 +165,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
         | Some t -> t
         | None -> 
           universal_replacement_term_used <- true
-          universal_replacement_term//failwithf "Could not find replacement term for l%i" lnr
+          universal_replacement_term
       sprintf "%s%s%sby exi_i %s l%i %s" lindent (ppF f) rindent (ppTerm replacement_term) lnr line_ending
     | AllE_b lnr ->
       let (var, var_formula) =
@@ -201,7 +177,7 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
         | Some t -> t
         | None -> 
           universal_replacement_term_used <- true
-          universal_replacement_term//failwithf "Could not find replacement term for l%i, var=%s, var_formula=%s, f=%s" lnr var (ppBoxProverFormula var_formula) (ppBoxProverFormula f)
+          universal_replacement_term
       sprintf "%s%s%sby all_e %s l%i %s" lindent (ppF f) rindent (ppTerm replacement_term) lnr line_ending
     | AllI_b box -> sprintf "%s%s%sby all_i %s %s" lindent (ppF f) rindent (ppInterval box) line_ending
     | EqI_b -> sprintf "%s%s%sby eq_i %s" lindent (ppF f) rindent line_ending
@@ -213,19 +189,8 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
       sprintf "%s%s%sby eq_e ([%s] %s) l%i l%i %s" lindent (ppF f) rindent replacement_variable (ppF replacement_formula) lnr2 lnr1 line_ending
     | Copy lnr -> sprintf "%s%s%sby copy l%i %s" lindent (ppF f) rindent lnr line_ending
 
-  // %abbrev
-  // fromDistr1 : {phi1}{phi2}{psi}
-  //   proof ((phi1 \/ psi) /\ (phi2 \/ psi) , |- (phi1 /\ phi2) \/ psi) =
-  // [phi1][phi2][psi]
-  // I made functions in boxprover by adding {f : term -> term -> term} on the top
-  // and whenever you need to use it write the function f(x,y) is f x y.
-  // Example all ([x] (all ([y] (all ([z] (f (f x y) z) == f x (f y z)))))) is ∀x ∀y ∀z f(f(x, y), z) = f(x, f(y, z))
-  //==   : term -> term -> prop.
   let antecedents_b = List.map convert (Map.toList antecedents |> List.map snd)
   let succedent_b = convert succedent
-  // let all_variables =
-  //   (Set.unionMany (List.map getAllVariables antecedents_b))
-  //   |> Set.union (getAllVariables succedent_b)
   let (top_lines, bottom_lines) = findBoxLines box_proof
   let folder (s : string) ((index, (indent, formula, rule)) : (int * (int * Formula_b * Rule))) : string =
     let s : string =
@@ -246,25 +211,30 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
 
   let term_arity arity = String.replicate arity "term -> "
   let pred_to_boxprover pn arity =
-    sprintf "{%s : %sprop}" pn (term_arity arity)
+    sprintf "%s : %sprop" pn (term_arity arity)
   let fun_to_boxprover fn arity =
-    sprintf "{%s : %sterm}" fn (term_arity arity)
+    sprintf "%s : %sterm" fn (term_arity arity)
   let parameters = 
     if universal_replacement_term_used then
       Map.add universal_replacement_var "Uni" parameters
     else parameters
-  let parameter_strings = Map.fold (fun s p _ -> Set.add p s) Set.empty parameters
-  let vars_curly_brackets = String.concat "" (Set.map (sprintf "{%s}") parameter_strings) //all_variables)
-  let vars_square_brackets = String.concat "" (Set.map (sprintf "[%s]") parameter_strings) //all_variables)
-  let pred_fun_curly_brackets =
-    List.map (fun (n, (sort_opt, sort_lst: List<Sort>)) ->
+  let parameter_strings = Map.fold (fun s p _ -> Set.add p s) Set.empty parameters |> Set.toList
+  let vars_curly_brackets = String.concat "" (List.map (sprintf "{%s : term}") parameter_strings)
+  let vars_square_brackets = String.concat "" (List.map (sprintf "[%s : term]") parameter_strings)
+  let pred_fun_arity_list = Map.toList pred_fun_arities
+  let pred_fun_dec_strs = 
+    pred_fun_arity_list
+    |>List.map (fun (n, (sort_opt, sort_lst: List<Sort>)) ->
                 match sort_opt with
                 | None -> pred_to_boxprover n sort_lst.Length         
                 | Some _ -> fun_to_boxprover n sort_lst.Length   
-    ) (Map.toList pred_fun_arities)
+      )
+  let pred_fun_curly_brackets =
+    pred_fun_dec_strs
+    |> List.map (sprintf "{%s}")
     |> String.concat ""
   let pred_fun_square_brackets =
-    List.map fst (Map.toList pred_fun_arities)
+    pred_fun_dec_strs
     |> List.map (sprintf "[%s]")
     |> String.concat ""
   let curly_brackets_str = vars_curly_brackets + pred_fun_curly_brackets
@@ -276,15 +246,3 @@ let ppBoxProver proof_name (proof_schema : ProofSchema) =
   let preamble : string = sprintf "%sabbrev\n%s : %s\n    proof ( %s |- %s ) =\n%s\n" "%" proof_name curly_brackets_str antecedents_str succedent_str square_brackets_str
 
   preamble + proof_string_without_preable
-  // List.fold (fun (s : string) ((index, (indent, formula, rule)) : (int * (int * Formula_b * Rule))) ->
-  //             let s : string =
-  //               if List.contains index top_lines
-  //               then sprintf "%s\n%s(" s (ppIndent indent)
-  //               else s
-  //             let line_ending : string =
-  //               if List.contains index bottom_lines
-  //               then sprintf "\n%s);[l%i]" (ppIndent indent) (index+1)
-  //               else sprintf "; [l%i]" (index+1)
-  //             let proof_line : string = ppProofLine line_ending (indent, formula, rule)
-  //             sprintf "%s%s" s proof_line
-  //           ) preamble (List.indexed box_proof)

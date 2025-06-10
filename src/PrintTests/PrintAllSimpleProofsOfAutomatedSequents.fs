@@ -237,11 +237,10 @@ let proofTheStuffParallel formulas testSequent test_order =
     let remainingTests = ref sequent_num  // Atomic counter
     let outputDone = ref false
 
-    // Printer thread to update display
     let printerThread =
         Thread(ThreadStart(fun () ->
             while not !outputDone || !remainingTests > 0 do
-                Thread.Sleep(40)  // Update every 40ms
+                Thread.Sleep(40)
                 let currentTime = proof_stopwatch.Elapsed.TotalSeconds
                 let completed = sequent_num - !remainingTests
                 let proofsPerSec : int64 = System.Math.Round (float completed / currentTime) |> int64
@@ -251,7 +250,7 @@ let proofTheStuffParallel formulas testSequent test_order =
 
     List.iteri (fun i premise ->
         PSeq.iteri (fun j succedent ->
-            Interlocked.Decrement(remainingTests) |> ignore  // Thread-safe decrement
+            Interlocked.Decrement(remainingTests) |> ignore
             match testSequent premise succedent with
             | Intuitionistic, _, proof_depth -> 
                 Interlocked.Add(sum_intui_proof_depth, proof_depth) |> ignore
@@ -279,8 +278,8 @@ let proofTheStuffParallel formulas testSequent test_order =
     ) formulas_1
 
     proof_stopwatch.Stop()
-    outputDone := true  // Mark output as complete
-    printerThread.Join()  // Ensure printer finishes
+    outputDone := true 
+    printerThread.Join()  
     let counters = (!intuitionistic, !classical, !invalid, !sum_intui_proof_depth, !max_intui_proof_depth, !sum_classic_proof_depth, !max_classic_proof_depth, !sum_world_count, !max_world_count, !max_world_count_seq)
     printEndingText counters sequent_num proof_stopwatch.Elapsed.TotalMinutes
 

@@ -9,29 +9,8 @@ exception CheckingError of string * (Map<AssumpName, Formula>) * Proof * Formula
 exception ConsistencyError of string
 exception ProofError of string * Formula
 
-(*
-Things to be checked wrt sorts:
-- Terms need to for consistency (i.e. infer the sort of a term)
-  - This should be done for
-    ExiI [DONE]
-    AllE [DONE]
-    What about EqE (or maybe should be done for all equals in assumptions/succedent?) 
-*)
-
 let rec getSort (signature : Signature) (parameters : Map<VarName, Sort>) (term : Term) =
   let (allowed_sorts, pred_fun_arities) = signature
-  // match term with
-  // | Var v_name ->
-  //   match Map.tryFind v_name parameters with
-  //   | Some sort when Set.contains sort allowed_sorts -> sort
-  //   | Some sort -> raise (ConsistencyError (sprintf "The sort %s gotten for %s is not allowed." sort (ppTerm term)))
-  //   | None -> raise (ConsistencyError (sprintf "The variable %s is not an active parameter." v_name))
-  // | Fun (f_name, _) ->
-  //   match Map.tryFind f_name pred_fun_arities with
-  //   | Some (Some sort, _) when Set.contains sort allowed_sorts -> sort
-  //   | Some (Some sort, _) -> raise (ConsistencyError (sprintf "The sort %s for the function symbol %s is not allowed." sort f_name))
-  //   | Some (None, _) -> raise (ConsistencyError (sprintf "The predicate symbol %s was used as a function symbol" f_name))
-  //   | None -> raise (ConsistencyError (sprintf "The function symbol %s was not defined" f_name))
   match term with
   | Var var_name ->
     match Map.tryFind var_name parameters with
@@ -120,8 +99,8 @@ and checkProof classical signature parameters active_assumptions proof : Formula
   | DisE (dis_proof, (assump_name1, proof1), (assump_name2, proof2)) ->
     match cp dis_proof with
     | Dis (f1, f2) ->
-      let active_assumptions1 = Map.add assump_name1 f1 active_assumptions //active_assumptions @ [f1]
-      let active_assumptions2 = Map.add assump_name2 f2 active_assumptions //@ [f2]
+      let active_assumptions1 = Map.add assump_name1 f1 active_assumptions 
+      let active_assumptions2 = Map.add assump_name2 f2 active_assumptions 
       let f_p1 = cp_consistency classical signature parameters active_assumptions1 proof1
       let f_p2 = cp_consistency classical signature parameters active_assumptions2 proof2
       if f_p1 <> f_p2 then raise (CheckingError (sprintf "The two proofs in DisE did not prove the same formula: %s VS. %s" (ppFormula f_p1) (ppFormula f_p2), active_assumptions, proof, Some f_p1))
@@ -162,7 +141,6 @@ and checkProof classical signature parameters active_assumptions proof : Formula
     | Bot -> f
     | not_bot_f -> raise (CheckingError ("Antecedent to BotE was not bottom", active_assumptions, bot_proof, Some not_bot_f))
   
-  //| Cut   of Proof * (AssumpName * Formula * Proof)   // Gamma |- A ; Gamma, A |- B ==> B  
   | Cut (proof1, (assump_name, assump_f, proof2)) ->
     match cp proof1 with
     | f1 when f1 = assump_f ->
@@ -266,5 +244,5 @@ let check classical ((signature, parameters, antecedents, succedent, proof) : Pr
   ) antecedents
   let final_formula = cp_consistency classical signature initial_parameters antecedents proof
   if final_formula = succedent then ()
-  else //failwithf "ERROR: The proof for the sequent %A |- %A proves: %A" antecedents succedent final_formula
+  else 
       raise (ProofError (sprintf "The proof of the sequent %s did not prove the succedent but proved %s" (ppSequent antecedents succedent) (ppFormula final_formula),  final_formula))

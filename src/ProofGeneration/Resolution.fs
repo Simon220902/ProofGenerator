@@ -157,13 +157,11 @@ let isValid (f: Formula) : Formula * Option<List<Clause * Map<VarName, Term>>> =
     let neg_f_snf = toSNF neg_f
     let clauses = neg_f_snf |> dropUniQuanti |> clausify
     let variables = extractParametersFormula (dropUniQuanti neg_f_snf) |> Set.toList
-    // printfn "%s" (ppFormula neg_f_snf)
     let functions = getFunctions neg_f_snf
     let mutable result = None
     let mutable i = 0
     while result = None && i <= 2 do 
       let ground_terms = constructGroundTerms i functions
-      // let groundedVariants : Set<List<Clause>> = constructGroundClausesVariants variables ground_terms clauses
       let clauses_substition_lst_lst = constructGroundClausesVariantSubstitutions variables ground_terms clauses
       result <- 
         List.tryFind (fun clauses_substition_lst ->   

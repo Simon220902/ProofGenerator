@@ -1,8 +1,6 @@
 *.dll
 *.json
 *.pbd
-coverage-report/*
-*/TestResults/*
 */generated/*
 
 
@@ -11,9 +9,6 @@ coverage-report/*
 */bin/*
 */*/bin/*
 
-
-/src/TUI/LexerParserGenerated/FormulaLexer.fs
-/src/TUI/LexerParserGenerated/FormulaLexer.fsi
-/src/TUI/LexerParserGenerated/FormulaParser.fs
-/src/TUI/LexerParserGenerated/FormulaParser.fsi
 /src/TUI/LexerParserGenerated/*.output
+
+.fake

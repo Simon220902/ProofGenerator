@@ -30,7 +30,6 @@
     <Compile Include="TUI/ParseSequent.fs" />
 
     <Compile Include="CounterModels/IntuitionisticCounterModels.fs" />
-    <Compile Include="CounterModels/GeneratingAllIntuitionisticCounterModels.fs" />
 
     <Compile Include="ProofGeneration/CNF.fs" />
     <Compile Include="ProofGeneration/PNF.fs" />
@@ -46,24 +45,30 @@
     <Compile Include="Printing/LambdaPrettyPrinter.fs" />
     <Compile Include="Printing/DrawIntuitionisticCounterModels.fs" />
     
-    <Compile Include="PrintTests/ProofCheckHelper.fs" />
+    <!-- <Compile Include="PrintTests/ProofCheckHelper.fs" /> 
     <Compile Include="PrintTests/PrintCNFProofs.fs" />
     <Compile Include="PrintTests/PrintProofAndCheck.fs" />
-    <Compile Include="PrintTests/WriteBoxProverProof.fs" />
     <Compile Include="PrintTests/WriteNormalizedCNFBoxProof.fs" />
     <Compile Include="PrintTests/PrintAndWriteGeneratedProofsAndCheck.fs" />
     <Compile Include="PrintTests/PrintLambda.fs" />
-    <Compile Include="PrintTests/PrintAllSimpleProofsOfAutomatedSequents.fs" />
+    <Compile Include="PrintTests/WriteNormalizedCNFBoxProof.fs" />
+    <Compile Include="PrintTests/PrintAndWriteGeneratedProofsAndCheck.fs" />
+    <Compile Include="PrintTests/PrintLambda.fs" />
     <Compile Include="PrintTests/JSONFormula.fs" />
     <Compile Include="PrintTests/TestCutOffHeuristics.fs" />
     <Compile Include="PrintTests/PrintIntuitionisticCounterModels.fs" />
     <Compile Include="PrintTests/PrintPNFProofs.fs" />
-    <Compile Include="PrintTests/RiegerNishimuraExperiment.fs" />
+    <Compile Include="PrintTests/FormulaParserInteractive.fs" />
+    <Compile Include="PrintTests/PrintATPProblems.fs" />
+    <Compile Include="CounterModels/GeneratingAllIntuitionisticCounterModels.fs" />
+    <Compile Include="PrintTests/RiegerNishimuraExperiment.fs" /> -->
+    
+    <Compile Include="PrintTests/WriteBoxProverProof.fs" />
+    <Compile Include="PrintTests/PrintAllSimpleProofsOfAutomatedSequents.fs" />
     <Compile Include="PrintTests/WriteProofGenerationStatistics.fs" />
     <Compile Include="PrintTests/PrintLICSExercises.fs" />
     <Compile Include="PrintTests/WriteTimeStatisticsForCNFandTruthTable.fs" />
-    <Compile Include="PrintTests/FormulaParserInteractive.fs" />
-    <Compile Include="PrintTests/PrintATPProblems.fs" />
+
     <Compile Include="TUI/TUIUtilityFunctions.fs" />
     <Compile Include="TUI/ProofTUI.fs" />
     <Compile Include="TUI/NormalFormTUI.fs" />
@@ -79,9 +84,7 @@
   <ItemGroup>
     <PackageReference Include="ConsoleTables" Version="2.6.2" />
     <PackageReference Include="FSharp.Collections.ParallelSeq" Version="1.2.0" />
-    <PackageReference Include="FSharp.SystemTextJson" Version="1.3.13" />
     <PackageReference Include="FsLexYacc" Version="11.3.0" />
-    <PackageReference Include="ShellProgressBar" Version="5.2.0" />
     <PackageReference Include="Spectre.Console" Version="0.50.0" />
   </ItemGroup>
 

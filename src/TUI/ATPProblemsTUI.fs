@@ -228,6 +228,6 @@ let runATPProblemsTUI () =
             match Map.tryFind choise problem_map with
             | Some problem -> problem ()
             | None -> ()
-        if not (makeYesNoPrompt "Want to solve more exercises?") then
+        if makeYesNoPrompt "Want to stop solving problems?" then
             keepRunning <- false
     ()

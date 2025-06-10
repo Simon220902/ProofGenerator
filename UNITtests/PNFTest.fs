@@ -111,8 +111,7 @@ type TestPCNF () =
     [<Test>]
     member this.TestPCNFEquivalenceProofs () = 
         for f in FormulaGenerator.FOL_formulas_for_testing do
-            let f_PCNF, toPCNF, fromPCNF = toPCNF f
-            
+            let f_PCNF, toPCNF, fromPCNF = toPCNF f  
             let proof_schema_to   = makeEquivalenceProofTesting toPCNF f f_PCNF
             let proof_schema_from = makeEquivalenceProofTesting fromPCNF f_PCNF f
             let (_, _, _, _, proof) = proof_schema_from

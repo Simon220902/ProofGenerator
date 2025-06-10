@@ -251,7 +251,7 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
   let len = List.length
   let rec ProofToBoxProof indent current_proof_len assumption_map proof =
     let PTBP = ProofToBoxProof indent current_proof_len assumption_map
-    let openBox indent current_proof_len assumption_map proof = // ProofToBoxProof indent current_proof_len assumption_map proof
+    let openBox indent current_proof_len assumption_map proof =
       let (added_proof, ret_formula, line_nr) = ProofToBoxProof indent current_proof_len assumption_map proof
       match proof with
       | Assumption assump_name ->
@@ -308,13 +308,11 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let assumption_map1 = Map.add (assump_name1) (line_nr2, f1) assumption_map  
       let assumption_box1 = [indent + 1, f1, Assumption_b]
       let (added_proof1, f_res1, line_nr3) = openBox (indent+1) line_nr2 assumption_map1 proof1
-        // ProofToBoxProof (indent+1) line_nr2 assumption_map1 proof1
       
       let line_nr4 = line_nr2 + len added_proof1 + 1
       let assumption_map2 = Map.add (assump_name2) (line_nr4, f2) assumption_map
       let assumption_box2 = [indent + 1, f2, Assumption_b]
       let (added_proof2, ret_formula, line_nr5) = openBox (indent + 1) line_nr4 assumption_map2 proof2
-        // ProofToBoxProof (indent + 1) line_nr4 assumption_map2 proof2
 
       let all_added = added_proof @ assumption_box1 @ added_proof1 @ assumption_box2 @ added_proof2 @ [indent, ret_formula, DisE_b (line_nr1, (line_nr2, line_nr3), (line_nr4, line_nr5))]
       let total_proof_len = current_proof_len + len all_added
@@ -350,7 +348,6 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let assumption_box = [indent + 1, convert assump_f, Assumption_b]
 
       let (added_proof, f, line_nr2) = openBox (indent + 1) line_nr1 assumption_map' proof
-        // ProofToBoxProof (indent + 1) line_nr1 assumption_map' proof
       let ret_formula = Imp_b (convert assump_f, f)
       let all_added = assumption_box@added_proof@[indent, ret_formula, ImpI_b (line_nr1, line_nr2)]
       let total_proof_len = current_proof_len + List.length all_added
@@ -370,7 +367,6 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let assumption_map' = Map.add assump_name (line_nr1, convert assump_f) assumption_map
       let assumption_box = [indent + 1, convert assump_f, Assumption_b]
       let (added_proof, f, line_nr2) = openBox (indent + 1) line_nr1 assumption_map' proof
-        // ProofToBoxProof (indent + 1) line_nr1 assumption_map' proof
       let ret_formula = Neg_b (convert assump_f)
       let all_added = assumption_box@added_proof@[indent,  ret_formula, NegI_b (line_nr1, line_nr2)]
       let total_proof_len = current_proof_len + len all_added
@@ -399,7 +395,6 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let assumption_map' = Map.add assump_name (line_nr1, convert assump_f) assumption_map
       let assumption_box = [indent + 1, convert assump_f, Assumption_b]
       let (added_proof, _, line_nr2) = openBox (indent + 1) line_nr1 assumption_map' proof
-        // ProofToBoxProof (indent + 1) line_nr1 assumption_map' proof
 
       let ret_formula = match assump_f with
                         | Neg f -> convert f
@@ -422,7 +417,6 @@ let makeBoxProof ((_, _, antecedents, succedent, proof) : ProofSchema) : BoxProo
       let assumption_map' = Map.add assump_name (line_nr3, assump_f) assumption_map
       let assumption_box = [indent + 1, assump_f, Assumption_b]
       let (added_proof, ret_formula, line_nr4) = openBox (indent + 1) line_nr3 assumption_map' proof2
-        // ProofToBoxProof (indent + 1) line_nr3 assumption_map' proof2
       let all_added = added_proof1@variable_box@assumption_box@added_proof@[indent, ret_formula, ExiE_b (line_nr1, (line_nr2, line_nr4))]
       let total_proof_len = current_proof_len + len all_added
       (all_added, ret_formula, total_proof_len)
